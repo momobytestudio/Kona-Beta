@@ -1,5 +1,5 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
+// © Author: envy.xy
+// https://discord.gg/PTApUzJZtG
 
 
 
@@ -54,10 +54,9 @@ module.exports = {
 };
 
 /**
- * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
- * License: Custom
- * © 2026 AeroX Development. All rights reserved.
+ * Project: Kona
+ * Author: Envy
+ * Organization: MomoByte Development
+ * License: MIT
+ * © 2026 MomoByte Development. All rights reserved.
  */
