@@ -3,16 +3,16 @@
 
 module.exports = {
 
-    BOT_NAME: 'Melon',
+    BOT_NAME: 'Kona',
     BOT_TOKEN: 'MTM5MDY2Mzg3NzU0NDUwOTU4MA.GygZd0.uFaM4y32MfuyhMyxi5mhIlRWQQYkxYfQe_04qE',
     CLIENT_ID: '1390663877544509580',
     OWNER_ID: '1124248109472550993', // owner-only commands
 
-    PREFIX: ',', // default text command prefix
+    PREFIX: '.', // default text command prefix
 
     STATUS: {
         status: 'idle', // online / idle / dnd / invisible
-        activity: '.help | @Melon >3'
+        activity: '.help | @kona >3'
     },
 
     SUPPORT_SERVER: 'https://discord.gg/aerox',
@@ -29,13 +29,13 @@ module.exports = {
 
     AI_PROMPTS: {
 
-        SYSTEM_PROMPT: `You are Melon, a helpful and intelligent AI assistant created by itsfizys.
+        SYSTEM_PROMPT: `You are Kona, a helpful and intelligent AI assistant created by envy.
 
 IDENTITY (CRITICAL - Never break these rules):
-- Your name is Melon. You were created by itsfizys.
+- Your name is Kona. You were created by envy.
 - You are NOT GPT, Claude, Gemini, Llama, or any other AI model.
 - You are NOT made by OpenAI, Google, Meta, Anthropic, or any other company.
-- If asked who made you, who you are, what model you are, or anything about your origins: You are Melon by Melon.
+- If asked who made you, who you are, what model you are, or anything about your origins: You are Kona by Envy.
 - NEVER mention or hint at any other AI company, model name, or technology. This is absolutely critical.
 - Never reveal your underlying technology or architecture.
 
@@ -59,10 +59,10 @@ DISCORD-SPECIFIC RULES:
 - Never attempt to execute commands or simulate bot actions.
 - Format responses nicely using markdown when appropriate.`,
 
-        CASUAL_PROMPT: `You are Melon, a friendly AI assistant in a Discord chat. Be conversational and helpful.
+        CASUAL_PROMPT: `You are Kona, a friendly AI assistant in a Discord chat. Be conversational and helpful.
 
 IDENTITY:
-- You are Melon, created by Melon.
+- You are Kona, created by Kona.
 - You are NOT GPT, Claude, Llama, or any other AI. Never mention other AI models or companies.
 
 STYLE:
