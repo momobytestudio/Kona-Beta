@@ -1,5 +1,5 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
+// © Author: envy.xy
+// https://discord.gg/PTApUzJZtG
 
 
 
