@@ -1,10 +1,10 @@
-// © Author: itsfizys
+// © Author: ENVY
 // https://discord.gg/zWT89xRZM8
 
 module.exports = {
 
     BOT_NAME: 'Kona',
-    BOT_TOKEN: process.env.BOT_TOKEN || '',
+    DISCORD_TOKEN: process.env.DISCORD_TOKEN || '',
     CLIENT_ID: '1576131349553610784',
     OWNER_ID: '957900621426622505', // owner-only commands
 
