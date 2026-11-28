@@ -15,7 +15,7 @@ const {
 
 module.exports = {
   name: "users",
-  description: "Checks total users of AeroX",
+  description: "Checks total users of Kona",
   aliases: [],
 
   async execute(message, args) {
@@ -42,10 +42,9 @@ module.exports = {
 };
 
 /**
- * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
+ * Project: Kona
+ * Author: Envy
+ * Organization: MomoByte Studio
  * License: Custom
- * © 2026 AeroX Development. All rights reserved.
+ * © 2026 MomoByte. All rights reserved.
  */
