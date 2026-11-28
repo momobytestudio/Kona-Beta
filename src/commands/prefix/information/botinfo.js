@@ -1,5 +1,5 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
+// © Author: envy.xy
+// https://discord.gg/PTApUzJZtG
 
 const { ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, SectionBuilder, ThumbnailBuilder, MessageFlags } = require('discord.js');
 const os = require('os');
@@ -105,10 +105,9 @@ module.exports = {
 };
 
 /**
- * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
- * License: Custom
- * © 2026 AeroX Development. All rights reserved.
+ * Project: Kona
+ * Author: Envy
+ * Organization: Momobyte
+ * Discord: https://discord.com/users/957900621426622505
+ * © 2026 MomoByte Development. All rights reserved.
  */
