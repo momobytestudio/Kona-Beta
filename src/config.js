@@ -4,7 +4,7 @@
 module.exports = {
 
     BOT_NAME: 'Kona',
-    BOT_TOKEN: 'MTM5MDY2Mzg3NzU0NDUwOTU4MA.GygZd0.uFaM4y32MfuyhMyxi5mhIlRWQQYkxYfQe_04qE',
+    BOT_TOKEN: 'MTU3NjEzMTM0OTU1MzYxMDc4NA.GSwhhH.tnKx8nksWr3LS9y1qzhVNkCGxaUZirVcTZSEoQ.',
     CLIENT_ID: '1576131349553610784',
     OWNER_ID: '957900621426622505', // owner-only commands
 
