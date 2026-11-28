@@ -19,7 +19,7 @@ const emojis = require('../../../emojis.json');
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("users")
-    .setDescription("Checks total users of AeroX"),
+    .setDescription("Checks total users of Kona"),
 
   async execute(interaction) {
     const { client } = interaction;
