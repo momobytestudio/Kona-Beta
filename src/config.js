@@ -5,7 +5,7 @@ module.exports = {
 
     BOT_NAME: 'Kona',
     BOT_TOKEN: 'MTM5MDY2Mzg3NzU0NDUwOTU4MA.GygZd0.uFaM4y32MfuyhMyxi5mhIlRWQQYkxYfQe_04qE',
-    CLIENT_ID: '1390663877544509580',
+    CLIENT_ID: '1576131349553610784',
     OWNER_ID: '957900621426622505', // owner-only commands
 
     PREFIX: '.', // default text command prefix
