@@ -1,0 +1,224 @@
+const {
+    ActionRowBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder,
+    ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle,
+    ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize,
+    SectionBuilder, ThumbnailBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder,
+    AttachmentBuilder, MessageFlags, PermissionFlagsBits, Events
+} = require('discord.js');
+const { TicketConfig, TicketCategory, WelcomeConfig, FarewellConfig, EmbedTemplate } = require('../../data/models');
+const { refreshPanel } = require('../../lib/ticketUtils');
+const THEME = 0x2B2D31;
+const TYPES = { ticket: { label: 'Ticket Panel', model: TicketConfig }, welcome: { label: 'Welcome Message', model: WelcomeConfig }, goodbye: { label: 'Goodbye Message', model: FarewellConfig } };
+
+function info(title, description) {
+    return new ContainerBuilder().setAccentColor(THEME)
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('### ' + title))
+        .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent(description || ''));
+}
+function makeModal(id, title, fields) {
+    const result = new ModalBuilder().setCustomId(id).setTitle(title);
+    result.addComponents(...fields.map(f => {
+        const input = new TextInputBuilder().setCustomId(f.id).setLabel(f.label)
+            .setStyle(f.paragraph ? TextInputStyle.Paragraph : TextInputStyle.Short)
+            .setRequired(false).setMaxLength(f.max || 4000);
+        if (f.value != null && String(f.value).length) input.setValue(String(f.value).slice(0, f.max || 4000));
+        if (f.placeholder) input.setPlaceholder(f.placeholder);
+        return new ActionRowBuilder().addComponents(input);
+    }));
+    return result;
+}
+function validUrl(value) {
+    if (!value) return true;
+    try { const u = new URL(value); return u.protocol === 'http:' || u.protocol === 'https:'; } catch { return false; }
+}
+function templateObject(target, data) { return { version: 1, target, data, exportedAt: new Date().toISOString() }; }
+async function loadData(guild, target) {
+    const config = await TYPES[target].model.findOne({ where: { guildId: guild.id } });
+    if (!config) return null;
+    if (target === 'ticket') {
+        const categories = await TicketCategory.findAll({ where: { guildId: guild.id }, order: [['id', 'ASC']] });
+        return {
+            title: config.panelTitle || 'Support Tickets', description: config.panelDescription || '',
+            color: config.panelColor == null ? THEME : config.panelColor, image: config.panelImage || '',
+            thumbnail: config.panelThumbnail || '', placeholder: config.panelPlaceholder || 'Select a category to create a ticket...',
+            categories: categories.map(c => ({ id: c.id, name: c.categoryName, emoji: c.emoji || '', description: c.description || '', sortOrder: c.sortOrder || c.id }))
+        };
+    }
+    return { title: config.title || (target === 'welcome' ? 'Welcome' : 'Goodbye'), description: config.description || config.message || '', color: config.color == null ? THEME : config.color, image: config.imageUrl || '', thumbnail: config.thumbnailUrl || '' };
+}
+function renderPreview(target, data) {
+    const c = new ContainerBuilder();
+    if (data.color != null) c.setAccentColor(data.color);
+    const title = data.title || TYPES[target].label;
+    const description = data.description || 'Your message description will appear here.';
+    if (data.thumbnail && validUrl(data.thumbnail)) {
+        c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(new TextDisplayBuilder().setContent('### ' + title + '\n' + description)).setThumbnailAccessory(new ThumbnailBuilder().setURL(data.thumbnail)));
+    } else {
+        c.addTextDisplayComponents(new TextDisplayBuilder().setContent('### ' + title))
+            .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+            .addTextDisplayComponents(new TextDisplayBuilder().setContent(description));
+    }
+    if (data.image && validUrl(data.image)) c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)).addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(data.image)));
+    return c;
+}
+function controls(id, target) {
+    const rows = [
+        new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_content_' + id).setLabel('Edit Text').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ce_style_' + id).setLabel('Edit Style').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_images_' + id).setLabel('Images').setStyle(ButtonStyle.Secondary)),
+        new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_save_' + id).setLabel('Save Template').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_export_' + id).setLabel('Export JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_import_' + id).setLabel('Import JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_apply_' + id).setLabel('Load Saved').setStyle(ButtonStyle.Secondary)),
+        new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_publish_' + id).setLabel('Apply Changes').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_cancel_' + id).setLabel('Cancel').setStyle(ButtonStyle.Danger))
+    ];
+    if (target === 'ticket') rows.splice(1, 0, new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_categories_' + id).setLabel('Edit Category Dropdown').setStyle(ButtonStyle.Secondary)));
+    return rows;
+}
+async function persist(guild, target, data) {
+    if (target === 'ticket') {
+        await TicketConfig.update({ panelTitle: data.title, panelDescription: data.description, panelColor: data.color, panelImage: data.image || null, panelThumbnail: data.thumbnail || null, panelPlaceholder: data.placeholder || 'Select a category to create a ticket...' }, { where: { guildId: guild.id } });
+        for (const cat of data.categories || []) {
+            await TicketCategory.update({ categoryName: cat.name, emoji: cat.emoji || null, description: cat.description || null, sortOrder: Number(cat.sortOrder) || Number(cat.id) }, { where: { id: cat.id, guildId: guild.id } });
+        }
+        const config = await TicketConfig.findOne({ where: { guildId: guild.id } });
+        if (config) await refreshPanel(guild, config);
+        return;
+    }
+    await TYPES[target].model.update({ type: 'container', title: data.title, description: data.description, message: data.description, color: data.color, imageUrl: data.image || null, thumbnailUrl: data.thumbnail || null }, { where: { guildId: guild.id } });
+}
+
+module.exports = {
+    name: 'crembed', aliases: ['createembed', 'customembed'], description: 'Customize ticket, welcome, and goodbye message designs.',
+    async execute(message, args = []) {
+        if (!message.guild || !message.member) return;
+        if (!message.member.permissions.has(PermissionFlagsBits.ManageGuild)) return message.reply('You need **Manage Server** permission to use this command.');
+        if (args[0]?.toLowerCase() === 'import') {
+            const attachment = message.attachments.first();
+            if (!attachment) return message.reply('Attach a JSON template file and run ,crembed import.');
+            try {
+                const response = await fetch(attachment.url);
+                if (!response.ok) throw new Error('Download failed');
+                const parsed = await response.json();
+                if (parsed.version !== 1 || !TYPES[parsed.target] || !parsed.data) throw new Error('Unsupported template format');
+                await persist(message.guild, parsed.target, parsed.data);
+                return message.reply('Template imported and applied. Existing ticket management buttons were not changed.');
+            } catch (error) { return message.reply('Could not import that template: ' + error.message); }
+        }
+        const id = message.id;
+        const choose = info('Kona Beta Embed Customizer', 'Choose which message design you want to customize. The existing dark layout and design are retained.');
+        const targetMenu = new StringSelectMenuBuilder().setCustomId('ce_target_' + id).setPlaceholder('Choose a message type').addOptions(
+            new StringSelectMenuOptionBuilder().setLabel('Ticket Panel').setDescription('Panel title, text, images and category dropdown').setValue('ticket'),
+            new StringSelectMenuOptionBuilder().setLabel('Welcome Message').setDescription('New member welcome design').setValue('welcome'),
+            new StringSelectMenuOptionBuilder().setLabel('Goodbye Message').setDescription('Leaving member message design').setValue('goodbye')
+        );
+        const msg = await message.reply({ components: [choose, new ActionRowBuilder().addComponents(targetMenu)], flags: MessageFlags.IsComponentsV2 });
+        let target = null, data = null;
+        const collector = msg.createMessageComponentCollector({ filter: i => i.user.id === message.author.id && i.customId.endsWith(id), time: 15 * 60 * 1000 });
+        const modalPrefix = 'ce_modal_' + id + '_';
+        const refresh = async () => {
+            const text = '**Target:** ' + TYPES[target].label + '\n' +
+                '**Variables:** {user}, {username}, {displayName}, {userid}, {userMention}, {userAvatar}, {createdAt}, {joinedAt}, {server}, {serverid}, {serverIcon}, {memberCount}, {channel}, {channelName}, {channelId}, {bot}, {botName}, {botAvatar}, {date}, {time}, {timestamp}, {owner}\n' +
+                (target === 'ticket' ? '**Dropdown:** ' + data.categories.length + ' categories · ' + data.placeholder + '\n' : '') +
+                '\nChanges stay in this preview until you press **Apply Changes**.';
+            await msg.edit({ components: [renderPreview(target, data), info('Embed Customizer', text), ...controls(id, target)], flags: MessageFlags.IsComponentsV2 });
+        };
+        const onModal = async i => {
+            if (!i.isModalSubmit() || !i.customId.startsWith(modalPrefix)) return;
+            if (i.user.id !== message.author.id) return i.reply({ content: 'This editor belongs to someone else.', ephemeral: true });
+            const kind = i.customId.slice(modalPrefix.length);
+            if (kind === 'content') {
+                data.title = i.fields.getTextInputValue('title').trim();
+                data.description = i.fields.getTextInputValue('description').trim();
+                if (target === 'ticket') data.placeholder = i.fields.getTextInputValue('placeholder').trim() || 'Select a category to create a ticket...';
+            } else if (kind === 'style') {
+                const color = i.fields.getTextInputValue('color').trim();
+                if (color && color.toLowerCase() !== 'none' && !/^#?[0-9a-f]{6}$/i.test(color)) return i.reply({ content: 'Use a six-digit hex color such as #2B2D31, or type none.', ephemeral: true });
+                data.color = !color || color.toLowerCase() === 'none' ? null : parseInt(color.replace('#', ''), 16);
+            } else if (kind === 'images') {
+                data.thumbnail = i.fields.getTextInputValue('thumbnail').trim();
+                data.image = i.fields.getTextInputValue('image').trim();
+                if (!validUrl(data.thumbnail) || !validUrl(data.image)) return i.reply({ content: 'Image links must use HTTP or HTTPS.', ephemeral: true });
+            } else if (kind === 'category') {
+                const category = data.categories.find(c => Number(c.id) === Number(i.fields.getTextInputValue('categoryId')));
+                if (!category) return i.reply({ content: 'Category not found.', ephemeral: true });
+                const name = i.fields.getTextInputValue('categoryName').trim();
+                if (!name) return i.reply({ content: 'Category name cannot be empty.', ephemeral: true });
+                category.name = name;
+                category.emoji = i.fields.getTextInputValue('categoryEmoji').trim();
+                category.description = i.fields.getTextInputValue('categoryDescription').trim();
+                const order = Number(i.fields.getTextInputValue('categoryOrder'));
+                if (Number.isFinite(order) && order > 0) category.sortOrder = order;
+            } else if (kind === 'save') {
+                const name = i.fields.getTextInputValue('templateName').trim();
+                if (!name) return i.reply({ content: 'Enter a template name.', ephemeral: true });
+                await EmbedTemplate.upsert({ guildId: message.guild.id, name, target, templateData: JSON.stringify(templateObject(target, data)) });
+                return i.reply({ content: 'Template **' + name + '** saved for this server.', ephemeral: true });
+            } else if (kind === 'import') {
+                try {
+                    const parsed = JSON.parse(i.fields.getTextInputValue('templateJson'));
+                    if (parsed.version !== 1 || parsed.target !== target || !parsed.data) throw new Error('Template type or version does not match.');
+                    data = parsed.data;
+                } catch (error) { return i.reply({ content: 'Invalid template JSON: ' + error.message, ephemeral: true }); }
+            }
+            await i.reply({ content: 'Preview updated. Review it before applying.', ephemeral: true });
+            await refresh();
+        };
+        message.client.on(Events.InteractionCreate, onModal);
+        collector.on('collect', async i => {
+            collector.resetTimer();
+            if (i.customId === 'ce_target_' + id) {
+                target = i.values[0]; data = await loadData(message.guild, target);
+                if (!data) return i.update({ components: [info('Setup Required', 'Configure this feature first. Run ticket setup, welcome setup, or farewell setup, then reopen crembed.')] });
+                await refresh(); return i.deferUpdate();
+            }
+            if (!target || !data) return i.reply({ content: 'Choose a message type first.', ephemeral: true });
+            const key = i.customId.slice(3, -id.length - 1);
+            if (key === 'content') return i.showModal(makeModal(modalPrefix + 'content', 'Edit Message Text', [
+                { id: 'title', label: 'Title', value: data.title, max: 256 },
+                { id: 'description', label: 'Description / Message', value: data.description, paragraph: true, max: 4000 },
+                ...(target === 'ticket' ? [{ id: 'placeholder', label: 'Dropdown placeholder', value: data.placeholder, max: 150 }] : [])
+            ]));
+            if (key === 'style') return i.showModal(makeModal(modalPrefix + 'style', 'Edit Accent Color', [{ id: 'color', label: 'Hex color or none', value: data.color == null ? 'none' : '#' + Number(data.color).toString(16).padStart(6, '0'), max: 7 }]));
+            if (key === 'images') return i.showModal(makeModal(modalPrefix + 'images', 'Edit Images', [{ id: 'thumbnail', label: 'Thumbnail URL', value: data.thumbnail, max: 400 }, { id: 'image', label: 'Main image URL', value: data.image, max: 400 }]));
+            if (key === 'categories') {
+                if (!data.categories.length) return i.reply({ content: 'No ticket categories yet. Use ticket addcategory first.', ephemeral: true });
+                const menu = new StringSelectMenuBuilder().setCustomId('ce_catpick_' + id).setPlaceholder('Choose a category to edit').addOptions(data.categories.slice(0, 25).map(c => new StringSelectMenuOptionBuilder().setLabel(String(c.name).slice(0, 25)).setValue(String(c.id)).setDescription('Order: ' + c.sortOrder)));
+                return i.update({ components: [info('Edit Category Dropdown', 'Choose a category. Claim, Close, Reopen, and Delete ticket buttons are not changed.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target)] });
+            }
+            if (key === 'save') return i.showModal(makeModal(modalPrefix + 'save', 'Save Template', [{ id: 'templateName', label: 'Template name', max: 80 }]));
+            if (key === 'export') {
+                const file = new AttachmentBuilder(Buffer.from(JSON.stringify(templateObject(target, data), null, 2), 'utf8'), { name: 'kona-' + target + '-template.json' });
+                return i.reply({ content: 'Your JSON template is ready to keep or share.', files: [file], ephemeral: true });
+            }
+            if (key === 'import') return i.showModal(makeModal(modalPrefix + 'import', 'Import JSON Template', [{ id: 'templateJson', label: 'Paste exported JSON', paragraph: true, max: 4000 }]));
+            if (key === 'apply') {
+                const saved = await EmbedTemplate.findAll({ where: { guildId: message.guild.id, target }, order: [['name', 'ASC']] });
+                if (!saved.length) return i.reply({ content: 'No saved templates for this message type yet.', ephemeral: true });
+                const menu = new StringSelectMenuBuilder().setCustomId('ce_saved_' + id).setPlaceholder('Choose a saved template').addOptions(saved.slice(0, 25).map(t => new StringSelectMenuOptionBuilder().setLabel(t.name.slice(0, 100)).setValue(String(t.id))));
+                return i.update({ components: [info('Load Saved Template', 'Choose a template to load into the preview. It will not publish until Apply Changes.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target)] });
+            }
+            if (i.customId === 'ce_catpick_' + id) {
+                const cat = data.categories.find(c => String(c.id) === i.values[0]);
+                if (!cat) return i.reply({ content: 'Category not found.', ephemeral: true });
+                return i.showModal(makeModal(modalPrefix + 'category', 'Edit Ticket Category', [
+                    { id: 'categoryId', label: 'Category record ID', value: cat.id, max: 20 },
+                    { id: 'categoryName', label: 'Dropdown label', value: cat.name, max: 50 },
+                    { id: 'categoryEmoji', label: 'Emoji (Unicode or custom emoji syntax)', value: cat.emoji, max: 100 },
+                    { id: 'categoryDescription', label: 'Dropdown description', value: cat.description, max: 100 },
+                    { id: 'categoryOrder', label: 'Display order (lower first)', value: cat.sortOrder, max: 10 }
+                ]));
+            }
+            if (i.customId === 'ce_saved_' + id) {
+                const saved = await EmbedTemplate.findOne({ where: { id: Number(i.values[0]), guildId: message.guild.id, target } });
+                if (!saved) return i.reply({ content: 'Saved template not found.', ephemeral: true });
+                try { data = JSON.parse(saved.templateData).data; await i.deferUpdate(); return refresh(); }
+                catch { return i.reply({ content: 'That saved template is invalid.', ephemeral: true }); }
+            }
+            if (key === 'publish') {
+                if (target !== 'ticket' && !(await TYPES[target].model.findOne({ where: { guildId: message.guild.id } }))?.channelId) return i.reply({ content: 'Set up the message channel first using the existing setup command.', ephemeral: true });
+                await persist(message.guild, target, data);
+                await i.update({ components: [info('Changes Applied', 'Your ' + TYPES[target].label.toLowerCase() + ' design has been saved. Existing ticket management buttons remain unchanged.')], flags: MessageFlags.IsComponentsV2 });
+                collector.stop('applied'); return;
+            }
+            if (key === 'cancel') { await i.update({ components: [info('Cancelled', 'No preview changes were applied.')], flags: MessageFlags.IsComponentsV2 }); collector.stop('cancelled'); }
+        });
+        collector.on('end', () => message.client.removeListener(Events.InteractionCreate, onModal));
+    }
+};
