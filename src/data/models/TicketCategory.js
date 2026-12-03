@@ -16,6 +16,7 @@ class TicketCategory extends BaseModel {
                 categoryId: { type: DataTypes.STRING, allowNull: true },
                 emoji: { type: DataTypes.STRING, allowNull: true },
                 description: { type: DataTypes.STRING, allowNull: true },
+                sortOrder: { type: DataTypes.INTEGER, allowNull: true },
             },
             {
                 sequelize,
