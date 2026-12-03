@@ -11,6 +11,7 @@ const {
 } = require('discord.js');
 const { TicketConfig, TicketCategory } = require('../../../data/models');
 const { replaceMessageVariables } = require('../../../lib/messageVariables');
+const { toComponentEmoji } = require('../../../lib/emojiUtils');
 
 function reply(ctx, text) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
