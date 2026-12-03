@@ -77,6 +77,7 @@ async function startSetupFlow(context, guild, isEdit) {
         defaultCategoryId: null, logChannelId: null,
         panelTitle: 'Support Tickets', panelDescription: 'Select a category to create a support ticket',
         panelColor: 0x2b2d31, panelImage: null, panelThumbnail: null,
+        panelPlaceholder: 'Select a category to create a ticket...',
         categories: [],
         channelPage: 0, rolePage: 0, categoryPage: 0, logPage: 0
     };
@@ -283,6 +284,7 @@ async function finishSetup(interaction, guild, setupData) {
             panelColor: setupData.panelColor,
             panelImage: setupData.panelImage,
             panelThumbnail: setupData.panelThumbnail,
+            panelPlaceholder: setupData.panelPlaceholder,
         });
 
         const doneContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -337,7 +339,7 @@ async function sendTicketPanel(guild, setupData) {
     });
 
     panelContainer.addActionRowComponents(new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder('Select a category to create a ticket...').setMaxValues(1).addOptions(options)
+        new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder(setupData.panelPlaceholder || 'Select a category to create a ticket...').setMaxValues(1).addOptions(options)
     ));
 
     await panelChannel.send({ components: [panelContainer], flags: MessageFlags.IsComponentsV2 });
