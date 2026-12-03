@@ -19,7 +19,7 @@ const { replaceMessageVariables } = require('../lib/messageVariables');
 
 const guildConfigCache = new Map();
 const farewellConfigCache = new Map();
-const CACHE_TTL = 60000;
+const CACHE_TTL = 5000;
 
 async function getGuildConfig(guildId) {
     const cached = guildConfigCache.get(guildId);
