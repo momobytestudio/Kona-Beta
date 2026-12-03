@@ -1,5 +1,3 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
 
 
 
@@ -140,11 +138,3 @@ async function buildRoleplayResponse(action, actor, target, includeButton = true
 
 module.exports = { buildRoleplayResponse, roleplayActions };
 
-/**
- * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
- * License: Custom
- * © 2026 AeroX Development. All rights reserved.
- */
