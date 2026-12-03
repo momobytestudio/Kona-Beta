@@ -20,7 +20,7 @@ function buildModal() {
     const modal = new ModalBuilder().setCustomId('ticket_addcategory_modal').setTitle('Add Ticket Category');
     modal.addComponents(
         new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('category_name').setLabel('Category Name').setStyle(TextInputStyle.Short).setPlaceholder('e.g., Bug Reports').setMaxLength(50).setRequired(true)),
-        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('category_emoji').setLabel('Category Emoji (optional)').setStyle(TextInputStyle.Short).setPlaceholder('e.g., Bug').setRequired(false)),
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('category_emoji').setLabel('Category Emoji (optional)').setStyle(TextInputStyle.Short) .setPlaceholder('<:emoji_name:emoji_id> or 😺').setRequired(false)),
         new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('category_description').setLabel('Category Description (optional)').setStyle(TextInputStyle.Paragraph).setPlaceholder('Brief description...').setMaxLength(200).setRequired(false))
     );
     return modal;
@@ -57,7 +57,8 @@ async function handleModalSubmit(m, guild, config, userId, editMsg) {
         } catch (e) { console.error('Failed to create Discord category:', e); }
     }
 
-    await TicketCategory.create({ guildId: guild.id, categoryName: name, categoryId, emoji, description: desc });
+    const createdCategory = await TicketCategory.create({ guildId: guild.id, categoryName: name, categoryId, emoji, description: desc });
+    await createdCategory.update({ sortOrder: createdCategory.id });
     await logTicketEvent(guild, config, 'Category Added', `**Category:** ${name}\n**Added by:** <@${userId}>`);
     refreshPanel(guild, config).catch(() => {});
 
