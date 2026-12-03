@@ -28,7 +28,8 @@ module.exports = {
         const config = await TicketConfig.findOne({ where: { guildId: guild.id } });
         if (!config) return reply(interactionOrMessage, 'Ticket system is not configured. Use `ticket setup` first.');
 
-        const categories = await TicketCategory.findAll({ where: { guildId: guild.id }, order: [['id', 'ASC']] });
+        const categories = await TicketCategory.findAll({ where: { guildId: guild.id } });
+        categories.sort((a, b) => (Number(a.sortOrder) || Number(a.id)) - (Number(b.sortOrder) || Number(b.id)));
         if (categories.length === 0) return reply(interactionOrMessage, 'No ticket categories found. Please run setup again.');
 
         try {
@@ -73,7 +74,7 @@ module.exports = {
             });
 
             panelContainer.addActionRowComponents(new ActionRowBuilder().addComponents(
-                new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder('Select a category to create a ticket...').setMaxValues(1).addOptions(options)
+                new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder(config.panelPlaceholder || 'Select a category to create a ticket...').setMaxValues(1).addOptions(options)
             ));
 
             if (config.panelMessageId) {
