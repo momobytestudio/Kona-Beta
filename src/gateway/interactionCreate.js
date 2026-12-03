@@ -76,6 +76,10 @@ module.exports = {
         return;
       }
 
+      if (interaction.client.maintenanceMode && interaction.user.id !== config.OWNER_ID) {
+        return interaction.reply({ content: 'Kona is currently under maintenance. Please try again later.', ephemeral: true });
+      }
+
       const guildId = interaction.guild?.id;
       const userId = interaction.user.id;
       const channelId = interaction.channel?.id;
