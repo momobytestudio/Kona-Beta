@@ -97,8 +97,11 @@ module.exports = {
                 if (!response.ok) throw new Error('Download failed');
                 const parsed = await response.json();
                 if (parsed.version !== 1 || !TYPES[parsed.target] || !parsed.data) throw new Error('Unsupported template format');
-                await persist(message.guild, parsed.target, parsed.data);
-                return message.reply('Template imported and applied. Existing ticket management buttons were not changed.');
+                const templateName = String(parsed.name || attachment.name || (parsed.target + '-imported')).replace(/\.json$/i, '').slice(0, 80);
+                const existing = await EmbedTemplate.findOne({ where: { guildId: message.guild.id, name: templateName, target: parsed.target } });
+                if (existing) await existing.update({ templateData: JSON.stringify(parsed) });
+                else await EmbedTemplate.create({ guildId: message.guild.id, name: templateName, target: parsed.target, templateData: JSON.stringify(parsed) });
+                return message.reply('Template imported and saved as **' + templateName + '**. Run crembed, choose the matching message type, then use **Load Saved** to preview it before applying.');
             } catch (error) { return message.reply('Could not import that template: ' + error.message); }
         }
         const id = message.id;
