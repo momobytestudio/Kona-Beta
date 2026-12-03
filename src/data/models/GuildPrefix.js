@@ -1,5 +1,3 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
 
 const { DataTypes } = require('sequelize');
 const sequelize = require('../sequelize');
@@ -70,11 +68,3 @@ module.exports = GuildPrefix;
     + for any queries reach out Community or DM me.
 */
 
-/**
- * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
- * License: Custom
- * © 2026 AeroX Development. All rights reserved.
- */
