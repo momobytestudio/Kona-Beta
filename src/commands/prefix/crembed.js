@@ -7,6 +7,7 @@ const {
 } = require('discord.js');
 const { TicketConfig, TicketCategory, WelcomeConfig, FarewellConfig, EmbedTemplate } = require('../../data/models');
 const { refreshPanel } = require('../../lib/ticketUtils');
+const { toComponentEmoji } = require('../../lib/emojiUtils');
 const THEME = 0x2B2D31;
 const TYPES = { ticket: { label: 'Ticket Panel', model: TicketConfig }, welcome: { label: 'Welcome Message', model: WelcomeConfig }, goodbye: { label: 'Goodbye Message', model: FarewellConfig } };
 
