@@ -15,6 +15,7 @@ const {
     MessageFlags
 } = require('discord.js');
 const { FarewellConfig, GuildConfig } = require('../data/models');
+const { replaceMessageVariables } = require('../lib/messageVariables');
 
 const guildConfigCache = new Map();
 const farewellConfigCache = new Map();
@@ -37,26 +38,7 @@ async function getFarewellConfig(guildId) {
 }
 
 function replacePlaceholders(text, member) {
-    if (!text) return text;
-
-    const createDate = member.user.createdAt;
-
-    const formatDate = (date) => {
-        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-        return `${days[date.getDay()]}, ${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
-    };
-
-    return text
-        .replace(/\{mention\}/g, `<@${member.id}>`)
-        .replace(/\{avatar\}/g, member.user.displayAvatarURL({ dynamic: true, size: 256 }))
-        .replace(/\{user\}/g, member.user.username)
-        .replace(/\{user_nick\}/g, member.displayName || member.user.username)
-        .replace(/\{joindate\}/g, member.joinedAt ? formatDate(member.joinedAt) : 'Unknown')
-        .replace(/\{user_createdate\}/g, formatDate(createDate))
-        .replace(/\{server\}/g, member.guild.name)
-        .replace(/\{count\}/g, member.guild.memberCount.toString())
-        .replace(/\{server_icon\}/g, member.guild.iconURL({ dynamic: true, size: 256 }) || '');
+    return replaceMessageVariables(text, { member, guild: member.guild, client: member.client });
 }
 
 module.exports = {
