@@ -1,11 +1,11 @@
 <div align="center">
 
-# Melon
+# Kona
 
 A feature-rich, open source multipurpose Discord bot built with Discord.js v14.
 Designed for server protection, community management, AI chat, and automation.
 
-[![Discord](https://img.shields.io/discord/1414217749038891102?color=5865F2&label=Support&logo=discord&logoColor=white)](https://discord.gg/aerox)
+[![Discord](https://img.shields.io/discord/1414217749038891102?color=5865F2&label=Support&logo=discord&logoColor=white)](https://discord.gg/PTApUzJZtG)
 
 </div>
 
@@ -13,7 +13,7 @@ Designed for server protection, community management, AI chat, and automation.
 
 ## Overview
 
-Melon is a fully self-hostable, open source multipurpose Discord bot engineered to replace the need for several bots in a single server. It supports both **prefix commands** (default: `,`) and **slash commands** through a unified hybrid command system. Persistent data is stored in a **PostgreSQL** database via Sequelize ORM, and every feature is configurable on a per-server basis through setup commands.
+Kona is a fully self-hostable, open source multipurpose Discord bot engineered to replace the need for several bots in a single server. It supports both **prefix commands** (default: `,`) and **slash commands** through a unified hybrid command system. Persistent data is stored in a **PostgreSQL** database via Sequelize ORM, and every feature is configurable on a per-server basis through setup commands.
 
 ---
 
@@ -50,7 +50,7 @@ A comprehensive server audit trail.
 - Fully configurable log channel routing per event type
 
 ### AI Integration
-A built-in conversational AI assistant named Melon.
+A built-in conversational AI assistant named Kona.
 
 - Powered by **Groq API** for fast language model responses
 - Image analysis via **Gemini Vision API**
@@ -120,8 +120,8 @@ Engagement commands for active communities.
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/AeroXDevs/melon.git
-cd melon
+git clone https://github.com/momobytestudio/Kona-Beta.git
+cd Kona-Beta
 
 # 2. Install dependencies
 npm install
@@ -137,9 +137,9 @@ npm start
 
 ## Emoji Synchronisation
 
-Melon uses **application emojis** — emojis uploaded directly to the bot's Discord application — so they are available globally across every server without requiring a dedicated emoji server.
+Kona uses **application emojis** — emojis uploaded directly to the bot's Discord application — so they are available globally across every server without requiring a dedicated emoji server.
 
-On first start, if a `tempassets/` folder is present in the project root containing emoji images (`.webp` for static, `.gif` for animated), Melon automatically:
+On first start, if a `tempassets/` folder is present in the project root containing emoji images (`.webp` for static, `.gif` for animated), Kona automatically:
 
 1. Uploads every image to the bot's application emojis via the Discord API
 2. Updates `src/emojis.json` with the new emoji IDs
@@ -181,7 +181,7 @@ src/
 ├── config.js                    Bot configuration and API keys
 ├── emojis.json                  Application emoji mappings (name → formatted string)
 ├── hybrid/                      Hybrid slash + prefix commands
-│   ├── ai/                      Melon AI chat
+│   ├── ai/                      Kona AI chat
 │   ├── antinuke/                Antinuke protection
 │   ├── automod/                 Automated moderation
 │   ├── autobump/                Server bump automation
@@ -230,22 +230,22 @@ src/
 
 ## Credits
 
-**Developer** — [itsfizys](https://github.com/itsfizys) (Aegis)  
-**Organisation** — [AeroX Development](https://github.com/AeroXDevs)
+**Developer** — [MomoByte Studio](https://github.com/momobytestudio)  
+**Organisation** — [MomoByte Studio](https://github.com/momobytestudio)
 
 ---
 
 ## Support
 
-Join the AeroX Development Discord server for help, updates, and community support.
+Join the MomoByte Studio Discord server for help, updates, and community support.
 
-**[discord.gg/aerox](https://discord.gg/aerox)**
+**[discord.gg/aerox](https://discord.gg/PTApUzJZtG)**
 
 ---
 
 <div align="center">
 
-© 2026 itsfizys (Aegis) — AeroX Development. All rights reserved.  
+© 2026 MomoByte Studio. All rights reserved.  
 See [LICENSE](./LICENSE) for usage terms.
 
 </div>
