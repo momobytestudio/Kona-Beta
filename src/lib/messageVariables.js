@@ -16,7 +16,7 @@ function replaceMessageVariables(text, context = {}) {
         userid: user?.id || 'Unknown', usermention: user?.id ? '<@' + user.id + '>' : 'Unknown',
         mention: user?.id ? '<@' + user.id + '>' : 'Unknown',
         useravatar: user?.displayAvatarURL?.({ size: 256 }) || '', avatar: user?.displayAvatarURL?.({ size: 256 }) || '',
-        usercreatedat: formatDate(user?.createdAt), usercreatedate: formatDate(user?.createdAt), user_createdate: formatDate(user?.createdAt),
+        usercreatedat: formatDate(user?.createdAt), createdat: formatDate(user?.createdAt), usercreatedate: formatDate(user?.createdAt), user_createdate: formatDate(user?.createdAt),
         usercreatedtimestamp: user?.createdTimestamp ? String(Math.floor(user.createdTimestamp / 1000)) : 'Unknown',
         joinedat: formatDate(member?.joinedAt), joindate: formatDate(member?.joinedAt),
         joinedtimestamp: member?.joinedTimestamp ? String(Math.floor(member.joinedTimestamp / 1000)) : 'Unknown',
