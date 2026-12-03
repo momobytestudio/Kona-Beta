@@ -1,5 +1,3 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
 
 const path = require('path');
 
