@@ -83,10 +83,10 @@ CRITICAL - DO NOT DO THESE:
 };
 
 /**
- * Project: Melon
+ * Project: Kona
  * Author: MomoByte Studio
  * Organization: MomoByte Studio
  * GitHub: https://github.com/momobytestudio
- * License: Custom
+ * License: MIT
  * © 2026 MomoByte Studio. All rights reserved.
  */
