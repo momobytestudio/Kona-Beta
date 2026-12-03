@@ -158,7 +158,7 @@ All configuration lives in `src/config.js`.
 
 | Key | Description |
 |-----|-------------|
-| `BOT_TOKEN` | Discord bot token from the Developer Portal |
+| `DISCORD_TOKEN` | Discord bot token from the Developer Portal |
 | `CLIENT_ID` | Bot application/client ID |
 | `OWNER_ID` | Your Discord user ID for owner-only commands |
 | `PREFIX` | Default text command prefix (default: `,`) |
