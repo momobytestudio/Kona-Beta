@@ -11,6 +11,7 @@ const {
 } = require('discord.js');
 const { TicketConfig, TicketCategory } = require('../../../data/models');
 const { replaceMessageVariables } = require('../../../lib/messageVariables');
+const { toComponentEmoji } = require('../../../lib/emojiUtils');
 
 function reply(ctx, text) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -337,7 +338,8 @@ async function sendTicketPanel(guild, setupData) {
              .setLabel(replaceMessageVariables(cat.name, { guild, channel: panelChannel, client: guild.client }).substring(0, 25))
             .setValue(cat.name);
         if (cat.description) opt.setDescription(replaceMessageVariables(cat.description, { guild, channel: panelChannel, client: guild.client }).substring(0, 100));
-        if (cat.emoji) { try { opt.setEmoji(cat.emoji); } catch { opt.setEmoji('🎫'); } }
+        const componentEmoji = toComponentEmoji(cat.emoji);
+        if (componentEmoji) opt.setEmoji(componentEmoji);
         return opt;
     });
 

@@ -9,6 +9,7 @@ const {
 } = require('discord.js');
 
 const { replaceMessageVariables } = require('./messageVariables');
+const { toComponentEmoji } = require('./emojiUtils');
 
 async function logTicketEvent(guild, config, eventTitle, eventDescription) {
     try {
@@ -459,7 +460,8 @@ async function refreshPanel(guild, config) {
                  .setLabel(replaceMessageVariables(cat.categoryName, { guild, channel: panelChannel, client: guild.client }).substring(0, 25))
                 .setValue(cat.categoryName);
             if (cat.description) opt.setDescription(replaceMessageVariables(cat.description, { guild, channel: panelChannel, client: guild.client }).substring(0, 100));
-            if (cat.emoji) { try { opt.setEmoji(cat.emoji); } catch {} }
+            const componentEmoji = toComponentEmoji(cat.emoji);
+            if (componentEmoji) opt.setEmoji(componentEmoji);
             return opt;
         });
 

@@ -8,6 +8,7 @@ const {
 } = require('discord.js');
 const { TicketConfig, TicketCategory } = require('../../../data/models');
 const { logTicketEvent, getSupportRoleIds, refreshPanel } = require('../../../lib/ticketUtils');
+const { toComponentEmoji } = require('../../../lib/emojiUtils');
 
 function reply(ctx, text) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -30,7 +31,13 @@ async function handleModalSubmit(m, guild, config, userId, editMsg) {
     await m.deferUpdate().catch(() => {});
 
     const name = m.fields.getTextInputValue('category_name');
-    const emoji = m.fields.getTextInputValue('category_emoji') || null;
+    const emoji = m.fields.getTextInputValue('category_emoji').trim() || null;
+    if (emoji && !toComponentEmoji(emoji)) {
+        const invalid = new ContainerBuilder().setAccentColor(0x2B2D31)
+            .addTextDisplayComponents(new TextDisplayBuilder().setContent('Invalid emoji. Use a Unicode emoji or paste the full Discord emoji mention, such as `<:name:emoji_id>` or `<a:name:emoji_id>`.'));
+        if (editMsg) return editMsg.edit({ components: [invalid] }).catch(() => {});
+        return m.followUp({ components: [invalid], flags: MessageFlags.IsComponentsV2, ephemeral: true });
+    }
     const desc = m.fields.getTextInputValue('category_description') || null;
 
     const existing = await TicketCategory.findOne({ where: { guildId: guild.id, categoryName: name } });

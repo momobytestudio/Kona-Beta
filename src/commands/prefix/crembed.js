@@ -7,6 +7,7 @@ const {
 } = require('discord.js');
 const { TicketConfig, TicketCategory, WelcomeConfig, FarewellConfig, EmbedTemplate } = require('../../data/models');
 const { refreshPanel } = require('../../lib/ticketUtils');
+const { toComponentEmoji } = require('../../lib/emojiUtils');
 const THEME = 0x2B2D31;
 const TYPES = { ticket: { label: 'Ticket Panel', model: TicketConfig }, welcome: { label: 'Welcome Message', model: WelcomeConfig }, goodbye: { label: 'Goodbye Message', model: FarewellConfig } };
 
@@ -148,7 +149,9 @@ module.exports = {
                 const name = i.fields.getTextInputValue('categoryName').trim();
                 if (!name) return i.reply({ content: 'Category name cannot be empty.', ephemeral: true });
                 category.name = name;
-                category.emoji = i.fields.getTextInputValue('categoryEmoji').trim();
+                const nextEmoji = i.fields.getTextInputValue('categoryEmoji').trim();
+                if (nextEmoji && !toComponentEmoji(nextEmoji)) return i.reply({ content: 'Invalid emoji. Use a Unicode emoji or paste the full Discord emoji mention, such as `<:name:emoji_id>` or `<a:name:emoji_id>`.', ephemeral: true });
+                category.emoji = nextEmoji;
                 category.description = i.fields.getTextInputValue('categoryDescription').trim();
                 const order = Number(i.fields.getTextInputValue('categoryOrder'));
                 if (Number.isFinite(order) && order > 0) category.sortOrder = order;
