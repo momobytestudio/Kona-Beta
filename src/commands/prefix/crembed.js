@@ -73,7 +73,7 @@ function controls(id, target) {
 }
 async function persist(guild, target, data) {
     if (target === 'ticket') {
-        await TicketConfig.update({ panelTitle: data.title, panelDescription: data.description, panelColor: data.color, panelImage: data.image || null, panelThumbnail: data.thumbnail || null, panelPlaceholder: data.placeholder || 'Select a category to create a ticket...' }, { where: { guildId: guild.id } });
+        await TicketConfig.update({ panelTitle: data.title, panelDescription: String(data.description || '').slice(0, 3700), panelColor: data.color, panelImage: data.image || null, panelThumbnail: data.thumbnail || null, panelPlaceholder: data.placeholder || 'Select a category to create a ticket...' }, { where: { guildId: guild.id } });
         for (const cat of data.categories || []) {
             await TicketCategory.update({ categoryName: cat.name, emoji: cat.emoji || null, description: cat.description || null, sortOrder: Number(cat.sortOrder) || Number(cat.id) }, { where: { id: cat.id, guildId: guild.id } });
         }
@@ -81,7 +81,7 @@ async function persist(guild, target, data) {
         if (config) await refreshPanel(guild, config);
         return;
     }
-    await TYPES[target].model.update({ type: 'container', title: data.title, description: data.description, message: data.description, color: data.color, imageUrl: data.image || null, thumbnailUrl: data.thumbnail || null }, { where: { guildId: guild.id } });
+    await TYPES[target].model.update({ type: 'container', title: data.title, description: String(data.description || '').slice(0, 3500), message: String(data.description || '').slice(0, 3500), color: data.color, imageUrl: data.image || null, thumbnailUrl: data.thumbnail || null }, { where: { guildId: guild.id } });
 }
 
 module.exports = {
@@ -178,7 +178,7 @@ module.exports = {
             const key = i.customId.slice(3, -id.length - 1);
             if (key === 'content') return i.showModal(makeModal(modalPrefix + 'content', 'Edit Message Text', [
                 { id: 'title', label: 'Title', value: data.title, max: 256 },
-                { id: 'description', label: 'Description / Message', value: data.description, paragraph: true, max: 4000 },
+                { id: 'description', label: 'Description / Message', value: data.description, paragraph: true, max: 3500 },
                 ...(target === 'ticket' ? [{ id: 'placeholder', label: 'Dropdown placeholder', value: data.placeholder, max: 150 }] : [])
             ]));
             if (key === 'style') return i.showModal(makeModal(modalPrefix + 'style', 'Edit Accent Color', [{ id: 'color', label: 'Hex color or none', value: data.color == null ? 'none' : '#' + Number(data.color).toString(16).padStart(6, '0'), max: 7 }]));
