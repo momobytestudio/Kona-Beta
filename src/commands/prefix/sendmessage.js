@@ -11,7 +11,8 @@ const LIMIT = 25;
 const TIMEOUT = 15 * 60 * 1000;
 
 function variables(text, message) {
-  return replaceMessageVariables(text, { message, guild: message.guild, channel: message.channel, client: message.client });
+  const compatibleText = String(text || '').replace(/\{user\}/gi, message.author.toString());
+  return replaceMessageVariables(compatibleText, { message, guild: message.guild, channel: message.channel, client: message.client });
 }
 
 function isUrl(value) {
@@ -102,7 +103,7 @@ function intro(data, channel) {
     '',
     '**Destination:** ' + channel.toString(),
     '**Fields:** ' + data.fields.length + '/' + LIMIT,
-    '**Variables:** {user} {username} {displayName} {userid} {userMention} {userAvatar} {server} {serverid} {serverIcon} {memberCount} {channel} {channelName} {channelId} {bot} {botName} {botAvatar} {date} {time} {timestamp} {owner}',
+    '**Variables:** {user} (mention) {username} {displayName} {userid} {userMention} {userAvatar} {userCreatedAt} {server} {serverid} {serverIcon} {serverCreatedAt} {memberCount} {channel} {channelName} {channelId} {channelTopic} {bot} {botName} {botId} {botMention} {botAvatar} {date} {time} {timestamp} {owner} {boostCount} {boostTier}',
     '',
     'Default embed color matches Kona Beta’s dark theme (#2B2D31).'
   ].join('\n');
