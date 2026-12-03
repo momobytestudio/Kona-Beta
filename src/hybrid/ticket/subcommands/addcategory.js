@@ -8,6 +8,7 @@ const {
 } = require('discord.js');
 const { TicketConfig, TicketCategory } = require('../../../data/models');
 const { logTicketEvent, getSupportRoleIds, refreshPanel } = require('../../../lib/ticketUtils');
+const { toComponentEmoji } = require('../../../lib/emojiUtils');
 
 function reply(ctx, text) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
