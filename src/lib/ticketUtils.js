@@ -9,6 +9,7 @@ const {
 } = require('discord.js');
 
 const { replaceMessageVariables } = require('./messageVariables');
+const { toComponentEmoji } = require('./emojiUtils');
 
 async function logTicketEvent(guild, config, eventTitle, eventDescription) {
     try {
