@@ -438,8 +438,9 @@ async function refreshPanel(guild, config) {
         const titleSection = new SectionBuilder()
             .addTextDisplayComponents(new TextDisplayBuilder().setContent(titleContent));
         const serverIcon = guild.iconURL({ dynamic: true, size: 256 });
-        if (!config.panelThumbnail && serverIcon) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(serverIcon));
-        else if (config.panelThumbnail) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(replaceMessageVariables(config.panelThumbnail, variables)));
+        const customThumbnail = config.panelThumbnail ? replaceMessageVariables(config.panelThumbnail, variables) : null;
+        if (customThumbnail) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(customThumbnail));
+        else if (serverIcon) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(serverIcon));
         panelContainer.addSectionComponents(titleSection);
 
         panelContainer.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
