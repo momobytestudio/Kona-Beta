@@ -8,6 +8,7 @@ const {
     MessageFlags, MediaGalleryBuilder, MediaGalleryItemBuilder
 } = require('discord.js');
 const { TicketConfig, TicketCategory } = require('../../../data/models');
+const { replaceMessageVariables } = require('../../../lib/messageVariables');
 
 function reply(ctx, text) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -39,8 +40,10 @@ module.exports = {
             const panelContainer = new ContainerBuilder();
             if (config.panelColor) panelContainer.setAccentColor(config.panelColor);
 
-            const title = config.panelTitle || 'Support Tickets';
-            const titleContent = `**${title}**${config.panelDescription ? '\n' + config.panelDescription : ''}`;
+            const variables = { guild, channel: panelChannel, client: guild.client };
+            const title = replaceMessageVariables(config.panelTitle || 'Support Tickets', variables);
+            const description = replaceMessageVariables(config.panelDescription || '', variables);
+            const titleContent = `**${title}**${description ? '\n' + description : ''}`;
             const thumbnailURL = config.panelThumbnail || guild.iconURL({ dynamic: true, size: 256 }) || null;
 
             if (thumbnailURL) {
@@ -66,9 +69,9 @@ module.exports = {
 
             const options = categories.map(cat => {
                 const opt = new StringSelectMenuOptionBuilder()
-                    .setLabel(cat.categoryName.substring(0, 25))
+                     .setLabel(replaceMessageVariables(cat.categoryName, { guild, channel: panelChannel, client: guild.client }).substring(0, 25))
                     .setValue(cat.categoryName);
-                if (cat.description) opt.setDescription(cat.description.substring(0, 50));
+                if (cat.description) opt.setDescription(replaceMessageVariables(cat.description, { guild, channel: panelChannel, client: guild.client }).substring(0, 50));
                 if (cat.emoji) { try { opt.setEmoji(cat.emoji); } catch {} }
                 return opt;
             });
