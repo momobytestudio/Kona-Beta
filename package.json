@@ -1,5 +1,5 @@
 {
-  "name": "Melon",
+  "name": "Kona",
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
@@ -10,9 +10,9 @@
     "music",
     "lavalink"
   ],
-  "author": "itsfizys (Aegis)",
+  "author": "MomoByte Studio",
   "license": "ISC",
-  "description": "Multipurpose Discord Bot",
+  "description": "Kona Multipurpose Discord Bot",
   "overrides": {
     "form-data": "^4.0.0",
     "fs": "file:./stubs/fs"
