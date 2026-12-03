@@ -77,10 +77,10 @@ module.exports = async function runEmojiSync() {
     process.stdout.write(`${LINE}\n`);
 
     const config = require('../config');
-    const token  = config.BOT_TOKEN;
+    const token  = config.DISCORD_TOKEN;
 
     if (!token) {
-        printError('BOT_TOKEN is not set in config.js — cannot sync emojis');
+        printError('DISCORD_TOKEN is not set in config.js — cannot sync emojis');
         deleteAssetsDir();
         return;
     }
@@ -95,7 +95,7 @@ module.exports = async function runEmojiSync() {
 
     const clientId = decodeClientId(token);
     if (!clientId) {
-        printError('Could not decode client ID from BOT_TOKEN — verify the token in config.js');
+        printError('Could not decode client ID from DISCORD_TOKEN — verify the token in config.js');
         return;
     }
 
