@@ -1,5 +1,5 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
+// © Author: MomoByte Studio
+// https://discord.gg/PTApUzJZtG
 
 const { Client, GatewayIntentBits, Partials, Collection, REST, Routes, ActivityType } = require('discord.js');
 const Dokdo = require('dokdo');
@@ -252,9 +252,9 @@ process.on('uncaughtException', (error) => {
 
 /**
  * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
+ * Author: MomoByte Studio
+ * Organization: MomoByte Studio
+ * GitHub: https://github.com/momobytestudio
  * License: Custom
- * © 2026 AeroX Development. All rights reserved.
+ * © 2026 MomoByte Studio. All rights reserved.
  */
