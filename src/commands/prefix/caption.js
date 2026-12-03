@@ -61,7 +61,7 @@ async function getImageSource(message) {
 module.exports = {
   name: 'caption',
   description: 'Add captions to an image or animated GIF',
-  aliases: ['meme', 'memecaption'],
+  aliases: [],
 
   async execute(message, args) {
     const rawCaption = args.join(' ').trim();
