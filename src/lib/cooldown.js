@@ -1,5 +1,3 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
 
 const DEFAULT_COOLDOWN_MS = 3000;
 
