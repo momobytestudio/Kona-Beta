@@ -8,6 +8,8 @@ const {
     SectionBuilder, ThumbnailBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder
 } = require('discord.js');
 
+const { replaceMessageVariables } = require('./messageVariables');
+
 async function logTicketEvent(guild, config, eventTitle, eventDescription) {
     try {
         const logChannel = guild.channels.cache.get(config.logChannelId);
@@ -429,8 +431,10 @@ async function refreshPanel(guild, config) {
         const panelContainer = new ContainerBuilder();
         if (config.panelColor) panelContainer.setAccentColor(config.panelColor);
 
-        const title = config.panelTitle || 'Support Tickets';
-        const titleContent = `**${title}**${config.panelDescription ? '\n' + config.panelDescription : ''}`;
+        const variables = { guild, channel: panelChannel, client: guild.client };
+        const title = replaceMessageVariables(config.panelTitle || 'Support Tickets', variables);
+        const description = replaceMessageVariables(config.panelDescription || '', variables);
+        const titleContent = `**${title}**${description ? '\n' + description : ''}`;
         const titleSection = new SectionBuilder()
             .addTextDisplayComponents(new TextDisplayBuilder().setContent(titleContent));
         const serverIcon = guild.iconURL({ dynamic: true, size: 256 });
@@ -451,9 +455,9 @@ async function refreshPanel(guild, config) {
 
         const options = categories.map(cat => {
             const opt = new StringSelectMenuOptionBuilder()
-                .setLabel(cat.categoryName.substring(0, 25))
+                 .setLabel(replaceMessageVariables(cat.categoryName, { guild, channel: panelChannel, client: guild.client }).substring(0, 25))
                 .setValue(cat.categoryName);
-            if (cat.description) opt.setDescription(cat.description.substring(0, 50));
+            if (cat.description) opt.setDescription(replaceMessageVariables(cat.description, { guild, channel: panelChannel, client: guild.client }).substring(0, 50));
             if (cat.emoji) { try { opt.setEmoji(cat.emoji); } catch {} }
             return opt;
         });
