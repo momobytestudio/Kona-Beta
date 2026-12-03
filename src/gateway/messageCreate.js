@@ -305,7 +305,11 @@ module.exports = {
             console.error('[BLACKLIST] Error:', err.message);
           }
 
-          if (message.client.maintenanceMode && message.author.id !== config.OWNER_ID) {\n            return message.reply('Kona is currently under maintenance. Please try again later.');\n          }\n\n          if (command.ownerOnly && message.author.id !== config.OWNER_ID) {
+          if (message.client.maintenanceMode && message.author.id !== config.OWNER_ID) {
+            return message.reply('Kona is currently under maintenance. Please try again later.');
+          }
+
+          if (command.ownerOnly && message.author.id !== config.OWNER_ID) {
             return message.reply('❌ Owner only');
           }
 
