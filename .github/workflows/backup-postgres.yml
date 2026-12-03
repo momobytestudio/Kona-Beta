@@ -1,0 +1,38 @@
+name: Backup Kona PostgreSQL
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check database secret
+        env:
+          DATABASE_URL: ${{ secrets.KONA_DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Add the KONA_DATABASE_URL repository secret first."
+            exit 1
+          fi
+
+      - name: Create PostgreSQL dump
+        env:
+          DATABASE_URL: ${{ secrets.KONA_DATABASE_URL }}
+        run: |
+          docker run --rm \
+            -e DATABASE_URL \
+            -v "$PWD:/backup" \
+            postgres:18-alpine \
+            sh -c 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl --file=/backup/kona-postgres.dump'
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kona-postgres-backup
+          path: kona-postgres.dump
+          if-no-files-found: error
+          retention-days: 90
