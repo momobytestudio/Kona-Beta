@@ -1,5 +1,3 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
 
 
 
@@ -230,11 +228,3 @@ class DumpExporter {
 
 module.exports = DumpExporter;
 
-/**
- * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
- * License: Custom
- * © 2026 AeroX Development. All rights reserved.
- */
