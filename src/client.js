@@ -64,7 +64,7 @@ process.on('uncaughtException', (error) => {
     prefix: config.PREFIX,
     aliases: ['dok', 'jsk'],
     owners: [config.OWNER_ID],
-    secrets: [config.BOT_TOKEN]
+    secrets: [config.DISCORD_TOKEN]
   });
 
   client.reloadAllCommands = function () {
@@ -174,7 +174,7 @@ process.on('uncaughtException', (error) => {
       return;
     }
 
-    const rest = new REST({ version: '10' }).setToken(config.BOT_TOKEN);
+    const rest = new REST({ version: '10' }).setToken(config.DISCORD_TOKEN);
     await rest.put(Routes.applicationCommands(config.CLIENT_ID), { body: commands });
     fs.writeFileSync(COMMAND_HASH_FILE, currentHash, 'utf8');
   }
@@ -243,7 +243,7 @@ process.on('uncaughtException', (error) => {
 
   printLoading('Discord authentication');
   try {
-    await client.login(config.BOT_TOKEN);
+    await client.login(config.DISCORD_TOKEN);
   } catch (error) {
     printError(`Startup failed: ${error.message}`);
     process.exit(1);
