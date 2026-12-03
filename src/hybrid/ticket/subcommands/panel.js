@@ -71,7 +71,7 @@ module.exports = {
                 const opt = new StringSelectMenuOptionBuilder()
                      .setLabel(replaceMessageVariables(cat.categoryName, { guild, channel: panelChannel, client: guild.client }).substring(0, 25))
                     .setValue(cat.categoryName);
-                if (cat.description) opt.setDescription(replaceMessageVariables(cat.description, { guild, channel: panelChannel, client: guild.client }).substring(0, 50));
+                if (cat.description) opt.setDescription(replaceMessageVariables(cat.description, { guild, channel: panelChannel, client: guild.client }).substring(0, 100));
                 if (cat.emoji) { try { opt.setEmoji(cat.emoji); } catch {} }
                 return opt;
             });
