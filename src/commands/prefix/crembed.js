@@ -114,7 +114,8 @@ module.exports = {
         const modalPrefix = 'ce_modal_' + id + '_';
         const refresh = async () => {
             const text = '**Target:** ' + TYPES[target].label + '\n' +
-                '**Variables:** {user}, {username}, {displayName}, {userid}, {userMention}, {userAvatar}, {createdAt}, {userCreatedAt}, {joinedAt}, {joinedTimestamp}, {server}, {serverid}, {serverIcon}, {memberCount}, {channel}, {channelName}, {channelId}, {bot}, {botName}, {botAvatar}, {botId}, {botMention}, {date}, {time}, {timestamp}, {owner}, {serverOwner}, {serverOwnerId}, {serverCreatedAt}, {serverCreatedTimestamp}, {channelTopic}, {boostCount}, {boostTier}, {userTag}, {userGlobalName}\n' +
+                '**Variables:** {user}, {username}, {displayName}, {userid}, {userMention}, {userAvatar}, {createdAt}, {userCreatedAt}, {joinedAt}, {joinedTimestamp}, {server}, {serverid}, {serverIcon}, {memberCount}, {channel}, {channelName}, {channelId}, {channelTopic}, {bot}, {botName}, {botAvatar}, {botId}, {botMention}, {date}, {time}, {timestamp}, {owner}, {serverOwner}, {serverOwnerId}, {serverCreatedAt}, {serverCreatedTimestamp}, {boostCount}, {boostTier}, {userTag}, {userGlobalName}\n' +
+                '-# User-specific placeholders are filled in welcome/goodbye messages. Ticket panels are shared, so use server, channel, bot, date, and owner placeholders there.\n' +
                 (target === 'ticket' ? '**Dropdown:** ' + data.categories.length + ' categories · ' + data.placeholder + '\n' : '') +
                 '\nChanges stay in this preview until you press **Apply Changes**.';
             await msg.edit({ components: [renderPreview(target, data), info('Embed Customizer', text), ...controls(id, target)], flags: MessageFlags.IsComponentsV2 });
