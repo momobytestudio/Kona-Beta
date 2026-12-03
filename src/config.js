@@ -1,5 +1,5 @@
 // © Author: ENVY
-// https://discord.gg/zWT89xRZM8
+// https://discord.gg/PTApUzJZtG
 
 module.exports = {
 
@@ -84,9 +84,9 @@ CRITICAL - DO NOT DO THESE:
 
 /**
  * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
+ * Author: MomoByte Studio
+ * Organization: MomoByte Studio
+ * GitHub: https://github.com/momobytestudio
  * License: Custom
- * © 2026 AeroX Development. All rights reserved.
+ * © 2026 MomoByte Studio. All rights reserved.
  */
