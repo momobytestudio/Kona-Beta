@@ -93,7 +93,7 @@ function cleanOutput(text) {
     });
     
     const sensitiveValues = [
-        config.BOT_TOKEN,
+        config.DISCORD_TOKEN,
         config.SPOTIFY?.CLIENT_SECRET,
         config.GENIUS?.API_KEY,
         config.CLOUDFLARE?.API_TOKEN,
