@@ -114,7 +114,7 @@ module.exports = {
         const modalPrefix = 'ce_modal_' + id + '_';
         const refresh = async () => {
             const text = '**Target:** ' + TYPES[target].label + '\n' +
-                '**Variables:** {user}, {username}, {displayName}, {userid}, {userMention}, {userAvatar}, {createdAt}, {joinedAt}, {server}, {serverid}, {serverIcon}, {memberCount}, {channel}, {channelName}, {channelId}, {bot}, {botName}, {botAvatar}, {date}, {time}, {timestamp}, {owner}\n' +
+                '**Variables:** {user}, {username}, {displayName}, {userid}, {userMention}, {userAvatar}, {createdAt}, {joinedAt}, {server}, {serverid}, {serverIcon}, {memberCount}, {channel}, {channelName}, {channelId}, {bot}, {botName}, {botAvatar}, {botId}, {botMention}, {date}, {time}, {timestamp}, {owner}, {serverOwner}, {serverOwnerId}, {serverCreatedAt}, {boostCount}, {boostTier}\n' +
                 (target === 'ticket' ? '**Dropdown:** ' + data.categories.length + ' categories · ' + data.placeholder + '\n' : '') +
                 '\nChanges stay in this preview until you press **Apply Changes**.';
             await msg.edit({ components: [renderPreview(target, data), info('Embed Customizer', text), ...controls(id, target)], flags: MessageFlags.IsComponentsV2 });
@@ -148,7 +148,9 @@ module.exports = {
             } else if (kind === 'save') {
                 const name = i.fields.getTextInputValue('templateName').trim();
                 if (!name) return i.reply({ content: 'Enter a template name.', ephemeral: true });
-                await EmbedTemplate.upsert({ guildId: message.guild.id, name, target, templateData: JSON.stringify(templateObject(target, data)) });
+                const existingTemplate = await EmbedTemplate.findOne({ where: { guildId: message.guild.id, name, target } });
+                if (existingTemplate) await existingTemplate.update({ templateData: JSON.stringify(templateObject(target, data)) });
+                else await EmbedTemplate.create({ guildId: message.guild.id, name, target, templateData: JSON.stringify(templateObject(target, data)) });
                 return i.reply({ content: 'Template **' + name + '** saved for this server.', ephemeral: true });
             } else if (kind === 'import') {
                 try {
