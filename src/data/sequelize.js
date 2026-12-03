@@ -33,11 +33,3 @@ const sequelize = new Sequelize(DATABASE_URL, {
 
 module.exports = sequelize;
 
-/**
- * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
- * License: Custom
- * © 2026 AeroX Development. All rights reserved.
- */
