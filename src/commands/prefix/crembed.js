@@ -37,7 +37,8 @@ async function loadData(guild, target) {
     const config = await TYPES[target].model.findOne({ where: { guildId: guild.id } });
     if (!config) return null;
     if (target === 'ticket') {
-        const categories = await TicketCategory.findAll({ where: { guildId: guild.id }, order: [['id', 'ASC']] });
+        const categories = await TicketCategory.findAll({ where: { guildId: guild.id } });
+        categories.sort((a, b) => (Number(a.sortOrder) || Number(a.id)) - (Number(b.sortOrder) || Number(b.id)));
         return {
             title: config.panelTitle || 'Support Tickets', description: config.panelDescription || '',
             color: config.panelColor == null ? THEME : config.panelColor, image: config.panelImage || '',
@@ -75,7 +76,9 @@ async function persist(guild, target, data) {
     if (target === 'ticket') {
         await TicketConfig.update({ panelTitle: data.title, panelDescription: String(data.description || '').slice(0, 3700), panelColor: data.color, panelImage: data.image || null, panelThumbnail: data.thumbnail || null, panelPlaceholder: data.placeholder || 'Select a category to create a ticket...' }, { where: { guildId: guild.id } });
         for (const cat of data.categories || []) {
-            await TicketCategory.update({ categoryName: cat.name, emoji: cat.emoji || null, description: cat.description || null, sortOrder: Number(cat.sortOrder) || Number(cat.id) }, { where: { id: cat.id, guildId: guild.id } });
+            let existing = await TicketCategory.findOne({ where: { guildId: guild.id, categoryName: cat.name } });
+            if (!existing && cat.id) existing = await TicketCategory.findOne({ where: { guildId: guild.id, id: cat.id } });
+            if (existing) await existing.update({ categoryName: cat.name, emoji: cat.emoji || null, description: cat.description || null, sortOrder: Number(cat.sortOrder) || Number(cat.id) || existing.id });
         }
         const config = await TicketConfig.findOne({ where: { guildId: guild.id } });
         if (config) await refreshPanel(guild, config);
