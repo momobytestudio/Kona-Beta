@@ -44,7 +44,7 @@ module.exports = {
             const title = replaceMessageVariables(config.panelTitle || 'Support Tickets', variables);
             const description = replaceMessageVariables(config.panelDescription || '', variables);
             const titleContent = `**${title}**${description ? '\n' + description : ''}`;
-            const thumbnailURL = config.panelThumbnail || guild.iconURL({ dynamic: true, size: 256 }) || null;
+            const thumbnailURL = config.panelThumbnail ? replaceMessageVariables(config.panelThumbnail, variables) : guild.iconURL({ dynamic: true, size: 256 }) || null;
 
             if (thumbnailURL) {
                 panelContainer.addSectionComponents(
@@ -61,7 +61,7 @@ module.exports = {
             if (config.panelImage) {
                 try {
                     panelContainer.addMediaGalleryComponents(
-                        new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(config.panelImage).setDescription('Support System'))
+                        new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(replaceMessageVariables(config.panelImage, variables)).setDescription('Support System'))
                     );
                     panelContainer.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
                 } catch {}
