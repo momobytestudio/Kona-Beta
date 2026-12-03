@@ -6,7 +6,7 @@ function toComponentEmoji(value) {
     const emoji = value.trim();
     if (!emoji) return null;
 
-    const custom = emoji.match(/^<(a?):([A-Za-z0-9_]{2,32}):(\\d{17,20})>$/);
+    const custom = emoji.match(/^<(a?):([A-Za-z0-9_]{2,32}):(\d{17,20})>$/);
     if (custom) {
         return { id: custom[3], name: custom[2], animated: custom[1] === 'a' };
     }
