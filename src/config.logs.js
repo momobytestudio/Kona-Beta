@@ -1,5 +1,4 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
+
 
 module.exports = {
     JOIN_LOGS:   '', // channel ID — logs when bot joins a server
@@ -9,12 +8,3 @@ module.exports = {
     ERROR_LOGS:  '', // channel ID — logs errors and exceptions
     DM_LOGS:     '', // channel ID — logs DMs sent to the bot
 };
-
-/**
- * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
- * License: Custom
- * © 2026 AeroX Development. All rights reserved.
- */
