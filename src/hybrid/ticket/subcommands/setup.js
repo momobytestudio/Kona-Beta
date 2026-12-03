@@ -10,6 +10,7 @@ const {
     MediaGalleryBuilder, MediaGalleryItemBuilder
 } = require('discord.js');
 const { TicketConfig, TicketCategory } = require('../../../data/models');
+const { replaceMessageVariables } = require('../../../lib/messageVariables');
 
 function reply(ctx, text) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -309,8 +310,10 @@ async function sendTicketPanel(guild, setupData) {
     const panelContainer = new ContainerBuilder();
     if (setupData.panelColor) panelContainer.setAccentColor(setupData.panelColor);
 
-    const title = setupData.panelTitle || 'Support Tickets';
-    const titleContent = `**${title}**${setupData.panelDescription ? '\n' + setupData.panelDescription : ''}`;
+    const variables = { guild, channel: panelChannel, client: guild.client };
+    const title = replaceMessageVariables(setupData.panelTitle || 'Support Tickets', variables);
+    const description = replaceMessageVariables(setupData.panelDescription || '', variables);
+    const titleContent = `**${title}**${description ? '\n' + description : ''}`;
     const titleSection = new SectionBuilder()
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(titleContent));
     const serverIcon = guild.iconURL({ dynamic: true, size: 256 });
@@ -331,9 +334,9 @@ async function sendTicketPanel(guild, setupData) {
 
     const options = setupData.categories.map(cat => {
         const opt = new StringSelectMenuOptionBuilder()
-            .setLabel(cat.name.substring(0, 25))
+             .setLabel(replaceMessageVariables(cat.name, { guild, channel: panelChannel, client: guild.client }).substring(0, 25))
             .setValue(cat.name);
-        if (cat.description) opt.setDescription(cat.description.substring(0, 50));
+        if (cat.description) opt.setDescription(replaceMessageVariables(cat.description, { guild, channel: panelChannel, client: guild.client }).substring(0, 50));
         if (cat.emoji) { try { opt.setEmoji(cat.emoji); } catch { opt.setEmoji('🎫'); } }
         return opt;
     });
