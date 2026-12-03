@@ -318,7 +318,7 @@ async function sendTicketPanel(guild, setupData) {
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(titleContent));
     const serverIcon = guild.iconURL({ dynamic: true, size: 256 });
     if (!setupData.panelThumbnail && serverIcon) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(serverIcon));
-    else if (setupData.panelThumbnail) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(setupData.panelThumbnail));
+    else if (setupData.panelThumbnail) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(replaceMessageVariables(setupData.panelThumbnail, variables)));
     panelContainer.addSectionComponents(titleSection);
 
     panelContainer.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
@@ -326,7 +326,7 @@ async function sendTicketPanel(guild, setupData) {
     if (setupData.panelImage) {
         try {
             panelContainer.addMediaGalleryComponents(
-                new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(setupData.panelImage).setDescription('Support System'))
+                new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(replaceMessageVariables(setupData.panelImage, variables)).setDescription('Support System'))
             );
             panelContainer.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
         } catch {}
