@@ -439,7 +439,7 @@ async function refreshPanel(guild, config) {
             .addTextDisplayComponents(new TextDisplayBuilder().setContent(titleContent));
         const serverIcon = guild.iconURL({ dynamic: true, size: 256 });
         if (!config.panelThumbnail && serverIcon) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(serverIcon));
-        else if (config.panelThumbnail) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.panelThumbnail));
+        else if (config.panelThumbnail) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(replaceMessageVariables(config.panelThumbnail, variables)));
         panelContainer.addSectionComponents(titleSection);
 
         panelContainer.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
@@ -447,7 +447,7 @@ async function refreshPanel(guild, config) {
         if (config.panelImage) {
             try {
                 panelContainer.addMediaGalleryComponents(
-                    new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(config.panelImage).setDescription('Support System'))
+                    new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(replaceMessageVariables(config.panelImage, variables)).setDescription('Support System'))
                 );
                 panelContainer.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
             } catch {}
