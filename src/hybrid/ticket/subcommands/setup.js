@@ -336,7 +336,7 @@ async function sendTicketPanel(guild, setupData) {
         const opt = new StringSelectMenuOptionBuilder()
              .setLabel(replaceMessageVariables(cat.name, { guild, channel: panelChannel, client: guild.client }).substring(0, 25))
             .setValue(cat.name);
-        if (cat.description) opt.setDescription(replaceMessageVariables(cat.description, { guild, channel: panelChannel, client: guild.client }).substring(0, 50));
+        if (cat.description) opt.setDescription(replaceMessageVariables(cat.description, { guild, channel: panelChannel, client: guild.client }).substring(0, 100));
         if (cat.emoji) { try { opt.setEmoji(cat.emoji); } catch { opt.setEmoji('🎫'); } }
         return opt;
     });
