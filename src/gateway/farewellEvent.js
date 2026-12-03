@@ -37,8 +37,8 @@ async function getFarewellConfig(guildId) {
     return val;
 }
 
-function replacePlaceholders(text, member) {
-    return replaceMessageVariables(text, { member, guild: member.guild, client: member.client });
+function replacePlaceholders(text, member, channel) {
+    return replaceMessageVariables(text, { member, guild: member.guild, channel, client: member.client });
 }
 
 module.exports = {
@@ -59,7 +59,7 @@ module.exports = {
                 if (config.type === 'simple') {
                     if (!config.message) return;
 
-                    const message = replacePlaceholders(config.message, member);
+                    const message = replacePlaceholders(config.message, member, channel);
                     await channel.send({ content: message });
                 } else {
                     const container = new ContainerBuilder();
@@ -78,7 +78,7 @@ module.exports = {
                     );
 
                     const description = replacePlaceholders(config.description || `Goodbye from ${member.guild.name}!`, member);
-                    const thumbnailUrl = replacePlaceholders(config.thumbnailUrl, member);
+                    const thumbnailUrl = replacePlaceholders(config.thumbnailUrl, member, channel);
 
                     if (thumbnailUrl) {
                         const section = new SectionBuilder()
@@ -95,7 +95,7 @@ module.exports = {
                         );
                     }
 
-                    const imageUrl = replacePlaceholders(config.imageUrl, member);
+                    const imageUrl = replacePlaceholders(config.imageUrl, member, channel);
                     if (imageUrl) {
                         container.addSeparatorComponents(
                             new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
