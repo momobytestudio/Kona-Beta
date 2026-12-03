@@ -23,6 +23,7 @@ class TicketConfig extends BaseModel {
                 panelColor: { type: DataTypes.INTEGER, allowNull: true, defaultValue: 0x2b2d31 },
                 panelImage: { type: DataTypes.STRING, allowNull: true },
                 panelThumbnail: { type: DataTypes.STRING, allowNull: true },
+                panelPlaceholder: { type: DataTypes.STRING, allowNull: true, defaultValue: 'Select a category to create a ticket...' },
                 panelMessageId: { type: DataTypes.STRING, allowNull: true },
             },
             {
