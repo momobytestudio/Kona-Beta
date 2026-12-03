@@ -4,22 +4,15 @@ const {
   TextInputBuilder, TextInputStyle, PermissionFlagsBits, Events
 } = require('discord.js');
 
+const { replaceMessageVariables } = require('../../lib/messageVariables');
+
 const THEME = 0x2B2D31;
 const LIMIT = 25;
 const TIMEOUT = 15 * 60 * 1000;
 
 function variables(text, message) {
-  if (!text) return text;
-  const now = new Date();
-  const values = {
-    user: message.author.toString(), username: message.author.username,
-    userid: message.author.id, server: message.guild.name,
-    serverid: message.guild.id, membercount: String(message.guild.memberCount),
-    channel: message.channel.toString(), bot: message.client.user.username,
-    date: now.toLocaleDateString(), time: now.toLocaleTimeString()
-  };
-  return String(text).replace(/\{(user|username|userid|server|serverid|membercount|channel|bot|date|time)\}/gi,
-    (match, key) => values[key.toLowerCase()] ?? match);
+  const compatibleText = String(text || '').replace(/\{user\}/gi, message.author.toString());
+  return replaceMessageVariables(compatibleText, { message, guild: message.guild, channel: message.channel, client: message.client });
 }
 
 function isUrl(value) {
@@ -110,7 +103,7 @@ function intro(data, channel) {
     '',
     '**Destination:** ' + channel.toString(),
     '**Fields:** ' + data.fields.length + '/' + LIMIT,
-    '**Variables:** {user} {username} {userid} {server} {serverid} {memberCount} {channel} {bot} {date} {time}',
+    '**Variables:** {user} (mention) {username} {displayName} {userid} {userMention} {userAvatar} {userCreatedAt} {server} {serverid} {serverIcon} {serverCreatedAt} {memberCount} {channel} {channelName} {channelId} {channelTopic} {bot} {botName} {botId} {botMention} {botAvatar} {date} {time} {timestamp} {owner} {boostCount} {boostTier}',
     '',
     'Default embed color matches Kona Beta’s dark theme (#2B2D31).'
   ].join('\n');

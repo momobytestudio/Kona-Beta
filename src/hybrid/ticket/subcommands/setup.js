@@ -10,6 +10,7 @@ const {
     MediaGalleryBuilder, MediaGalleryItemBuilder
 } = require('discord.js');
 const { TicketConfig, TicketCategory } = require('../../../data/models');
+const { replaceMessageVariables } = require('../../../lib/messageVariables');
 
 function reply(ctx, text) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -77,6 +78,7 @@ async function startSetupFlow(context, guild, isEdit) {
         defaultCategoryId: null, logChannelId: null,
         panelTitle: 'Support Tickets', panelDescription: 'Select a category to create a support ticket',
         panelColor: 0x2b2d31, panelImage: null, panelThumbnail: null,
+        panelPlaceholder: 'Select a category to create a ticket...',
         categories: [],
         channelPage: 0, rolePage: 0, categoryPage: 0, logPage: 0
     };
@@ -283,6 +285,7 @@ async function finishSetup(interaction, guild, setupData) {
             panelColor: setupData.panelColor,
             panelImage: setupData.panelImage,
             panelThumbnail: setupData.panelThumbnail,
+            panelPlaceholder: setupData.panelPlaceholder,
         });
 
         const doneContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -307,13 +310,15 @@ async function sendTicketPanel(guild, setupData) {
     const panelContainer = new ContainerBuilder();
     if (setupData.panelColor) panelContainer.setAccentColor(setupData.panelColor);
 
-    const title = setupData.panelTitle || 'Support Tickets';
-    const titleContent = `**${title}**${setupData.panelDescription ? '\n' + setupData.panelDescription : ''}`;
+    const variables = { guild, channel: panelChannel, client: guild.client };
+    const title = replaceMessageVariables(setupData.panelTitle || 'Support Tickets', variables);
+    const description = replaceMessageVariables(setupData.panelDescription || '', variables);
+    const titleContent = `**${title}**${description ? '\n' + description : ''}`;
     const titleSection = new SectionBuilder()
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(titleContent));
     const serverIcon = guild.iconURL({ dynamic: true, size: 256 });
     if (!setupData.panelThumbnail && serverIcon) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(serverIcon));
-    else if (setupData.panelThumbnail) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(setupData.panelThumbnail));
+    else if (setupData.panelThumbnail) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(replaceMessageVariables(setupData.panelThumbnail, variables)));
     panelContainer.addSectionComponents(titleSection);
 
     panelContainer.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
@@ -321,7 +326,7 @@ async function sendTicketPanel(guild, setupData) {
     if (setupData.panelImage) {
         try {
             panelContainer.addMediaGalleryComponents(
-                new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(setupData.panelImage).setDescription('Support System'))
+                new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(replaceMessageVariables(setupData.panelImage, variables)).setDescription('Support System'))
             );
             panelContainer.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
         } catch {}
@@ -329,15 +334,15 @@ async function sendTicketPanel(guild, setupData) {
 
     const options = setupData.categories.map(cat => {
         const opt = new StringSelectMenuOptionBuilder()
-            .setLabel(cat.name.substring(0, 25))
+             .setLabel(replaceMessageVariables(cat.name, { guild, channel: panelChannel, client: guild.client }).substring(0, 25))
             .setValue(cat.name);
-        if (cat.description) opt.setDescription(cat.description.substring(0, 50));
+        if (cat.description) opt.setDescription(replaceMessageVariables(cat.description, { guild, channel: panelChannel, client: guild.client }).substring(0, 100));
         if (cat.emoji) { try { opt.setEmoji(cat.emoji); } catch { opt.setEmoji('🎫'); } }
         return opt;
     });
 
     panelContainer.addActionRowComponents(new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder('Select a category to create a ticket...').setMaxValues(1).addOptions(options)
+        new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder(replaceMessageVariables(setupData.panelPlaceholder || 'Select a category to create a ticket...', variables)).setMaxValues(1).addOptions(options)
     ));
 
     await panelChannel.send({ components: [panelContainer], flags: MessageFlags.IsComponentsV2 });

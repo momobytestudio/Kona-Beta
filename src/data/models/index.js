@@ -34,6 +34,7 @@ const ReactionRoles = require('./ReactionRoles');
 const TicketConfig = require('./TicketConfig');
 const TicketCategory = require('./TicketCategory');
 const Ticket = require('./Ticket');
+const EmbedTemplate = require('./EmbedTemplate');
 
 
 // Initialize all models
@@ -63,6 +64,7 @@ GiveawayEntry.init(sequelize);
 TicketConfig.init(sequelize);
 TicketCategory.init(sequelize);
 Ticket.init(sequelize);
+EmbedTemplate.init(sequelize);
 
 const models = {
     NoPrefix,
@@ -92,6 +94,7 @@ const models = {
     TicketConfig,
     TicketCategory,
     Ticket,
+    EmbedTemplate,
     sequelize
 };
 
@@ -126,6 +129,20 @@ const dbReady = sequelize.sync()
         if (ticketConfigCols && !ticketConfigCols.panelMessageId) {
             await qi.addColumn('ticket_config', 'panelMessageId', {
                 type: require('sequelize').DataTypes.STRING,
+                allowNull: true
+            });
+        }
+        if (ticketConfigCols && !ticketConfigCols.panelPlaceholder) {
+            await qi.addColumn('ticket_config', 'panelPlaceholder', {
+                type: require('sequelize').DataTypes.STRING,
+                allowNull: true,
+                defaultValue: 'Select a category to create a ticket...'
+            });
+        }
+        const ticketCategoryCols = await qi.describeTable('ticket_categories').catch(() => null);
+        if (ticketCategoryCols && !ticketCategoryCols.sortOrder) {
+            await qi.addColumn('ticket_categories', 'sortOrder', {
+                type: require('sequelize').DataTypes.INTEGER,
                 allowNull: true
             });
         }

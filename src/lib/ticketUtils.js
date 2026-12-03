@@ -8,6 +8,8 @@ const {
     SectionBuilder, ThumbnailBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder
 } = require('discord.js');
 
+const { replaceMessageVariables } = require('./messageVariables');
+
 async function logTicketEvent(guild, config, eventTitle, eventDescription) {
     try {
         const logChannel = guild.channels.cache.get(config.logChannelId);
@@ -422,19 +424,23 @@ async function refreshPanel(guild, config) {
         if (!panelChannel) return;
 
         const { TicketCategory } = require('../data/models');
-        const categories = await TicketCategory.findAll({ where: { guildId: guild.id }, order: [['id', 'ASC']] });
+        const categories = await TicketCategory.findAll({ where: { guildId: guild.id } });
+        categories.sort((a, b) => (Number(a.sortOrder) || Number(a.id)) - (Number(b.sortOrder) || Number(b.id)));
         if (categories.length === 0) return;
 
         const panelContainer = new ContainerBuilder();
         if (config.panelColor) panelContainer.setAccentColor(config.panelColor);
 
-        const title = config.panelTitle || 'Support Tickets';
-        const titleContent = `**${title}**${config.panelDescription ? '\n' + config.panelDescription : ''}`;
+        const variables = { guild, channel: panelChannel, client: guild.client };
+        const title = replaceMessageVariables(config.panelTitle || 'Support Tickets', variables);
+        const description = replaceMessageVariables(config.panelDescription || '', variables);
+        const titleContent = `**${title}**${description ? '\n' + description : ''}`;
         const titleSection = new SectionBuilder()
             .addTextDisplayComponents(new TextDisplayBuilder().setContent(titleContent));
         const serverIcon = guild.iconURL({ dynamic: true, size: 256 });
-        if (!config.panelThumbnail && serverIcon) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(serverIcon));
-        else if (config.panelThumbnail) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(config.panelThumbnail));
+        const customThumbnail = config.panelThumbnail ? replaceMessageVariables(config.panelThumbnail, variables) : null;
+        if (customThumbnail) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(customThumbnail));
+        else if (serverIcon) titleSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(serverIcon));
         panelContainer.addSectionComponents(titleSection);
 
         panelContainer.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
@@ -442,7 +448,7 @@ async function refreshPanel(guild, config) {
         if (config.panelImage) {
             try {
                 panelContainer.addMediaGalleryComponents(
-                    new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(config.panelImage).setDescription('Support System'))
+                    new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(replaceMessageVariables(config.panelImage, variables)).setDescription('Support System'))
                 );
                 panelContainer.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
             } catch {}
@@ -450,15 +456,15 @@ async function refreshPanel(guild, config) {
 
         const options = categories.map(cat => {
             const opt = new StringSelectMenuOptionBuilder()
-                .setLabel(cat.categoryName.substring(0, 25))
+                 .setLabel(replaceMessageVariables(cat.categoryName, { guild, channel: panelChannel, client: guild.client }).substring(0, 25))
                 .setValue(cat.categoryName);
-            if (cat.description) opt.setDescription(cat.description.substring(0, 50));
+            if (cat.description) opt.setDescription(replaceMessageVariables(cat.description, { guild, channel: panelChannel, client: guild.client }).substring(0, 100));
             if (cat.emoji) { try { opt.setEmoji(cat.emoji); } catch {} }
             return opt;
         });
 
         panelContainer.addActionRowComponents(new ActionRowBuilder().addComponents(
-            new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder('Select a category to create a ticket...').setMaxValues(1).addOptions(options)
+            new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder(replaceMessageVariables(config.panelPlaceholder || 'Select a category to create a ticket...', variables)).setMaxValues(1).addOptions(options)
         ));
 
         if (config.panelMessageId) {

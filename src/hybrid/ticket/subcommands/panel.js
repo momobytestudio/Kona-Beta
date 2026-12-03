@@ -8,6 +8,7 @@ const {
     MessageFlags, MediaGalleryBuilder, MediaGalleryItemBuilder
 } = require('discord.js');
 const { TicketConfig, TicketCategory } = require('../../../data/models');
+const { replaceMessageVariables } = require('../../../lib/messageVariables');
 
 function reply(ctx, text) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -28,7 +29,8 @@ module.exports = {
         const config = await TicketConfig.findOne({ where: { guildId: guild.id } });
         if (!config) return reply(interactionOrMessage, 'Ticket system is not configured. Use `ticket setup` first.');
 
-        const categories = await TicketCategory.findAll({ where: { guildId: guild.id }, order: [['id', 'ASC']] });
+        const categories = await TicketCategory.findAll({ where: { guildId: guild.id } });
+        categories.sort((a, b) => (Number(a.sortOrder) || Number(a.id)) - (Number(b.sortOrder) || Number(b.id)));
         if (categories.length === 0) return reply(interactionOrMessage, 'No ticket categories found. Please run setup again.');
 
         try {
@@ -38,9 +40,11 @@ module.exports = {
             const panelContainer = new ContainerBuilder();
             if (config.panelColor) panelContainer.setAccentColor(config.panelColor);
 
-            const title = config.panelTitle || 'Support Tickets';
-            const titleContent = `**${title}**${config.panelDescription ? '\n' + config.panelDescription : ''}`;
-            const thumbnailURL = config.panelThumbnail || guild.iconURL({ dynamic: true, size: 256 }) || null;
+            const variables = { guild, channel: panelChannel, client: guild.client };
+            const title = replaceMessageVariables(config.panelTitle || 'Support Tickets', variables);
+            const description = replaceMessageVariables(config.panelDescription || '', variables);
+            const titleContent = `**${title}**${description ? '\n' + description : ''}`;
+            const thumbnailURL = config.panelThumbnail ? replaceMessageVariables(config.panelThumbnail, variables) : guild.iconURL({ dynamic: true, size: 256 }) || null;
 
             if (thumbnailURL) {
                 panelContainer.addSectionComponents(
@@ -57,7 +61,7 @@ module.exports = {
             if (config.panelImage) {
                 try {
                     panelContainer.addMediaGalleryComponents(
-                        new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(config.panelImage).setDescription('Support System'))
+                        new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(replaceMessageVariables(config.panelImage, variables)).setDescription('Support System'))
                     );
                     panelContainer.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
                 } catch {}
@@ -65,15 +69,15 @@ module.exports = {
 
             const options = categories.map(cat => {
                 const opt = new StringSelectMenuOptionBuilder()
-                    .setLabel(cat.categoryName.substring(0, 25))
+                     .setLabel(replaceMessageVariables(cat.categoryName, { guild, channel: panelChannel, client: guild.client }).substring(0, 25))
                     .setValue(cat.categoryName);
-                if (cat.description) opt.setDescription(cat.description.substring(0, 50));
+                if (cat.description) opt.setDescription(replaceMessageVariables(cat.description, { guild, channel: panelChannel, client: guild.client }).substring(0, 100));
                 if (cat.emoji) { try { opt.setEmoji(cat.emoji); } catch {} }
                 return opt;
             });
 
             panelContainer.addActionRowComponents(new ActionRowBuilder().addComponents(
-                new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder('Select a category to create a ticket...').setMaxValues(1).addOptions(options)
+                new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder(replaceMessageVariables(config.panelPlaceholder || 'Select a category to create a ticket...', variables)).setMaxValues(1).addOptions(options)
             ));
 
             if (config.panelMessageId) {
