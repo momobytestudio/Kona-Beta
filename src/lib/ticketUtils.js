@@ -463,7 +463,7 @@ async function refreshPanel(guild, config) {
         });
 
         panelContainer.addActionRowComponents(new ActionRowBuilder().addComponents(
-            new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder(config.panelPlaceholder || 'Select a category to create a ticket...').setMaxValues(1).addOptions(options)
+            new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder(replaceMessageVariables(config.panelPlaceholder || 'Select a category to create a ticket...', variables)).setMaxValues(1).addOptions(options)
         ));
 
         if (config.panelMessageId) {
