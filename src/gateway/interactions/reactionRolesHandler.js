@@ -108,24 +108,8 @@ async function handle(interaction) {
         });
       }
 
-      let pairsText = '';
-      for (const pair of session.emojiRolePairs) {
-        const label = pair.roleLabel || `<@&${pair.roleId}>`;
-        pairsText += `${pair.emoji} → ${label}\n`;
-      }
-
       const rrContainer = new ContainerBuilder().setAccentColor(0x5B92D3)
-        .addTextDisplayComponents(
-          new TextDisplayBuilder().setContent('### Reaction Roles')
-        )
-        .addSeparatorComponents(
-          new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
-        )
-        .addTextDisplayComponents(
-          new TextDisplayBuilder().setContent(
-            `React to this message to get a role!\n\n**Available Roles:**\n${pairsText}`
-          )
-        );
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('React to this message to get a role!'));
 
       try {
         const postedMessage = await channel.send({
