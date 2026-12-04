@@ -37,7 +37,7 @@ const ReactionRoles = sequelize.define('ReactionRoles', {
     type: DataTypes.STRING,
     allowNull: true
   },
-  emojiRolePairs: {
+  showAvailableRoles: {\n    type: DataTypes.BOOLEAN,\n    allowNull: false,\n    defaultValue: true\n  },\n  emojiRolePairs: {
     type: DataTypes.JSON,
     defaultValue: [],
     comment: 'Array of {emoji, roleId, roleLabel} objects'
