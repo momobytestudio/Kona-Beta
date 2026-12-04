@@ -167,8 +167,8 @@ module.exports = {
                 data.color = !color || color.toLowerCase() === 'none' ? null : parseInt(color.replace('#', ''), 16);
             } else if (kind === 'images') {
                 data.thumbnail = i.fields.getTextInputValue('thumbnail').trim();
-                data.image = i.fields.getTextInputValue('image').trim();
-                if (!validUrl(data.thumbnail) || !validUrl(data.image)) return i.reply({ content: 'Image links must use HTTP or HTTPS.', ephemeral: true });
+                if (target !== 'reactionroles') data.image = i.fields.getTextInputValue('image').trim();
+                if (!validUrl(data.thumbnail) || (target !== 'reactionroles' && !validUrl(data.image))) return i.reply({ content: 'Image links must use HTTP or HTTPS.', ephemeral: true });
             } else if (kind === 'category') {
                 const category = data.categories.find(c => Number(c.id) === Number(i.fields.getTextInputValue('categoryId')));
                 if (!category) return i.reply({ content: 'Category not found.', ephemeral: true });
@@ -230,7 +230,7 @@ module.exports = {
                 ...(target === 'ticket' ? [{ id: 'placeholder', label: 'Dropdown placeholder', value: data.placeholder, max: 150 }] : [])
             ]));
             if (key === 'style') return i.showModal(makeModal(modalPrefix + 'style', 'Edit Accent Color', [{ id: 'color', label: 'Hex color or none', value: data.color == null ? 'none' : '#' + Number(data.color).toString(16).padStart(6, '0'), max: 7 }]));
-            if (key === 'images') return i.showModal(makeModal(modalPrefix + 'images', 'Edit Images', [{ id: 'thumbnail', label: 'Thumbnail URL', value: data.thumbnail, max: 400 }, { id: 'image', label: 'Main image URL', value: data.image, max: 400 }]));
+            if (key === 'images') return i.showModal(makeModal(modalPrefix + 'images', 'Edit Images', [{ id: 'thumbnail', label: 'Thumbnail URL', value: data.thumbnail, max: 400 }, ...(target === 'reactionroles' ? [] : [{ id: 'image', label: 'Main image URL', value: data.image, max: 400 }])]));
             if (key === 'categories') {
                 if (!data.categories.length) return i.reply({ content: 'No ticket categories yet. Use ticket addcategory first.', ephemeral: true });
                 const menu = new StringSelectMenuBuilder().setCustomId('ce_catpick_' + id).setPlaceholder('Choose a category to edit').addOptions(data.categories.slice(0, 25).map(c => new StringSelectMenuOptionBuilder().setLabel(String(c.name).slice(0, 25)).setValue(String(c.id)).setDescription('Order: ' + c.sortOrder)));
