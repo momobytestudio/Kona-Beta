@@ -118,6 +118,15 @@ const dbReady = sequelize.sync()
     .then(async () => {
         const qi = sequelize.getQueryInterface();
 
+        const reactionRoleCols = await qi.describeTable('ReactionRoles').catch(() => null);
+        if (reactionRoleCols && !reactionRoleCols.showAvailableRoles) {
+            await qi.addColumn('ReactionRoles', 'showAvailableRoles', {
+                type: require('sequelize').DataTypes.BOOLEAN,
+                allowNull: false,
+                defaultValue: true
+            });
+        }
+
         const ticketConfigCols = await qi.describeTable('ticket_config').catch(() => null);
         if (ticketConfigCols && !ticketConfigCols.additionalRoleIds) {
             await qi.addColumn('ticket_config', 'additionalRoleIds', {
