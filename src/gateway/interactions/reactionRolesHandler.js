@@ -41,7 +41,7 @@ async function handle(interaction) {
         .setLabel('Emoji')
         .setPlaceholder('⚽')
         .setStyle(TextInputStyle.Short)
-        .setMaxLength(10)
+        .setMaxLength(100)
         .setRequired(true);
 
       const roleInput = new TextInputBuilder()
