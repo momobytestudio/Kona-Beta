@@ -5,11 +5,12 @@ const {
     SectionBuilder, ThumbnailBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder,
     AttachmentBuilder, MessageFlags, PermissionFlagsBits, Events
 } = require('discord.js');
-const { TicketConfig, TicketCategory, WelcomeConfig, FarewellConfig, EmbedTemplate } = require('../../data/models');
+const { TicketConfig, TicketCategory, WelcomeConfig, FarewellConfig, EmbedTemplate, ReactionRoles } = require('../../data/models');
+const { invalidateReactionRoleCache } = require('../../lib/reactionRoleHelper');
 const { refreshPanel } = require('../../lib/ticketUtils');
 const { toComponentEmoji } = require('../../lib/emojiUtils');
 const THEME = 0x2B2D31;
-const TYPES = { ticket: { label: 'Ticket Panel', model: TicketConfig }, welcome: { label: 'Welcome Message', model: WelcomeConfig }, goodbye: { label: 'Goodbye Message', model: FarewellConfig } };
+const TYPES = { ticket: { label: 'Ticket Panel', model: TicketConfig }, welcome: { label: 'Welcome Message', model: WelcomeConfig }, goodbye: { label: 'Goodbye Message', model: FarewellConfig }, reactionroles: { label: 'Reaction Roles', model: ReactionRoles } };
 
 function info(title, description) {
     return new ContainerBuilder().setAccentColor(THEME)
@@ -34,7 +35,14 @@ function validUrl(value) {
     try { const u = new URL(value); return u.protocol === 'http:' || u.protocol === 'https:'; } catch { return false; }
 }
 function templateObject(target, data) { return { version: 1, target, data, exportedAt: new Date().toISOString() }; }
-async function loadData(guild, target) {
+async function loadData(guild, target, selectedConfig = null) {
+    if (target === 'reactionroles') {
+        const config = selectedConfig || await ReactionRoles.findOne({ where: { guildId: guild.id, enabled: true }, order: [['createdAt', 'DESC']] });
+        if (!config) return null;
+        let pairs = config.emojiRolePairs;
+        if (typeof pairs === 'string') { try { pairs = JSON.parse(pairs); } catch { pairs = []; } }
+        return { configId: config.id, messageId: config.messageId, channelId: config.channelId, title: config.embedTitle || 'Reaction Roles', description: config.embedDescription || 'React to get a role!', color: config.embedColor == null ? THEME : config.embedColor, image: '', thumbnail: config.embedThumbnailUrl || '', emojiRolePairs: Array.isArray(pairs) ? pairs : [] };
+    }
     const config = await TYPES[target].model.findOne({ where: { guildId: guild.id } });
     if (!config) return null;
     if (target === 'ticket') {
@@ -61,6 +69,11 @@ function renderPreview(target, data) {
             .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
             .addTextDisplayComponents(new TextDisplayBuilder().setContent(description));
     }
+    if (target === 'reactionroles' && Array.isArray(data.emojiRolePairs) && data.emojiRolePairs.length) {
+        const pairsText = data.emojiRolePairs.map(pair => `${pair.emoji} → ${pair.roleLabel || `<@&${pair.roleId}>`}`).join('\\n');
+        c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+            .addTextDisplayComponents(new TextDisplayBuilder().setContent(`**Available Roles:**\\n${pairsText}`));
+    }
     if (data.image && validUrl(data.image)) c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)).addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(data.image)));
     return c;
 }
@@ -74,6 +87,18 @@ function controls(id, target) {
     return rows;
 }
 async function persist(guild, target, data) {
+    if (target === 'reactionroles') {
+        const config = await ReactionRoles.findOne({ where: { id: data.configId, guildId: guild.id } });
+        if (!config) throw new Error('Reaction-role panel configuration was not found.');
+        const channel = await guild.channels.fetch(config.channelId);
+        if (!channel || !channel.isTextBased()) throw new Error('The reaction-role channel is unavailable.');
+        const postedMessage = await channel.messages.fetch(config.messageId);
+        const panel = renderPreview(target, data);
+        await postedMessage.edit({ components: [panel], flags: MessageFlags.IsComponentsV2 });
+        await config.update({ embedTitle: data.title, embedDescription: String(data.description || '').slice(0, 3500), embedColor: data.color == null ? THEME : data.color, embedThumbnailUrl: data.thumbnail || null });
+        invalidateReactionRoleCache(config.messageId, guild.id);
+        return;
+    }
     if (target === 'ticket') {
         await TicketConfig.update({ panelTitle: data.title, panelDescription: String(data.description || '').slice(0, 3700), panelColor: data.color, panelImage: data.image || null, panelThumbnail: data.thumbnail || null, panelPlaceholder: data.placeholder || 'Select a category to create a ticket...' }, { where: { guildId: guild.id } });
         for (const cat of data.categories || []) {
@@ -113,10 +138,11 @@ module.exports = {
         const targetMenu = new StringSelectMenuBuilder().setCustomId('ce_target_' + id).setPlaceholder('Choose a message type').addOptions(
             new StringSelectMenuOptionBuilder().setLabel('Ticket Panel').setDescription('Panel title, text, images and category dropdown').setValue('ticket'),
             new StringSelectMenuOptionBuilder().setLabel('Welcome Message').setDescription('New member welcome design').setValue('welcome'),
-            new StringSelectMenuOptionBuilder().setLabel('Goodbye Message').setDescription('Leaving member message design').setValue('goodbye')
+            new StringSelectMenuOptionBuilder().setLabel('Goodbye Message').setDescription('Leaving member message design').setValue('goodbye'),
+            new StringSelectMenuOptionBuilder().setLabel('Reaction Roles').setDescription('Customize an existing reaction-role panel').setValue('reactionroles')
         );
         const msg = await message.reply({ components: [choose, new ActionRowBuilder().addComponents(targetMenu)], flags: MessageFlags.IsComponentsV2 });
-        let target = null, data = null;
+        let target = null, data = null, selectedReactionRoleConfig = null;
         const collector = msg.createMessageComponentCollector({ filter: i => i.user.id === message.author.id && i.customId.endsWith(id), time: 15 * 60 * 1000 });
         const modalPrefix = 'ce_modal_' + id + '_';
         const refresh = async () => {
@@ -176,9 +202,25 @@ module.exports = {
         collector.on('collect', async i => {
             collector.resetTimer();
             if (i.customId === 'ce_target_' + id) {
-                target = i.values[0]; data = await loadData(message.guild, target);
-                if (!data) return i.update({ components: [info('Setup Required', 'Configure this feature first. Run ticket setup, welcome setup, or farewell setup, then reopen crembed.')] });
+                target = i.values[0];
+                if (target === 'reactionroles') {
+                    const panels = await ReactionRoles.findAll({ where: { guildId: message.guild.id, enabled: true }, order: [['createdAt', 'DESC']] });
+                    if (!panels.length) return i.update({ components: [info('Setup Required', 'There are no active reaction-role panels in this server yet. Create one with `/reactionroles setup`, then reopen crembed.')] });
+                    if (panels.length > 1) {
+                        const panelMenu = new StringSelectMenuBuilder().setCustomId('ce_rrpanel_' + id).setPlaceholder('Choose a reaction-role panel').addOptions(panels.slice(0, 25).map((panel, index) => new StringSelectMenuOptionBuilder().setLabel(`Panel ${index + 1} · ${String(panel.embedTitle || 'Reaction Roles').slice(0, 70)}`.slice(0, 100)).setDescription(`Channel: #${message.guild.channels.cache.get(panel.channelId)?.name || panel.channelId}`.slice(0, 100)).setValue(String(panel.id))));
+                        return i.update({ components: [info('Choose Reaction-Role Panel', 'Select which existing reaction-role message you want to customize.'), new ActionRowBuilder().addComponents(panelMenu)] });
+                    }
+                    selectedReactionRoleConfig = panels[0];
+                }
+                data = await loadData(message.guild, target, selectedReactionRoleConfig);
+                if (!data) return i.update({ components: [info('Setup Required', 'Configure this feature first, then reopen crembed.')] });
                 await refresh(); return i.deferUpdate();
+            }
+            if (i.customId === 'ce_rrpanel_' + id) {
+                selectedReactionRoleConfig = await ReactionRoles.findOne({ where: { id: Number(i.values[0]), guildId: message.guild.id, enabled: true } });
+                if (!selectedReactionRoleConfig) return i.reply({ content: 'That reaction-role panel could not be found.', ephemeral: true });
+                data = await loadData(message.guild, 'reactionroles', selectedReactionRoleConfig);
+                await i.deferUpdate(); return refresh();
             }
             if (!target || !data) return i.reply({ content: 'Choose a message type first.', ephemeral: true });
             const key = i.customId.slice(3, -id.length - 1);
@@ -224,8 +266,9 @@ module.exports = {
                 catch { return i.reply({ content: 'That saved template is invalid.', ephemeral: true }); }
             }
             if (key === 'publish') {
-                if (target !== 'ticket' && !(await TYPES[target].model.findOne({ where: { guildId: message.guild.id } }))?.channelId) return i.reply({ content: 'Set up the message channel first using the existing setup command.', ephemeral: true });
-                await persist(message.guild, target, data);
+                if (target !== 'ticket' && target !== 'reactionroles' && !(await TYPES[target].model.findOne({ where: { guildId: message.guild.id } }))?.channelId) return i.reply({ content: 'Set up the message channel first using the existing setup command.', ephemeral: true });
+                try { await persist(message.guild, target, data); }
+                catch (error) { return i.reply({ content: 'Could not apply the design: ' + error.message, ephemeral: true }); }
                 await i.update({ components: [info('Changes Applied', 'Your ' + TYPES[target].label.toLowerCase() + ' design has been saved. Existing ticket management buttons remain unchanged.')], flags: MessageFlags.IsComponentsV2 });
                 collector.stop('applied'); return;
             }
