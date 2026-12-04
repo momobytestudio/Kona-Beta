@@ -39,9 +39,7 @@ async function loadData(guild, target, selectedConfig = null) {
     if (target === 'reactionroles') {
         const config = selectedConfig || await ReactionRoles.findOne({ where: { guildId: guild.id, enabled: true }, order: [['createdAt', 'DESC']] });
         if (!config) return null;
-        let pairs = config.emojiRolePairs;
-        if (typeof pairs === 'string') { try { pairs = JSON.parse(pairs); } catch { pairs = []; } }
-        return { configId: config.id, messageId: config.messageId, channelId: config.channelId, title: config.embedTitle || 'Reaction Roles', description: config.embedDescription || 'React to get a role!', color: config.embedColor == null ? THEME : config.embedColor, image: '', thumbnail: config.embedThumbnailUrl || '', showAvailableRoles: config.showAvailableRoles !== false, emojiRolePairs: Array.isArray(pairs) ? pairs : [] };
+        return { configId: config.id, messageId: config.messageId, channelId: config.channelId, title: config.embedTitle || 'Reaction Roles', description: config.embedDescription || 'React to get a role!', color: config.embedColor == null ? THEME : config.embedColor, image: '', thumbnail: config.embedThumbnailUrl || '' };
     }
     const config = await TYPES[target].model.findOne({ where: { guildId: guild.id } });
     if (!config) return null;
@@ -69,22 +67,16 @@ function renderPreview(target, data) {
             .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
             .addTextDisplayComponents(new TextDisplayBuilder().setContent(description));
     }
-    if (target === 'reactionroles' && data.showAvailableRoles !== false && Array.isArray(data.emojiRolePairs) && data.emojiRolePairs.length) {
-        const pairsText = data.emojiRolePairs.map(pair => `${pair.emoji} → ${pair.roleLabel || `<@&${pair.roleId}>`}`).join('\n');
-        c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
-            .addTextDisplayComponents(new TextDisplayBuilder().setContent(`**Available Roles:**\n${pairsText}`));
-    }
     if (data.image && validUrl(data.image)) c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)).addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(data.image)));
     return c;
 }
-function controls(id, target, data) {
+function controls(id, target) {
     const rows = [
         new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_content_' + id).setLabel('Edit Text').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ce_style_' + id).setLabel('Edit Style').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_images_' + id).setLabel('Images').setStyle(ButtonStyle.Secondary)),
         new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_save_' + id).setLabel('Save Template').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_export_' + id).setLabel('Export JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_import_' + id).setLabel('Import JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_apply_' + id).setLabel('Load Saved').setStyle(ButtonStyle.Secondary)),
         new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_publish_' + id).setLabel('Apply Changes').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_cancel_' + id).setLabel('Cancel').setStyle(ButtonStyle.Danger))
     ];
     if (target === 'ticket') rows.splice(1, 0, new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_categories_' + id).setLabel('Edit Category Dropdown').setStyle(ButtonStyle.Secondary)));
-    if (target === 'reactionroles') rows.splice(1, 0, new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_toggle_roles_' + id).setLabel(data?.showAvailableRoles === false ? 'Show Available Roles' : 'Hide Available Roles').setStyle(ButtonStyle.Secondary)));
     return rows;
 }
 async function persist(guild, target, data) {
@@ -96,7 +88,7 @@ async function persist(guild, target, data) {
         const postedMessage = await channel.messages.fetch(config.messageId);
         const panel = renderPreview(target, data);
         await postedMessage.edit({ components: [panel], flags: MessageFlags.IsComponentsV2 });
-        await config.update({ embedTitle: data.title, embedDescription: String(data.description || '').slice(0, 3500), embedColor: data.color == null ? THEME : data.color, embedThumbnailUrl: data.thumbnail || null, showAvailableRoles: data.showAvailableRoles !== false });
+        await config.update({ embedTitle: data.title, embedDescription: String(data.description || '').slice(0, 3500), embedColor: data.color == null ? THEME : data.color, embedThumbnailUrl: data.thumbnail || null });
         invalidateReactionRoleCache(config.messageId, guild.id);
         return;
     }
@@ -152,7 +144,7 @@ module.exports = {
                 '-# User-specific placeholders are filled in welcome/goodbye messages. Ticket panels are shared, so use server, channel, bot, date, and owner placeholders there.\n' +
                 (target === 'ticket' ? '**Dropdown:** ' + data.categories.length + ' categories · ' + data.placeholder + '\n' : '') +
                 '\nChanges stay in this preview until you press **Apply Changes**.';
-            await msg.edit({ components: [renderPreview(target, data), info('Embed Customizer', text), ...controls(id, target, data)], flags: MessageFlags.IsComponentsV2 });
+            await msg.edit({ components: [renderPreview(target, data), info('Embed Customizer', text), ...controls(id, target)], flags: MessageFlags.IsComponentsV2 });
         };
         const onModal = async i => {
             if (!i.isModalSubmit() || !i.customId.startsWith(modalPrefix)) return;
@@ -225,7 +217,6 @@ module.exports = {
             }
             if (!target || !data) return i.reply({ content: 'Choose a message type first.', ephemeral: true });
             const key = i.customId.slice(3, -id.length - 1);
-            if (key === 'toggle_roles') { data.showAvailableRoles = data.showAvailableRoles === false; await i.deferUpdate(); return refresh(); }
             if (key === 'content') return i.showModal(makeModal(modalPrefix + 'content', 'Edit Message Text', [
                 { id: 'title', label: 'Title', value: data.title, max: 256 },
                 { id: 'description', label: 'Description / Message', value: data.description, paragraph: true, max: 3500 },
@@ -236,7 +227,7 @@ module.exports = {
             if (key === 'categories') {
                 if (!data.categories.length) return i.reply({ content: 'No ticket categories yet. Use ticket addcategory first.', ephemeral: true });
                 const menu = new StringSelectMenuBuilder().setCustomId('ce_catpick_' + id).setPlaceholder('Choose a category to edit').addOptions(data.categories.slice(0, 25).map(c => new StringSelectMenuOptionBuilder().setLabel(String(c.name).slice(0, 25)).setValue(String(c.id)).setDescription('Order: ' + c.sortOrder)));
-                return i.update({ components: [info('Edit Category Dropdown', 'Choose a category. Claim, Close, Reopen, and Delete ticket buttons are not changed.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target, data)] });
+                return i.update({ components: [info('Edit Category Dropdown', 'Choose a category. Claim, Close, Reopen, and Delete ticket buttons are not changed.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target)] });
             }
             if (key === 'save') return i.showModal(makeModal(modalPrefix + 'save', 'Save Template', [{ id: 'templateName', label: 'Template name', max: 80 }]));
             if (key === 'export') {
@@ -248,7 +239,7 @@ module.exports = {
                 const saved = await EmbedTemplate.findAll({ where: { guildId: message.guild.id, target }, order: [['name', 'ASC']] });
                 if (!saved.length) return i.reply({ content: 'No saved templates for this message type yet.', ephemeral: true });
                 const menu = new StringSelectMenuBuilder().setCustomId('ce_saved_' + id).setPlaceholder('Choose a saved template').addOptions(saved.slice(0, 25).map(t => new StringSelectMenuOptionBuilder().setLabel(t.name.slice(0, 100)).setValue(String(t.id))));
-                return i.update({ components: [info('Load Saved Template', 'Choose a template to load into the preview. It will not publish until Apply Changes.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target, data)] });
+                return i.update({ components: [info('Load Saved Template', 'Choose a template to load into the preview. It will not publish until Apply Changes.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target)] });
             }
             if (i.customId === 'ce_catpick_' + id) {
                 const cat = data.categories.find(c => String(c.id) === i.values[0]);
