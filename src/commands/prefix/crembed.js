@@ -70,9 +70,9 @@ function renderPreview(target, data) {
             .addTextDisplayComponents(new TextDisplayBuilder().setContent(description));
     }
     if (target === 'reactionroles' && Array.isArray(data.emojiRolePairs) && data.emojiRolePairs.length) {
-        const pairsText = data.emojiRolePairs.map(pair => `${pair.emoji} → ${pair.roleLabel || `<@&${pair.roleId}>`}`).join('\\n');
+        const pairsText = data.emojiRolePairs.map(pair => `${pair.emoji} → ${pair.roleLabel || `<@&${pair.roleId}>`}`).join('\n');
         c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
-            .addTextDisplayComponents(new TextDisplayBuilder().setContent(`**Available Roles:**\\n${pairsText}`));
+            .addTextDisplayComponents(new TextDisplayBuilder().setContent(`**Available Roles:**\n${pairsText}`));
     }
     if (data.image && validUrl(data.image)) c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)).addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(data.image)));
     return c;
