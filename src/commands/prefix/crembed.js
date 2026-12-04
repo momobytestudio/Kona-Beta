@@ -83,7 +83,8 @@ function controls(id, target, data) {
         new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_save_' + id).setLabel('Save Template').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_export_' + id).setLabel('Export JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_import_' + id).setLabel('Import JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_apply_' + id).setLabel('Load Saved').setStyle(ButtonStyle.Secondary)),
         new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_publish_' + id).setLabel('Apply Changes').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_cancel_' + id).setLabel('Cancel').setStyle(ButtonStyle.Danger))
     ];
-    if (target === 'ticket') rows.splice(1, 0, new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_categories_' + id).setLabel('Edit Category Dropdown').setStyle(ButtonStyle.Secondary)));\n    if (target === 'reactionroles') rows.splice(1, 0, new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_toggle_roles_' + id).setLabel(data?.showAvailableRoles === false ? 'Show Available Roles' : 'Hide Available Roles').setStyle(ButtonStyle.Secondary)));
+    if (target === 'ticket') rows.splice(1, 0, new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_categories_' + id).setLabel('Edit Category Dropdown').setStyle(ButtonStyle.Secondary)));
+    if (target === 'reactionroles') rows.splice(1, 0, new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_toggle_roles_' + id).setLabel(data?.showAvailableRoles === false ? 'Show Available Roles' : 'Hide Available Roles').setStyle(ButtonStyle.Secondary)));
     return rows;
 }
 async function persist(guild, target, data) {
@@ -224,7 +225,8 @@ module.exports = {
             }
             if (!target || !data) return i.reply({ content: 'Choose a message type first.', ephemeral: true });
             const key = i.customId.slice(3, -id.length - 1);
-            if (key === 'toggle_roles') { data.showAvailableRoles = data.showAvailableRoles === false; await i.deferUpdate(); return refresh(); }\n            if (key === 'content') return i.showModal(makeModal(modalPrefix + 'content', 'Edit Message Text', [
+            if (key === 'toggle_roles') { data.showAvailableRoles = data.showAvailableRoles === false; await i.deferUpdate(); return refresh(); }
+            if (key === 'content') return i.showModal(makeModal(modalPrefix + 'content', 'Edit Message Text', [
                 { id: 'title', label: 'Title', value: data.title, max: 256 },
                 { id: 'description', label: 'Description / Message', value: data.description, paragraph: true, max: 3500 },
                 ...(target === 'ticket' ? [{ id: 'placeholder', label: 'Dropdown placeholder', value: data.placeholder, max: 150 }] : [])
@@ -234,7 +236,7 @@ module.exports = {
             if (key === 'categories') {
                 if (!data.categories.length) return i.reply({ content: 'No ticket categories yet. Use ticket addcategory first.', ephemeral: true });
                 const menu = new StringSelectMenuBuilder().setCustomId('ce_catpick_' + id).setPlaceholder('Choose a category to edit').addOptions(data.categories.slice(0, 25).map(c => new StringSelectMenuOptionBuilder().setLabel(String(c.name).slice(0, 25)).setValue(String(c.id)).setDescription('Order: ' + c.sortOrder)));
-                return i.update({ components: [info('Edit Category Dropdown', 'Choose a category. Claim, Close, Reopen, and Delete ticket buttons are not changed.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target)] });
+                return i.update({ components: [info('Edit Category Dropdown', 'Choose a category. Claim, Close, Reopen, and Delete ticket buttons are not changed.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target, data)] });
             }
             if (key === 'save') return i.showModal(makeModal(modalPrefix + 'save', 'Save Template', [{ id: 'templateName', label: 'Template name', max: 80 }]));
             if (key === 'export') {
