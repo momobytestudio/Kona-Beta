@@ -41,7 +41,7 @@ async function loadData(guild, target, selectedConfig = null) {
         if (!config) return null;
         let pairs = config.emojiRolePairs;
         if (typeof pairs === 'string') { try { pairs = JSON.parse(pairs); } catch { pairs = []; } }
-        return { configId: config.id, messageId: config.messageId, channelId: config.channelId, title: config.embedTitle || 'Reaction Roles', description: config.embedDescription || 'React to get a role!', color: config.embedColor == null ? THEME : config.embedColor, image: '', thumbnail: config.embedThumbnailUrl || '', emojiRolePairs: Array.isArray(pairs) ? pairs : [] };
+        return { configId: config.id, messageId: config.messageId, channelId: config.channelId, title: config.embedTitle || 'Reaction Roles', description: config.embedDescription || 'React to get a role!', color: config.embedColor == null ? THEME : config.embedColor, image: '', thumbnail: config.embedThumbnailUrl || '', showAvailableRoles: config.showAvailableRoles !== false, emojiRolePairs: Array.isArray(pairs) ? pairs : [] };
     }
     const config = await TYPES[target].model.findOne({ where: { guildId: guild.id } });
     if (!config) return null;
@@ -69,7 +69,7 @@ function renderPreview(target, data) {
             .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
             .addTextDisplayComponents(new TextDisplayBuilder().setContent(description));
     }
-    if (target === 'reactionroles' && Array.isArray(data.emojiRolePairs) && data.emojiRolePairs.length) {
+    if (target === 'reactionroles' && data.showAvailableRoles !== false && Array.isArray(data.emojiRolePairs) && data.emojiRolePairs.length) {
         const pairsText = data.emojiRolePairs.map(pair => `${pair.emoji} → ${pair.roleLabel || `<@&${pair.roleId}>`}`).join('\n');
         c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
             .addTextDisplayComponents(new TextDisplayBuilder().setContent(`**Available Roles:**\n${pairsText}`));
@@ -77,13 +77,13 @@ function renderPreview(target, data) {
     if (data.image && validUrl(data.image)) c.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)).addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(data.image)));
     return c;
 }
-function controls(id, target) {
+function controls(id, target, data) {
     const rows = [
         new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_content_' + id).setLabel('Edit Text').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ce_style_' + id).setLabel('Edit Style').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_images_' + id).setLabel('Images').setStyle(ButtonStyle.Secondary)),
         new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_save_' + id).setLabel('Save Template').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_export_' + id).setLabel('Export JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_import_' + id).setLabel('Import JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_apply_' + id).setLabel('Load Saved').setStyle(ButtonStyle.Secondary)),
         new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_publish_' + id).setLabel('Apply Changes').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_cancel_' + id).setLabel('Cancel').setStyle(ButtonStyle.Danger))
     ];
-    if (target === 'ticket') rows.splice(1, 0, new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_categories_' + id).setLabel('Edit Category Dropdown').setStyle(ButtonStyle.Secondary)));
+    if (target === 'ticket') rows.splice(1, 0, new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_categories_' + id).setLabel('Edit Category Dropdown').setStyle(ButtonStyle.Secondary)));\n    if (target === 'reactionroles') rows.splice(1, 0, new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_toggle_roles_' + id).setLabel(data?.showAvailableRoles === false ? 'Show Available Roles' : 'Hide Available Roles').setStyle(ButtonStyle.Secondary)));
     return rows;
 }
 async function persist(guild, target, data) {
@@ -95,7 +95,7 @@ async function persist(guild, target, data) {
         const postedMessage = await channel.messages.fetch(config.messageId);
         const panel = renderPreview(target, data);
         await postedMessage.edit({ components: [panel], flags: MessageFlags.IsComponentsV2 });
-        await config.update({ embedTitle: data.title, embedDescription: String(data.description || '').slice(0, 3500), embedColor: data.color == null ? THEME : data.color, embedThumbnailUrl: data.thumbnail || null });
+        await config.update({ embedTitle: data.title, embedDescription: String(data.description || '').slice(0, 3500), embedColor: data.color == null ? THEME : data.color, embedThumbnailUrl: data.thumbnail || null, showAvailableRoles: data.showAvailableRoles !== false });
         invalidateReactionRoleCache(config.messageId, guild.id);
         return;
     }
@@ -151,7 +151,7 @@ module.exports = {
                 '-# User-specific placeholders are filled in welcome/goodbye messages. Ticket panels are shared, so use server, channel, bot, date, and owner placeholders there.\n' +
                 (target === 'ticket' ? '**Dropdown:** ' + data.categories.length + ' categories · ' + data.placeholder + '\n' : '') +
                 '\nChanges stay in this preview until you press **Apply Changes**.';
-            await msg.edit({ components: [renderPreview(target, data), info('Embed Customizer', text), ...controls(id, target)], flags: MessageFlags.IsComponentsV2 });
+            await msg.edit({ components: [renderPreview(target, data), info('Embed Customizer', text), ...controls(id, target, data)], flags: MessageFlags.IsComponentsV2 });
         };
         const onModal = async i => {
             if (!i.isModalSubmit() || !i.customId.startsWith(modalPrefix)) return;
@@ -224,7 +224,7 @@ module.exports = {
             }
             if (!target || !data) return i.reply({ content: 'Choose a message type first.', ephemeral: true });
             const key = i.customId.slice(3, -id.length - 1);
-            if (key === 'content') return i.showModal(makeModal(modalPrefix + 'content', 'Edit Message Text', [
+            if (key === 'toggle_roles') { data.showAvailableRoles = data.showAvailableRoles === false; await i.deferUpdate(); return refresh(); }\n            if (key === 'content') return i.showModal(makeModal(modalPrefix + 'content', 'Edit Message Text', [
                 { id: 'title', label: 'Title', value: data.title, max: 256 },
                 { id: 'description', label: 'Description / Message', value: data.description, paragraph: true, max: 3500 },
                 ...(target === 'ticket' ? [{ id: 'placeholder', label: 'Dropdown placeholder', value: data.placeholder, max: 150 }] : [])
