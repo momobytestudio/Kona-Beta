@@ -248,7 +248,7 @@ module.exports = {
                 const saved = await EmbedTemplate.findAll({ where: { guildId: message.guild.id, target }, order: [['name', 'ASC']] });
                 if (!saved.length) return i.reply({ content: 'No saved templates for this message type yet.', ephemeral: true });
                 const menu = new StringSelectMenuBuilder().setCustomId('ce_saved_' + id).setPlaceholder('Choose a saved template').addOptions(saved.slice(0, 25).map(t => new StringSelectMenuOptionBuilder().setLabel(t.name.slice(0, 100)).setValue(String(t.id))));
-                return i.update({ components: [info('Load Saved Template', 'Choose a template to load into the preview. It will not publish until Apply Changes.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target)] });
+                return i.update({ components: [info('Load Saved Template', 'Choose a template to load into the preview. It will not publish until Apply Changes.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target, data)] });
             }
             if (i.customId === 'ce_catpick_' + id) {
                 const cat = data.categories.find(c => String(c.id) === i.values[0]);
