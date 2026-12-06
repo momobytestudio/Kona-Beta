@@ -20,6 +20,21 @@ const categories = {
         catEmoji: 'cat_information',
         commands: ['userinfo', 'serverinfo', 'invite', 'users', 'botinfo', 'ping', 'avgping', 'uptime', 'help', 'stats permissions', 'stats rolecall', 'stats rolecount', 'stats roleinfo', 'stats roleperms', 'stats topic', 'stats channelinfo', 'stats emojiinfo', 'stats emojistats', 'stats emptyroles', 'stats firstjoins', 'stats joined', 'stats joinedatpos', 'stats joinpos', 'stats lastjoins', 'stats listchannels']
     },
+    music: {
+        name: 'Music',
+        description: 'Music playback & synchronized lyrics',
+        catEmoji: 'music',
+        subcategories: {
+            lyrics: {
+                name: 'Lyrics Providers',
+                commands: [
+                    'LiriQo — primary synchronized lyrics (word/line timing when available)',
+                    'LRCLIB — fallback synchronized lyrics (line timing)'
+                ]
+            }
+        },
+        commands: []
+    },
     moderation: {
         name: 'Moderation',
         description: 'Ban, kick, mute, lock & more',
