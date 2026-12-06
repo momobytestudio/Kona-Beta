@@ -11,10 +11,10 @@ const config = require('../../config');
 const models = require('../../data/models');
 
 function parseUpdateInput(input) {
-    const quoted = input.match(/^["']([\\s\\S]+?)["'](?:\\s+(https?:\\/\\/\\S+))?$/);
+    const quoted = input.match(/^["']([\s\S]+?)["'](?:\s+(https?:\/\/\S+))?$/);
     if (quoted) return { text: quoted[1].trim(), imageUrl: quoted[2] || null };
 
-    const urlMatch = input.match(/(?:^|\\s)(https?:\\/\\/\\S+)$/);
+    const urlMatch = input.match(/(?:^|\s)(https?:\/\/\S+)$/);
     if (urlMatch) {
         return {
             text: input.slice(0, urlMatch.index).trim(),
