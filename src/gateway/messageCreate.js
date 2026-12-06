@@ -412,7 +412,7 @@ module.exports = {
                     )
                     .addTextDisplayComponents(
                       new TextDisplayBuilder().setContent(
-                        `There's a new Kona update available. Run \`\${updatePrefix}update\` to see what's new. You can keep using Kona as usual!`
+                        `There's a new Kona update available. Run **${updatePrefix}update** to see what's new. You can keep using Kona as usual!`
                       )
                     );
 
