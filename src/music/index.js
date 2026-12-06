@@ -1,7 +1,7 @@
 const { DisTube } = require('distube');
 const { YouTubePlugin } = require('@distube/youtube');
 const { updatePlayerMessage, markPlayerFinished } = require('./playerManager');
-const { stopLiveLyrics } = require('./liveLyrics');
+const { startLiveLyrics, stopLiveLyrics, isLiveLyricsActive } = require('./liveLyrics');
 
 function initializeMusic(client) {
     const distube = new DisTube(client, {
@@ -11,8 +11,13 @@ function initializeMusic(client) {
     });
 
     distube.on('playSong', async (queue, song) => {
+        const shouldRefreshLyrics = isLiveLyricsActive(queue.id);
+        if (shouldRefreshLyrics) stopLiveLyrics(queue.id);
         try { await updatePlayerMessage(client, queue, song); }
         catch (error) { console.error('[Music] Could not update player:', error); }
+        if (shouldRefreshLyrics && queue.textChannel) {
+            startLiveLyrics(queue.textChannel, queue, song).catch(error => console.error('[Music] Could not refresh lyrics:', error));
+        }
     });
 
     distube.on('addSong', (queue, song) => {
@@ -29,7 +34,7 @@ function initializeMusic(client) {
 
     distube.on('deleteQueue', queue => {
         stopLiveLyrics(queue.id);
-        client.musicPlayers?.delete(queue.id);
+        markPlayerFinished(client, queue).catch(() => {});
     });
 
     distube.on('empty', queue => {
