@@ -58,7 +58,7 @@ function createUpdateContainer(updates) {
 
             container.addTextDisplayComponents(
                 new TextDisplayBuilder().setContent(
-                    `### Update #${update.id} • <t:${timestamp}:R>\\n${body}`
+                    `### Update #${update.id} • <t:${timestamp}:R>\n${body}`
                 )
             );
 
@@ -106,7 +106,7 @@ module.exports = {
             const input = args.slice(1).join(' ').trim();
             if (!input) {
                 return message.reply({
-                    content: 'Usage: `.update add "Your update message" [image URL]`\\nYou can also attach an image from your gallery.'
+                    content: 'Usage: `.update add "Your update message" [image URL]`\nYou can also attach an image from your gallery.'
                 });
             }
 
