@@ -28,7 +28,7 @@ function normalizeLiriQo(data) {
     const track = candidates.find(item => Array.isArray(item?.timed) && item.timed.length) || candidates.find(item => typeof item?.plain === 'string' && item.plain.trim());
     if (!track) return null;
     const lines = Array.isArray(track.timed) ? track.timed.map(line => {
-        const words = Array.isArray(line.words) ? line.words : (Array.isArray(track.words) ? (track.words[line.id] || []) : []);
+        const words = Array.isArray(line.words) ? line.words : (track.words && track.words[line.id] ? track.words[line.id] : []);
         return { start: Number(line.start) || 0, end: Number(line.end) || 0, text: String(line.text || ''), words: Array.isArray(words) ? words.map(word => ({ start: Number(word.start) || 0, end: Number(word.end) || 0, text: String(word.text || '') })) : [] };
     }).filter(line => line.text) : [];
     return { provider: 'LiriQo', syncLevel: track.syncLevel || 'plain', source: track.upstreamProvider || track.provider || 'LiriQo', lines, plain: track.plain || lines.map(line => line.text).join('\n') };
@@ -48,7 +48,7 @@ async function getLiriQoLyrics(song) {
 }
 async function getLrclibLyrics(song) {
     const response = await axios.get(LRCLIB_BASE + '/search', {
-        params: { track_name: song.name || '', artist_name: song.uploader?.name || undefined },
+        params: { track_name: song.name || '' },
         headers: { 'User-Agent': 'KonaDiscordBot/1.0.0 (lyrics fallback)' }, timeout: 12000
     });
     const results = Array.isArray(response.data) ? response.data : [];
