@@ -15,6 +15,13 @@ const { createPaginationSession } = require('./pagination');
 const ITEMS_PER_PAGE = 5;
 
 const registry = {
+  music: {
+    title: 'Music & Lyrics',
+    commands: [
+      { name: 'LiriQo', description: 'Primary provider for synchronized lyrics, including word-level timing when available' },
+      { name: 'LRCLIB', description: 'Fallback provider for line-synchronized or plain lyrics' },
+    ]
+  },
   general: {
     title: 'General Commands',
     commands: [
