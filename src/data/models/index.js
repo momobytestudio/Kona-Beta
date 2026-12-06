@@ -36,6 +36,7 @@ const TicketCategory = require('./TicketCategory');
 const Ticket = require('./Ticket');
 const EmbedTemplate = require('./EmbedTemplate');
 const KonaUpdate = require('./KonaUpdate');
+const UpdateNotice = require('./UpdateNotice');
 
 
 // Initialize all models
@@ -97,6 +98,7 @@ const models = {
     Ticket,
     EmbedTemplate,
     KonaUpdate,
+    UpdateNotice,
     sequelize
 };
 
