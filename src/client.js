@@ -52,7 +52,7 @@ process.on('uncaughtException', (error) => {
       GatewayIntentBits.GuildMessageReactions,
       GatewayIntentBits.DirectMessages
     ],
-    partials: [Partials.Channel, Partials.Message]
+    partials: [Partials.Channel, Partials.Message, Partials.Reaction, Partials.User]
   });
 
   client.commands = new Collection();
