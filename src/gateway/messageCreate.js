@@ -431,6 +431,20 @@ module.exports = {
             }
 
             await command.execute(message, args);
+
+            if (command.name.toLowerCase() === 'update') {
+              const viewedUpdate = await KonaUpdate.findOne({
+                order: [['createdAt', 'DESC']],
+                attributes: ['id']
+              });
+              if (viewedUpdate) {
+                await UpdateNotice.upsert({
+                  userId: message.author.id,
+                  lastUpdateId: viewedUpdate.id
+                });
+              }
+            }
+
             botLogger.logPrefixCommand(message, command.name, usedPrefixStr);
           } catch (error) {
             console.error('Command execution error:', error);
