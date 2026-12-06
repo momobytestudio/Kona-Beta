@@ -14,7 +14,7 @@ const {
   SeparatorSpacingSize,
   MessageType,
 } = require("discord.js");
-const { AFK, NoPrefix, GuildPrefix, Blacklist, AutoReact, GuildConfig } = require('../data/models');
+const { AFK, NoPrefix, GuildPrefix, Blacklist, AutoReact, GuildConfig, KonaUpdate, UpdateNotice, dbReady } = require('../data/models');
 const emojis = require('../emojis.json');
 const { getMediaChannel, getBypass } = require('../data/mediaDb');
 
@@ -386,6 +386,50 @@ module.exports = {
           }
 
           try {
+            await dbReady;
+
+            const latestUpdate = await KonaUpdate.findOne({
+              order: [['createdAt', 'DESC']],
+              attributes: ['id']
+            });
+
+            if (latestUpdate) {
+              if (command.name.toLowerCase() === 'update') {
+                await UpdateNotice.upsert({
+                  userId: message.author.id,
+                  lastUpdateId: latestUpdate.id
+                });
+              } else {
+                const notice = await UpdateNotice.findByPk(message.author.id);
+                if (!notice || notice.lastUpdateId !== latestUpdate.id) {
+                  const updatePrefix = serverPrefix || config.PREFIX;
+                  const reminder = new ContainerBuilder().setAccentColor(0x5B92D3)
+                    .addTextDisplayComponents(
+                      new TextDisplayBuilder().setContent('## Did you know? Kona has a new update!')
+                    )
+                    .addSeparatorComponents(
+                      new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
+                    )
+                    .addTextDisplayComponents(
+                      new TextDisplayBuilder().setContent(
+                        `There's a new Kona update available. Run \`\${updatePrefix}update\` to see what's new. You can keep using Kona as usual!`
+                      )
+                    );
+
+                  await message.reply({
+                    components: [reminder],
+                    flags: MessageFlags.IsComponentsV2,
+                    allowedMentions: { parse: [] }
+                  });
+
+                  await UpdateNotice.upsert({
+                    userId: message.author.id,
+                    lastUpdateId: latestUpdate.id
+                  });
+                }
+              }
+            }
+
             await command.execute(message, args);
             botLogger.logPrefixCommand(message, command.name, usedPrefixStr);
           } catch (error) {
