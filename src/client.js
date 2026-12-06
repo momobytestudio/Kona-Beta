@@ -254,7 +254,7 @@ process.on('uncaughtException', (error) => {
 })();
 
 /**
- * Project: Melon
+ * Project: Kona
  * Author: MomoByte Studio
  * Organization: MomoByte Studio
  * GitHub: https://github.com/momobytestudio
