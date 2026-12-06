@@ -74,6 +74,10 @@ async function startLiveLyrics(channel, queue, song) {
     return message;
 }
 
+function isLiveLyricsActive(guildId) {
+    return sessions.has(guildId);
+}
+
 function stopLiveLyrics(guildId) {
     const session = sessions.get(guildId);
     if (!session) return;
@@ -81,4 +85,4 @@ function stopLiveLyrics(guildId) {
     sessions.delete(guildId);
 }
 
-module.exports = { startLiveLyrics, stopLiveLyrics };
+module.exports = { startLiveLyrics, stopLiveLyrics, isLiveLyricsActive };
