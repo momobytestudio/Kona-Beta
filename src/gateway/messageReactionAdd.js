@@ -1,7 +1,4 @@
-
-
-
-const { Events } = require('discord.js');
+const { Events, PermissionFlagsBits } = require('discord.js');
 const { getReactionRoleConfig, getPairs, findMatchingPair } = require('../lib/reactionRoleHelper');
 
 module.exports = {
@@ -10,9 +7,13 @@ module.exports = {
     if (user.bot) return;
 
     try {
-      await reaction.fetch();
+      if (reaction.partial) await reaction.fetch();
+      if (reaction.message.partial) await reaction.message.fetch();
 
-      const config = await getReactionRoleConfig(reaction.message.id, reaction.message.guild.id);
+      const guild = reaction.message.guild;
+      if (!guild) return;
+
+      const config = await getReactionRoleConfig(reaction.message.id, guild.id);
       if (!config) return;
 
       const pairs = getPairs(config);
@@ -21,20 +22,30 @@ module.exports = {
       const pair = findMatchingPair(pairs, reaction.emoji);
       if (!pair) return;
 
-      try {
-        const member = reaction.message.guild.members.cache.get(user.id)
-          || await reaction.message.guild.members.fetch(user.id);
-        const role = reaction.message.guild.roles.cache.get(pair.roleId);
+      const [member, role, botMember] = await Promise.all([
+        guild.members.fetch(user.id),
+        guild.roles.fetch(pair.roleId),
+        guild.members.me || guild.members.fetchMe()
+      ]);
 
-        if (role) {
-          await member.roles.add(role);
-        }
-      } catch (memberError) {
-        console.error(`Error adding role:`, memberError.message);
+      if (!role) {
+        console.error(`[ReactionRoles] Configured role ${pair.roleId} was not found in guild ${guild.id}.`);
+        return;
       }
+
+      if (!botMember.permissions.has(PermissionFlagsBits.ManageRoles)) {
+        console.error(`[ReactionRoles] Missing Manage Roles permission in guild ${guild.id}.`);
+        return;
+      }
+
+      if (!role.editable) {
+        console.error(`[ReactionRoles] Cannot assign role ${role.id} in guild ${guild.id}: role is above or equal to Kona's highest role, or is managed by an integration.`);
+        return;
+      }
+
+      await member.roles.add(role, 'Reaction role selection');
     } catch (error) {
-      console.error('Error handling reaction add:', error);
+      console.error(`[ReactionRoles] Failed to add role for user ${user.id} on message ${reaction.message?.id}:`, error);
     }
   }
 };
-
