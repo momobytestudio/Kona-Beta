@@ -34,7 +34,8 @@
     "youtube-search-api": "^2.0.1",
     "@discordjs/voice": "^0.19.1",
     "@distube/youtube": "^1.1.0",
-    "distube": "^5.2.3"
+    "distube": "^5.2.3",
+    "@discordjs/opus": "^0.10.0"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
