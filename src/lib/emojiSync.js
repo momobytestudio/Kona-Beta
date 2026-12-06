@@ -55,19 +55,6 @@ function deleteAssetsDir() {
     }
 }
 
-function restartProcess() {
-    process.stdout.write(`\n${TAG} ${col.cyan}  ↻ Restarting bot to apply new emoji IDs...${col.reset}\n`);
-    process.stdout.write(`${LINE}\n\n`);
-
-    const child = spawn(process.execPath, [process.argv[1]], {
-        detached: true,
-        stdio:    'inherit',
-        env:      process.env,
-    });
-    child.unref();
-
-    setTimeout(() => process.exit(0), 300);
-}
 
 module.exports = async function runEmojiSync() {
     if (!fs.existsSync(ASSETS_DIR)) return;
@@ -242,9 +229,5 @@ module.exports = async function runEmojiSync() {
 
     deleteAssetsDir();
 
-    if (updated) {
-        restartProcess();
-        await new Promise(r => setTimeout(r, 2000));
-    }
 };
 
