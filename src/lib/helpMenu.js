@@ -16,10 +16,19 @@ const ITEMS_PER_PAGE = 5;
 
 const registry = {
   music: {
-    title: 'Music & Lyrics',
+    title: 'Music Commands',
     commands: [
-      { name: 'LiriQo', description: 'Primary provider for synchronized lyrics, including word-level timing when available' },
-      { name: 'LRCLIB', description: 'Fallback provider for line-synchronized or plain lyrics' },
+      { name: 'play <song name or URL>', description: 'Play a song or add it to the queue' },
+      { name: 'pause', description: 'Pause the current track' },
+      { name: 'resume', description: 'Resume playback' },
+      { name: 'skip', description: 'Skip the current track' },
+      { name: 'previous', description: 'Play the previous track' },
+      { name: 'stop', description: 'Stop playback and clear the queue' },
+      { name: 'queue', description: 'Show the music queue' },
+      { name: 'volume <1-100>', description: 'View or change music volume' },
+      { name: 'shuffle', description: 'Shuffle upcoming tracks' },
+      { name: 'loop [off|song|queue]', description: 'Set the repeat mode' },
+      { name: 'lyrics', description: 'Show live synchronized lyrics' },
     ]
   },
   general: {
