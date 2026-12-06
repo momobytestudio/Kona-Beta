@@ -22,14 +22,30 @@ const categories = {
     },
     music: {
         name: 'Music',
-        description: 'Music playback & synchronized lyrics',
+        description: 'Music playback, queue controls & synchronized lyrics',
         catEmoji: 'music',
         subcategories: {
-            lyrics: {
-                name: 'Lyrics Providers',
+            playback: {
+                name: 'Playback Controls',
                 commands: [
+                    'play <song name or URL>',
+                    'pause',
+                    'resume',
+                    'skip',
+                    'previous',
+                    'stop',
+                    'queue',
+                    'volume <1-100>',
+                    'shuffle',
+                    'loop [off|song|queue]'
+                ]
+            },
+            lyrics: {
+                name: 'Live Lyrics',
+                commands: [
+                    'lyrics',
                     'LiriQo — primary synchronized lyrics (word/line timing when available)',
-                    'LRCLIB — fallback synchronized lyrics (line timing)'
+                    'LRCLIB — fallback synchronized lyrics (line timing or plain lyrics)'
                 ]
             }
         },
