@@ -37,6 +37,9 @@ const Ticket = require('./Ticket');
 const EmbedTemplate = require('./EmbedTemplate');
 const KonaUpdate = require('./KonaUpdate');
 const UpdateNotice = require('./UpdateNotice');
+const PremiumAccount = require('./PremiumAccount');
+const PremiumSource = require('./PremiumSource');
+const PremiumHistory = require('./PremiumHistory');
 
 
 // Initialize all models
@@ -67,6 +70,9 @@ TicketConfig.init(sequelize);
 TicketCategory.init(sequelize);
 Ticket.init(sequelize);
 EmbedTemplate.init(sequelize);
+PremiumAccount.init(sequelize);
+PremiumSource.init(sequelize);
+PremiumHistory.init(sequelize);
 
 const models = {
     NoPrefix,
@@ -99,6 +105,9 @@ const models = {
     EmbedTemplate,
     KonaUpdate,
     UpdateNotice,
+    PremiumAccount,
+    PremiumSource,
+    PremiumHistory,
     sequelize
 };
 
