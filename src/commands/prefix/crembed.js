@@ -9,8 +9,22 @@ const { TicketConfig, TicketCategory, WelcomeConfig, FarewellConfig, EmbedTempla
 const { invalidateReactionRoleCache } = require('../../lib/reactionRoleHelper');
 const { refreshPanel } = require('../../lib/ticketUtils');
 const { toComponentEmoji } = require('../../lib/emojiUtils');
-const { getGuildPremiumLimits } = require('../../lib/premium/entitlements');
+const { getGuildPremiumLimits, getGuildEntitlement } = require('../../lib/premium/entitlements');
 const THEME = 0x2B2D31;
+const EMBED_THEMES = Object.freeze({
+    classic: { label: 'Classic', color: 0x2B2D31, requirement: 'Free', track: 'free', level: 0, description: 'Kona’s original dark appearance.' },
+    ocean: { label: 'Ocean', color: 0x2878A8, requirement: 'Supporter', track: 'supporter', level: 1, description: 'A calm deep-blue accent.' },
+    crimson: { label: 'Crimson', color: 0xB8323C, requirement: 'Super Supporter', track: 'supporter', level: 2, description: 'A bold red accent.' },
+    emerald: { label: 'Emerald', color: 0x23865A, requirement: 'Elite Supporter', track: 'supporter', level: 3, description: 'A rich green accent.' },
+    aurora: { label: 'Aurora', color: 0x7656B5, requirement: 'Premium', track: 'paid', level: 1, description: 'A vivid violet accent reserved for paid Premium.' },
+    obsidian: { label: 'Obsidian', color: 0xC18B42, requirement: 'Premium Plus', track: 'paid', level: 2, description: 'A warm metallic accent for Premium Plus.' }
+});
+function canUseEmbedTheme(theme, entitlement) {
+    if (theme.track === 'free') return true;
+    if (theme.track === 'supporter') return (entitlement.supporterLevel || 0) >= theme.level;
+    if (theme.track === 'paid') return (entitlement.paidLevel || 0) >= theme.level;
+    return false;
+}
 const TYPES = { ticket: { label: 'Ticket Panel', model: TicketConfig }, welcome: { label: 'Welcome Message', model: WelcomeConfig }, goodbye: { label: 'Goodbye Message', model: FarewellConfig }, reactionroles: { label: 'Reaction Roles', model: ReactionRoles } };
 
 function info(title, description) {
@@ -73,7 +87,7 @@ function renderPreview(target, data) {
 }
 function controls(id, target) {
     const rows = [
-        new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_content_' + id).setLabel('Edit Text').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ce_style_' + id).setLabel('Edit Style').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_images_' + id).setLabel('Images').setStyle(ButtonStyle.Secondary)),
+        new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_content_' + id).setLabel('Edit Text').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ce_style_' + id).setLabel('Edit Style').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_images_' + id).setLabel('Images').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_themes_' + id).setLabel('Themes').setStyle(ButtonStyle.Secondary)),
         new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_save_' + id).setLabel('Save Template').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_export_' + id).setLabel('Export JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_import_' + id).setLabel('Import JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_apply_' + id).setLabel('Load Saved').setStyle(ButtonStyle.Secondary)),
         new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_publish_' + id).setLabel('Apply Changes').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_cancel_' + id).setLabel('Cancel').setStyle(ButtonStyle.Danger))
     ];
@@ -224,6 +238,18 @@ module.exports = {
                 if (!data) return i.update({ components: [info('Setup Required', 'Configure this feature first, then reopen crembed.')] });
                 await refresh(); return i.deferUpdate();
             }
+            if (i.customId === 'ce_theme_pick_' + id) {
+                const theme = EMBED_THEMES[i.values[0]];
+                if (!theme) return i.reply({ content: 'That theme is unavailable.', ephemeral: true });
+                const entitlement = await getGuildEntitlement(message.guild.id);
+                if (!canUseEmbedTheme(theme, entitlement)) {
+                    return i.reply({ content: 'That theme requires **' + theme.requirement + '**. You can preview its details, but this server does not currently have that entitlement.', ephemeral: true });
+                }
+                data.themeKey = i.values[0];
+                data.color = theme.color;
+                await i.deferUpdate();
+                return refresh();
+            }
             if (i.customId === 'ce_rrpanel_' + id) {
                 selectedReactionRoleConfig = await ReactionRoles.findOne({ where: { id: Number(i.values[0]), guildId: message.guild.id, enabled: true } });
                 if (!selectedReactionRoleConfig) return i.reply({ content: 'That reaction-role panel could not be found.', ephemeral: true });
@@ -237,6 +263,25 @@ module.exports = {
                 { id: 'description', label: 'Description / Message', value: data.description, paragraph: true, max: 3500 },
                 ...(target === 'ticket' ? [{ id: 'placeholder', label: 'Dropdown placeholder', value: data.placeholder, max: 150 }] : [])
             ]));
+            if (key === 'themes') {
+                const entitlement = await getGuildEntitlement(message.guild.id);
+                const options = Object.entries(EMBED_THEMES).map(([value, theme]) => {
+                    const unlocked = canUseEmbedTheme(theme, entitlement);
+                    return new StringSelectMenuOptionBuilder()
+                        .setLabel(theme.label + (unlocked ? '' : ' · Locked'))
+                        .setDescription((unlocked ? 'Unlocked' : 'Requires ' + theme.requirement) + ' — ' + theme.description)
+                        .setValue(value)
+                        .setDefault(data.themeKey === value);
+                });
+                const menu = new StringSelectMenuBuilder()
+                    .setCustomId('ce_theme_pick_' + id)
+                    .setPlaceholder('Preview or select an embed theme')
+                    .addOptions(options);
+                return i.update({
+                    components: [info('Embed Themes', 'Choose a theme to update the accent color in your preview. Locked themes show their requirement and cannot be applied without the matching entitlement.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target)],
+                    flags: MessageFlags.IsComponentsV2
+                });
+            }
             if (key === 'style') return i.showModal(makeModal(modalPrefix + 'style', 'Edit Accent Color', [{ id: 'color', label: 'Hex color or none', value: data.color == null ? 'none' : '#' + Number(data.color).toString(16).padStart(6, '0'), max: 7 }]));
             if (key === 'images') return i.showModal(makeModal(modalPrefix + 'images', 'Edit Images', [{ id: 'thumbnail', label: 'Thumbnail URL', value: data.thumbnail, max: 400 }, ...(target === 'reactionroles' ? [] : [{ id: 'image', label: 'Main image URL', value: data.image, max: 400 }])]));
             if (key === 'categories') {
