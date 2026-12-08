@@ -19,6 +19,9 @@ const EMBED_THEMES = Object.freeze({
     aurora: { label: 'Aurora', color: 0x7656B5, requirement: 'Premium', track: 'paid', level: 1, description: 'A vivid violet accent reserved for paid Premium.' },
     obsidian: { label: 'Obsidian', color: 0xC18B42, requirement: 'Premium Plus', track: 'paid', level: 2, description: 'A warm metallic accent for Premium Plus.' }
 });
+function themeKeyForColor(color) {
+    return Object.entries(EMBED_THEMES).find(([, theme]) => theme.color === color)?.[0] || null;
+}
 function canUseEmbedTheme(theme, entitlement) {
     if (theme.track === 'free') return true;
     if (theme.track === 'supporter') return (entitlement.supporterLevel || 0) >= theme.level;
@@ -54,7 +57,7 @@ async function loadData(guild, target, selectedConfig = null) {
     if (target === 'reactionroles') {
         const config = selectedConfig || await ReactionRoles.findOne({ where: { guildId: guild.id, enabled: true }, order: [['createdAt', 'DESC']] });
         if (!config) return null;
-        return { configId: config.id, messageId: config.messageId, channelId: config.channelId, title: config.embedTitle || 'Reaction Roles', description: config.embedDescription || 'React to get a role!', color: config.embedColor == null ? THEME : config.embedColor, image: '', thumbnail: config.embedThumbnailUrl || '' };
+        return { configId: config.id, messageId: config.messageId, channelId: config.channelId, title: config.embedTitle || 'Reaction Roles', description: config.embedDescription || 'React to get a role!', color: config.embedColor == null ? THEME : config.embedColor, themeKey: themeKeyForColor(config.embedColor == null ? THEME : config.embedColor), image: '', thumbnail: config.embedThumbnailUrl || '' };
     }
     const config = await TYPES[target].model.findOne({ where: { guildId: guild.id } });
     if (!config) return null;
@@ -63,12 +66,12 @@ async function loadData(guild, target, selectedConfig = null) {
         categories.sort((a, b) => (Number(a.sortOrder) || Number(a.id)) - (Number(b.sortOrder) || Number(b.id)));
         return {
             title: config.panelTitle || 'Support Tickets', description: config.panelDescription || '',
-            color: config.panelColor == null ? THEME : config.panelColor, image: config.panelImage || '',
+            color: config.panelColor == null ? THEME : config.panelColor, themeKey: themeKeyForColor(config.panelColor == null ? THEME : config.panelColor), image: config.panelImage || '',
             thumbnail: config.panelThumbnail || '', placeholder: config.panelPlaceholder || 'Select a category to create a ticket...',
             categories: categories.map(c => ({ id: c.id, name: c.categoryName, emoji: c.emoji || '', description: c.description || '', sortOrder: c.sortOrder || c.id }))
         };
     }
-    return { title: config.title || (target === 'welcome' ? 'Welcome' : 'Goodbye'), description: config.description || config.message || '', color: config.color == null ? THEME : config.color, image: config.imageUrl || '', thumbnail: config.thumbnailUrl || '' };
+    return { title: config.title || (target === 'welcome' ? 'Welcome' : 'Goodbye'), description: config.description || config.message || '', color: config.color == null ? THEME : config.color, themeKey: themeKeyForColor(config.color == null ? THEME : config.color), image: config.imageUrl || '', thumbnail: config.thumbnailUrl || '' };
 }
 function renderPreview(target, data) {
     const c = new ContainerBuilder();
