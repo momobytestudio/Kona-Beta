@@ -73,6 +73,28 @@ async function getGuildEntitlement(guildId, now = new Date()) {
     };
 }
 
+
+const EMBED_TEMPLATE_LIMITS = Object.freeze({
+    free: 3,
+    supporter: 10,
+    super_supporter: 20,
+    elite_supporter: 35,
+    premium: 50,
+    premium_plus: 100
+});
+
+async function getGuildPremiumLimits(guildId) {
+    const entitlement = await getGuildEntitlement(guildId);
+    const supporterLimit = entitlement.supporterTier ? EMBED_TEMPLATE_LIMITS[entitlement.supporterTier] || 3 : 3;
+    const paidLimit = entitlement.paidTier ? EMBED_TEMPLATE_LIMITS[entitlement.paidTier] || 3 : 3;
+    const tier = paidLimit >= supporterLimit ? entitlement.paidTier : entitlement.supporterTier;
+    return {
+        tier: tier || 'free',
+        savedEmbedTemplates: Math.max(supporterLimit, paidLimit),
+        entitlement
+    };
+}
+
 async function selectServer(userId, guildId) {
     if (!userId || !guildId) throw new Error('A user and server are required.');
     await dbReady;
@@ -171,6 +193,7 @@ module.exports = {
     getAccount,
     getUserSources,
     getGuildEntitlement,
+    getGuildPremiumLimits,
     selectServer,
     clearSelectedServer,
     recordSourceChange,
