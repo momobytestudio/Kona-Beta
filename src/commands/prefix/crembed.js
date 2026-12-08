@@ -9,6 +9,7 @@ const { TicketConfig, TicketCategory, WelcomeConfig, FarewellConfig, EmbedTempla
 const { invalidateReactionRoleCache } = require('../../lib/reactionRoleHelper');
 const { refreshPanel } = require('../../lib/ticketUtils');
 const { toComponentEmoji } = require('../../lib/emojiUtils');
+const { getGuildPremiumLimits } = require('../../lib/premium/entitlements');
 const THEME = 0x2B2D31;
 const TYPES = { ticket: { label: 'Ticket Panel', model: TicketConfig }, welcome: { label: 'Welcome Message', model: WelcomeConfig }, goodbye: { label: 'Goodbye Message', model: FarewellConfig }, reactionroles: { label: 'Reaction Roles', model: ReactionRoles } };
 
@@ -121,6 +122,13 @@ module.exports = {
                 if (parsed.version !== 1 || !TYPES[parsed.target] || !parsed.data) throw new Error('Unsupported template format');
                 const templateName = String(parsed.name || attachment.name || (parsed.target + '-imported')).replace(/\.json$/i, '').slice(0, 80);
                 const existing = await EmbedTemplate.findOne({ where: { guildId: message.guild.id, name: templateName, target: parsed.target } });
+                if (!existing) {
+                    const limits = await getGuildPremiumLimits(message.guild.id);
+                    const count = await EmbedTemplate.count({ where: { guildId: message.guild.id } });
+                    if (count >= limits.savedEmbedTemplates) {
+                        return message.reply('This server has reached its saved-template limit (' + count + '/' + limits.savedEmbedTemplates + '). Current tier: ' + (limits.tier === 'free' ? 'Free' : limits.tier.replace(/_/g, ' ')) + '. Upgrade through the premium command to unlock more slots.');
+                    }
+                }
                 if (existing) await existing.update({ templateData: JSON.stringify(parsed) });
                 else await EmbedTemplate.create({ guildId: message.guild.id, name: templateName, target: parsed.target, templateData: JSON.stringify(parsed) });
                 return message.reply('Template imported and saved as **' + templateName + '**. Run crembed, choose the matching message type, then use **Load Saved** to preview it before applying.');
@@ -178,6 +186,13 @@ module.exports = {
                 const name = i.fields.getTextInputValue('templateName').trim();
                 if (!name) return i.reply({ content: 'Enter a template name.', ephemeral: true });
                 const existingTemplate = await EmbedTemplate.findOne({ where: { guildId: message.guild.id, name, target } });
+                if (!existingTemplate) {
+                    const limits = await getGuildPremiumLimits(message.guild.id);
+                    const count = await EmbedTemplate.count({ where: { guildId: message.guild.id } });
+                    if (count >= limits.savedEmbedTemplates) {
+                        return i.reply({ content: 'This server has reached its saved-template limit (' + count + '/' + limits.savedEmbedTemplates + '). Current tier: ' + (limits.tier === 'free' ? 'Free' : limits.tier.replace(/_/g, ' ')) + '. Upgrade through the premium command to unlock more slots.', ephemeral: true });
+                    }
+                }
                 if (existingTemplate) await existingTemplate.update({ templateData: JSON.stringify(templateObject(target, data)) });
                 else await EmbedTemplate.create({ guildId: message.guild.id, name, target, templateData: JSON.stringify(templateObject(target, data)) });
                 return i.reply({ content: 'Template **' + name + '** saved for this server.', ephemeral: true });
