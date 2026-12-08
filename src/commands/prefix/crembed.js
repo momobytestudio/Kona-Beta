@@ -180,6 +180,7 @@ module.exports = {
                 const color = i.fields.getTextInputValue('color').trim();
                 if (color && color.toLowerCase() !== 'none' && !/^#?[0-9a-f]{6}$/i.test(color)) return i.reply({ content: 'Use a six-digit hex color such as #2B2D31, or type none.', ephemeral: true });
                 data.color = !color || color.toLowerCase() === 'none' ? null : parseInt(color.replace('#', ''), 16);
+                data.themeKey = null;
             } else if (kind === 'images') {
                 data.thumbnail = i.fields.getTextInputValue('thumbnail').trim();
                 if (target !== 'reactionroles') data.image = i.fields.getTextInputValue('image').trim();
@@ -275,7 +276,7 @@ module.exports = {
                 });
                 const menu = new StringSelectMenuBuilder()
                     .setCustomId('ce_theme_pick_' + id)
-                    .setPlaceholder('Preview or select an embed theme')
+                    .setPlaceholder('Select an embed theme')
                     .addOptions(options);
                 return i.update({
                     components: [info('Embed Themes', 'Choose a theme to update the accent color in your preview. Locked themes show their requirement and cannot be applied without the matching entitlement.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target)],
