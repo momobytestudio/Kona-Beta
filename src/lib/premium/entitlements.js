@@ -116,6 +116,12 @@ async function recordSourceChange({ sourceId, userId, sourceType, tier, status =
     if (!sourceId || !userId || !sourceType || !tier) throw new Error('Premium source details are incomplete.');
     if (!['boost', 'subscription', 'manual'].includes(sourceType)) throw new Error('Invalid Premium source type.');
     if (!Object.prototype.hasOwnProperty.call(TIER_LEVELS, tier)) throw new Error('Invalid Premium tier.');
+    if (sourceType === 'boost' && !['supporter', 'super_supporter', 'elite_supporter'].includes(tier)) {
+        throw new Error('Boost rewards can only grant supporter tiers.');
+    }
+    if (sourceType === 'subscription' && !['premium', 'premium_plus'].includes(tier)) {
+        throw new Error('Subscriptions can only grant paid Premium tiers.');
+    }
     if (!['active', 'grace', 'revoked', 'expired'].includes(status)) throw new Error('Invalid Premium source status.');
 
     await dbReady;
