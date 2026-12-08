@@ -91,7 +91,7 @@ function renderPreview(target, data) {
 function controls(id, target) {
     const rows = [
         new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_content_' + id).setLabel('Edit Text').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ce_style_' + id).setLabel('Edit Style').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_images_' + id).setLabel('Images').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_themes_' + id).setLabel('Themes').setStyle(ButtonStyle.Secondary)),
-        new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_save_' + id).setLabel('Save Template').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_export_' + id).setLabel('Export JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_import_' + id).setLabel('Import JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_apply_' + id).setLabel('Load Saved').setStyle(ButtonStyle.Secondary)),
+        new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_save_' + id).setLabel('Save Template').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_export_' + id).setLabel('Export JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_import_' + id).setLabel('Import JSON').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_apply_' + id).setLabel('Load Saved').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ce_manage_' + id).setLabel('Manage Saved').setStyle(ButtonStyle.Secondary)),
         new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_publish_' + id).setLabel('Apply Changes').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ce_cancel_' + id).setLabel('Cancel').setStyle(ButtonStyle.Danger))
     ];
     if (target === 'ticket') rows.splice(1, 0, new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ce_categories_' + id).setLabel('Edit Category Dropdown').setStyle(ButtonStyle.Secondary)));
@@ -160,7 +160,7 @@ module.exports = {
             new StringSelectMenuOptionBuilder().setLabel('Reaction Roles').setDescription('Customize an existing reaction-role panel').setValue('reactionroles')
         );
         const msg = await message.reply({ components: [choose, new ActionRowBuilder().addComponents(targetMenu)], flags: MessageFlags.IsComponentsV2 });
-        let target = null, data = null, selectedReactionRoleConfig = null;
+        let target = null, data = null, selectedReactionRoleConfig = null, selectedSavedTemplateId = null;
         const collector = msg.createMessageComponentCollector({ filter: i => i.user.id === message.author.id && i.customId.endsWith(id), time: 15 * 60 * 1000 });
         const modalPrefix = 'ce_modal_' + id + '_';
         const refresh = async () => {
@@ -214,6 +214,15 @@ module.exports = {
                 if (existingTemplate) await existingTemplate.update({ templateData: JSON.stringify(templateObject(target, data)) });
                 else await EmbedTemplate.create({ guildId: message.guild.id, name, target, templateData: JSON.stringify(templateObject(target, data)) });
                 return i.reply({ content: 'Template **' + name + '** saved for this server.', ephemeral: true });
+            } else if (kind === 'rename') {
+                const name = i.fields.getTextInputValue('templateName').trim();
+                if (!name) return i.reply({ content: 'Enter a template name.', ephemeral: true });
+                const current = await EmbedTemplate.findOne({ where: { id: selectedSavedTemplateId, guildId: message.guild.id, target } });
+                if (!current) return i.reply({ content: 'Saved template not found.', ephemeral: true });
+                const duplicate = await EmbedTemplate.findOne({ where: { guildId: message.guild.id, target, name } });
+                if (duplicate && String(duplicate.id) !== String(current.id)) return i.reply({ content: 'A template with that name already exists for this message type.', ephemeral: true });
+                await current.update({ name });
+                return i.reply({ content: 'Template renamed to **' + name + '**.', ephemeral: true });
             } else if (kind === 'import') {
                 try {
                     const parsed = JSON.parse(i.fields.getTextInputValue('templateJson'));
@@ -304,6 +313,65 @@ module.exports = {
                 if (!saved.length) return i.reply({ content: 'No saved templates for this message type yet.', ephemeral: true });
                 const menu = new StringSelectMenuBuilder().setCustomId('ce_saved_' + id).setPlaceholder('Choose a saved template').addOptions(saved.slice(0, 25).map(t => new StringSelectMenuOptionBuilder().setLabel(t.name.slice(0, 100)).setValue(String(t.id))));
                 return i.update({ components: [info('Load Saved Template', 'Choose a template to load into the preview. It will not publish until Apply Changes.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target)] });
+            }
+            if (key === 'manage') {
+                const saved = await EmbedTemplate.findAll({ where: { guildId: message.guild.id, target }, order: [['name', 'ASC']] });
+                if (!saved.length) return i.reply({ content: 'No saved templates for this message type yet.', ephemeral: true });
+                const menu = new StringSelectMenuBuilder().setCustomId('ce_managepick_' + id).setPlaceholder('Choose a template to manage').addOptions(saved.slice(0, 25).map(t => new StringSelectMenuOptionBuilder().setLabel(t.name.slice(0, 100)).setValue(String(t.id))));
+                return i.update({ components: [info('Manage Saved Templates', 'Select a saved template. You can rename it, duplicate it, or delete it. Deletion requires a second confirmation.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target)] });
+            }
+            if (i.customId === 'ce_managepick_' + id) {
+                const saved = await EmbedTemplate.findOne({ where: { id: Number(i.values[0]), guildId: message.guild.id, target } });
+                if (!saved) return i.reply({ content: 'Saved template not found.', ephemeral: true });
+                selectedSavedTemplateId = saved.id;
+                const actions = new ActionRowBuilder().addComponents(
+                    new ButtonBuilder().setCustomId('ce_rename_' + id).setLabel('Rename').setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder().setCustomId('ce_duplicate_' + id).setLabel('Duplicate').setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder().setCustomId('ce_delete_' + id).setLabel('Delete').setStyle(ButtonStyle.Danger),
+                    new ButtonBuilder().setCustomId('ce_backmanage_' + id).setLabel('Back').setStyle(ButtonStyle.Secondary)
+                );
+                return i.update({ components: [info('Template: ' + saved.name, 'Choose an action. The original template remains unchanged unless you explicitly confirm deletion.'), actions, ...controls(id, target)] });
+            }
+            if (key === 'rename') {
+                const selected = await EmbedTemplate.findOne({ where: { id: selectedSavedTemplateId, guildId: message.guild.id, target } });
+                if (!selected) return i.reply({ content: 'Select a saved template first.', ephemeral: true });
+                return i.showModal(makeModal(modalPrefix + 'rename', 'Rename Saved Template', [{ id: 'templateName', label: 'New template name', value: selected.name, max: 80 }]));
+            }
+            if (key === 'duplicate') {
+                const selected = await EmbedTemplate.findOne({ where: { id: selectedSavedTemplateId, guildId: message.guild.id, target } });
+                if (!selected) return i.reply({ content: 'Select a saved template first.', ephemeral: true });
+                const limits = await getGuildPremiumLimits(message.guild.id);
+                const count = await EmbedTemplate.count({ where: { guildId: message.guild.id } });
+                if (count >= limits.savedEmbedTemplates) return i.reply({ content: 'This server has reached its saved-template limit (' + count + '/' + limits.savedEmbedTemplates + ').', ephemeral: true });
+                let baseName = selected.name + ' Copy';
+                let name = baseName;
+                let suffix = 2;
+                while (await EmbedTemplate.findOne({ where: { guildId: message.guild.id, target, name } })) name = (baseName.slice(0, 72) + ' ' + suffix++);
+                await EmbedTemplate.create({ guildId: message.guild.id, name, target, templateData: selected.templateData });
+                return i.reply({ content: 'Created **' + name + '**. Your original template was kept.', ephemeral: true });
+            }
+            if (key === 'delete') {
+                const selected = await EmbedTemplate.findOne({ where: { id: selectedSavedTemplateId, guildId: message.guild.id, target } });
+                if (!selected) return i.reply({ content: 'Select a saved template first.', ephemeral: true });
+                const confirm = new ActionRowBuilder().addComponents(
+                    new ButtonBuilder().setCustomId('ce_confirmdelete_' + id).setLabel('Confirm Delete').setStyle(ButtonStyle.Danger),
+                    new ButtonBuilder().setCustomId('ce_backmanage_' + id).setLabel('Keep Template').setStyle(ButtonStyle.Secondary)
+                );
+                return i.update({ components: [info('Confirm Deletion', 'Delete **' + selected.name + '**? This cannot be undone. No other saved templates will be affected.'), confirm] });
+            }
+            if (key === 'confirmdelete') {
+                const selected = await EmbedTemplate.findOne({ where: { id: selectedSavedTemplateId, guildId: message.guild.id, target } });
+                if (!selected) return i.reply({ content: 'That template no longer exists.', ephemeral: true });
+                const name = selected.name;
+                await selected.destroy();
+                selectedSavedTemplateId = null;
+                return i.update({ components: [info('Template Deleted', '**' + name + '** was deleted. Other templates were not changed.'), ...controls(id, target)] });
+            }
+            if (key === 'backmanage') {
+                const saved = await EmbedTemplate.findAll({ where: { guildId: message.guild.id, target }, order: [['name', 'ASC']] });
+                if (!saved.length) return i.update({ components: [info('No Saved Templates', 'There are no saved templates for this message type.'), ...controls(id, target)] });
+                const menu = new StringSelectMenuBuilder().setCustomId('ce_managepick_' + id).setPlaceholder('Choose a template to manage').addOptions(saved.slice(0, 25).map(t => new StringSelectMenuOptionBuilder().setLabel(t.name.slice(0, 100)).setValue(String(t.id))));
+                return i.update({ components: [info('Manage Saved Templates', 'Select a saved template to rename, duplicate, or delete.'), new ActionRowBuilder().addComponents(menu), ...controls(id, target)] });
             }
             if (i.customId === 'ce_catpick_' + id) {
                 const cat = data.categories.find(c => String(c.id) === i.values[0]);
