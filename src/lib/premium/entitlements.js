@@ -34,22 +34,40 @@ async function getAccount(userId) {
 }
 
 async function getGuildEntitlement(guildId, now = new Date()) {
-    if (!guildId) return { tier: null, level: 0, owners: [], sources: [] };
+    if (!guildId) {
+        return { supporterTier: null, supporterLevel: 0, paidTier: null, paidLevel: 0, owners: [], sources: [] };
+    }
     await dbReady;
 
     const accounts = await PremiumAccount.findAll({ where: { selectedGuildId: guildId } });
-    if (!accounts.length) return { tier: null, level: 0, owners: [], sources: [] };
+    if (!accounts.length) {
+        return { supporterTier: null, supporterLevel: 0, paidTier: null, paidLevel: 0, owners: [], sources: [] };
+    }
 
     const userIds = accounts.map(account => account.userId);
     const sources = await PremiumSource.findAll({ where: { userId: userIds } });
     const validSources = sources.filter(source => isSourceCurrentlyValid(source, now));
-    const highest = validSources.reduce((best, source) => {
-        const level = TIER_LEVELS[source.tier] || 0;
-        return level > (best.level || 0) ? { tier: source.tier, level, sourceType: source.sourceType } : best;
-    }, { tier: null, level: 0, sourceType: null });
+
+    const supporterLevels = { supporter: 1, super_supporter: 2, elite_supporter: 3 };
+    const paidLevels = { premium: 1, premium_plus: 2 };
+    const supporter = validSources
+        .filter(source => source.sourceType === 'boost' || (source.sourceType === 'manual' && supporterLevels[source.tier]))
+        .reduce((best, source) => {
+            const level = supporterLevels[source.tier] || 0;
+            return level > best.level ? { tier: source.tier, level } : best;
+        }, { tier: null, level: 0 });
+    const paid = validSources
+        .filter(source => source.sourceType === 'subscription' || (source.sourceType === 'manual' && paidLevels[source.tier]))
+        .reduce((best, source) => {
+            const level = paidLevels[source.tier] || 0;
+            return level > best.level ? { tier: source.tier, level } : best;
+        }, { tier: null, level: 0 });
 
     return {
-        ...highest,
+        supporterTier: supporter.tier,
+        supporterLevel: supporter.level,
+        paidTier: paid.tier,
+        paidLevel: paid.level,
         owners: [...new Set(validSources.map(source => source.userId))],
         sources: validSources
     };
