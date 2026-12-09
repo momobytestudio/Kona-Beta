@@ -16,6 +16,7 @@ const {
 } = require('discord.js');
 const { WelcomeConfig, GuildConfig } = require('../data/models');
 const { replaceMessageVariables } = require('../lib/messageVariables');
+const { renderWelcomeTemplate } = require('../lib/welcomeTemplate');
 
 const guildConfigCache = new Map();
 const welcomeConfigCache = new Map();
@@ -55,6 +56,11 @@ module.exports = {
 
                 const channel = member.guild.channels.cache.get(config.channelId);
                 if (!channel) return;
+
+                if (config.type === 'template') {
+                    await channel.send(renderWelcomeTemplate(config.message, { member, guild: member.guild, channel, client: member.client }));
+                    return;
+                }
 
                 if (config.type === 'simple') {
                     if (!config.message) return;
