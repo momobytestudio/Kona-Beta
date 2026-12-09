@@ -26,6 +26,17 @@ module.exports = {
     .setDescription('Fun and entertainment commands')
     .addSubcommand(subcommand =>
       subcommand
+        .setName('8ball')
+        .setDescription('Ask the mean 8ball a question')
+        .addStringOption(option =>
+          option.setName('question')
+            .setDescription('Ask the 8ball something')
+            .setRequired(true)
+            .setMaxLength(500)
+        )
+    )
+    .addSubcommand(subcommand =>
+      subcommand
         .setName('meme')
         .setDescription('Send a meme from Reddit')
     )
