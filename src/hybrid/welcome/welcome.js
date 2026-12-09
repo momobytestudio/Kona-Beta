@@ -9,6 +9,13 @@ module.exports = {
         .setDescription('Manage server welcome message settings')
         .addSubcommand(subcommand =>
             subcommand
+                .setName('add')
+                .setDescription('Set a custom welcome template')
+                .addChannelOption(option => option.setName('channel').setDescription('Welcome channel').setRequired(true))
+                .addStringOption(option => option.setName('template').setDescription('Welcome template using $v syntax').setRequired(true).setMaxLength(4000))
+        )
+        .addSubcommand(subcommand =>
+            subcommand
                 .setName('setup')
                 .setDescription('Setup welcome message for new members')
         )
@@ -43,7 +50,7 @@ module.exports = {
             args = args.slice(1);
         }
 
-        if (!subcommand || !['setup', 'reset', 'config', 'test'].includes(subcommand)) {
+        if (!subcommand || !['add', 'setup', 'reset', 'config', 'test'].includes(subcommand)) {
             return require('../../lib/helpMenu').sendHelp('welcome', interactionOrMessage);
         }
 
