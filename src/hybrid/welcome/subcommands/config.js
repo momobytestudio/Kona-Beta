@@ -56,7 +56,19 @@ module.exports = {
             }
 
             const channelDisplay = config.channelId ? `<#${config.channelId}>` : '`Not set`';
-            const typeDisplay = config.type === 'container' ? 'Container' : 'Simple';
+            const typeDisplay = config.type === 'template' ? 'Custom Template' : (config.type === 'container' ? 'Container' : 'Simple');
+
+            if (config.type === 'template') {
+                const container = new ContainerBuilder().setAccentColor(0x2B2D31)
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Welcome Configuration'))
+                    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent(
+                        '**Type:** Custom Template\\n**Channel:** ' + channelDisplay + '\\n\\n**Template:**\\n' + (config.message || '`Not set`')
+                    ))
+                    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Use welcome test to preview • welcome reset to clear'));
+                return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2 });
+            }
 
             if (config.type === 'simple') {
                 const container = new ContainerBuilder().setAccentColor(0x2B2D31)
