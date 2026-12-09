@@ -67,7 +67,12 @@ module.exports = {
             });
         }
 
-        if (config.type === 'template') {\n            const payload = renderWelcomeTemplate(config.message, { member, guild, channel: guild.channels.cache.get(config.channelId), client: interactionOrMessage.client });\n            return interactionOrMessage.reply({ ...payload, allowedMentions: { parse: ['users', 'roles'] } });\n        }\n\n        if (config.type === 'simple') {
+        if (config.type === 'template') {
+            const payload = renderWelcomeTemplate(config.message, { member, guild, channel: guild.channels.cache.get(config.channelId), client: interactionOrMessage.client });
+            return interactionOrMessage.reply({ ...payload, allowedMentions: { parse: ['users', 'roles'] } });
+        }
+
+        if (config.type === 'simple') {
             if (!config.message) {
                 const noMsgContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
                     .addTextDisplayComponents(
