@@ -3,7 +3,7 @@ const { replaceMessageVariables } = require('./messageVariables');
 
 function expand(value, context) {
     const normalized = String(value ?? '').trim().replace(
-        /\\{(user|server)\\.(mention|avatar|icon)\\}?/gi,
+        /\{(user|server)\.(mention|avatar|icon)\}?/gi,
         (_match, subject, property) => {
             const owner = subject.toLowerCase();
             const key = property.toLowerCase();
@@ -24,7 +24,7 @@ function parseButton(segment, context) {
     if (body === null) return null;
 
     const options = {};
-    for (const part of body.split(/\\s*&&\\s*/)) {
+    for (const part of body.split(/\s*&&\s*/)) {
         const separator = part.indexOf(':');
         if (separator === -1) continue;
         options[part.slice(0, separator).trim().toLowerCase()] = part.slice(separator + 1).trim();
@@ -32,7 +32,7 @@ function parseButton(segment, context) {
 
     const label = expand(options.label || 'Open', context);
     const url = expand(options.url || '', context);
-    if (!/^https?:\\/\\//i.test(url)) return null;
+    if (!/^https?:\/\//i.test(url)) return null;
 
     return new ButtonBuilder()
         .setLabel(label.slice(0, 80) || 'Open')
@@ -41,7 +41,7 @@ function parseButton(segment, context) {
 }
 
 function renderWelcomeTemplate(template, context = {}) {
-    const segments = String(template || '').split(/\\s*\\$v\\s*/);
+    const segments = String(template || '').split(/\s*\$v\s*/);
     const embed = new EmbedBuilder();
     const buttons = [];
     let content = '';
@@ -55,16 +55,16 @@ function renderWelcomeTemplate(template, context = {}) {
         if (!embedStarted) {
             const marker = segment.indexOf('{embed}');
             if (marker === -1) {
-                content += (content ? '\\n' : '') + segment;
+                content += (content ? '\n' : '') + segment;
                 continue;
             }
-            content += (content ? '\\n' : '') + segment.slice(0, marker).trim();
+            content += (content ? '\n' : '') + segment.slice(0, marker).trim();
             segment = segment.slice(marker + '{embed}'.length).trim();
             embedStarted = true;
             if (!segment) continue;
         }
 
-        if (/^\\{?timestamp\\}?$/i.test(segment)) {
+        if (/^\{?timestamp\}?$/i.test(segment)) {
             embed.setTimestamp();
             embedConfigured = true;
             continue;
@@ -93,8 +93,8 @@ function renderWelcomeTemplate(template, context = {}) {
             const resolved = expand(value, context);
             if (field === 'title' && resolved) embed.setTitle(resolved.slice(0, 256));
             else if (field === 'description' && resolved) embed.setDescription(resolved.slice(0, 4096));
-            else if (field === 'thumbnail' && /^https?:\\/\\//i.test(resolved)) embed.setThumbnail(resolved);
-            else if (field === 'image' && /^https?:\\/\\//i.test(resolved)) embed.setImage(resolved);
+            else if (field === 'thumbnail' && /^https?:\/\//i.test(resolved)) embed.setThumbnail(resolved);
+            else if (field === 'image' && /^https?:\/\//i.test(resolved)) embed.setImage(resolved);
             else if (field === 'footer' && resolved) embed.setFooter({ text: resolved.slice(0, 2048) });
             else if (field === 'author' && resolved) embed.setAuthor({ name: resolved.slice(0, 256) });
             embedConfigured = true;
