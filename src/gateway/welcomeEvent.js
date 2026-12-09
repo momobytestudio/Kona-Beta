@@ -58,7 +58,7 @@ module.exports = {
                 if (!channel) return;
 
                 if (config.type === 'template') {
-                    await channel.send(renderWelcomeTemplate(config.message, { member, guild: member.guild, channel, client: member.client }));
+                    await channel.send({ ...renderWelcomeTemplate(config.message, { member, guild: member.guild, channel, client: member.client }), allowedMentions: { users: [member.id] } });
                     return;
                 }
 
