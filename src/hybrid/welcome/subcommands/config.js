@@ -63,7 +63,7 @@ module.exports = {
                     .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Welcome Configuration'))
                     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
                     .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-                        '**Type:** Custom Template\\n**Channel:** ' + channelDisplay + '\\n\\n**Template:**\\n' + (config.message || '`Not set`')
+                        '**Type:** Custom Template\n**Channel:** ' + channelDisplay + '\n\n**Template:**\n' + (config.message || '`Not set`')
                     ))
                     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
                     .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Use welcome test to preview • welcome reset to clear'));
