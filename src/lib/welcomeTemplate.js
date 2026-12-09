@@ -58,7 +58,8 @@ function renderWelcomeTemplate(template, context = {}) {
                 content += (content ? '\n' : '') + segment;
                 continue;
             }
-            content += (content ? '\n' : '') + segment.slice(0, marker).trim();
+            // Content before {embed} is intentionally omitted for embed-style welcome layouts.
+            // This keeps the rendered message aligned with a single-embed design.
             segment = segment.slice(marker + '{embed}'.length).trim();
             embedStarted = true;
             if (!segment) continue;
