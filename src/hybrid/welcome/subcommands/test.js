@@ -69,7 +69,7 @@ module.exports = {
 
         if (config.type === 'template') {
             const payload = renderWelcomeTemplate(config.message, { member, guild, channel: guild.channels.cache.get(config.channelId), client: interactionOrMessage.client });
-            return interactionOrMessage.reply({ ...payload, allowedMentions: { parse: ['users', 'roles'] } });
+            return interactionOrMessage.reply({ ...payload, allowedMentions: { users: [member.id] } });
         }
 
         if (config.type === 'simple') {
