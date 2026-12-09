@@ -16,6 +16,7 @@ const {
     MessageFlags
 } = require('discord.js');
 const { WelcomeConfig } = require('../../../data/models');
+const { renderWelcomeTemplate } = require('../../../lib/welcomeTemplate');
 
 function replacePlaceholders(text, member) {
     if (!text) return text;
@@ -66,7 +67,7 @@ module.exports = {
             });
         }
 
-        if (config.type === 'simple') {
+        if (config.type === 'template') {\n            const payload = renderWelcomeTemplate(config.message, { member, guild, channel: guild.channels.cache.get(config.channelId), client: interactionOrMessage.client });\n            return interactionOrMessage.reply({ ...payload, allowedMentions: { parse: ['users', 'roles'] } });\n        }\n\n        if (config.type === 'simple') {
             if (!config.message) {
                 const noMsgContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
                     .addTextDisplayComponents(
