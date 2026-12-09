@@ -28,6 +28,9 @@ function replaceMessageVariables(text, context = {}) {
         nickname: member?.displayName || user?.globalName || user?.username || 'Unknown',
         user_nick: member?.displayName || user?.globalName || user?.username || 'Unknown',
         userid: user?.id || 'Unknown', usermention: user?.id ? '<@' + user.id + '>' : 'Unknown',
+        'user.mention': user?.id ? '<@' + user.id + '>' : 'Unknown',
+        'user.avatar': user?.displayAvatarURL?.({ size: 256 }) || '',
+        'server.icon': guild?.iconURL?.({ size: 256 }) || '',
         mention: user?.id ? '<@' + user.id + '>' : 'Unknown',
         useravatar: user?.displayAvatarURL?.({ size: 256 }) || '', avatar: user?.displayAvatarURL?.({ size: 256 }) || '',
         usercreatedat: formatDate(user?.createdAt), createdat: formatDate(user?.createdAt),
@@ -51,7 +54,7 @@ function replaceMessageVariables(text, context = {}) {
         servers: totalServers == null ? 'Unknown' : String(totalServers), totalservers: totalServers == null ? 'Unknown' : String(totalServers),
         uptime: client?.uptime == null ? formatUptime(process.uptime()) : formatUptime(client.uptime / 1000)
     };
-    return String(text).replace(/\{([a-zA-Z_]+)\}/g, (match, key) =>
+    return String(text).replace(/\{([a-zA-Z_.]+)\}/g, (match, key) =>
         Object.prototype.hasOwnProperty.call(values, key.toLowerCase()) ? String(values[key.toLowerCase()]) : match);
 }
 module.exports = { replaceMessageVariables, formatUptime };
