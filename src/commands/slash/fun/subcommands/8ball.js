@@ -40,7 +40,7 @@ module.exports = {
         new TextDisplayBuilder().setContent('### 🎱 8ball')
       )
       .addTextDisplayComponents(
-        new TextDisplayBuilder().setContent('**Question**\\n' + question + '\\n\\n**Answer**\\n' + answer)
+        new TextDisplayBuilder().setContent('**Question**\n' + question + '\n\n**Answer**\n' + answer)
       );
 
     return interaction.reply({
