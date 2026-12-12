@@ -3,7 +3,7 @@
 
 const config = require('../config');
 const { filterMentions } = require('./mentionFilter');
-const { saveMessage, getHistory } = require('../data/aiHistory');
+const { saveMessage, getHistory, clearConversationHistory } = require('../data/aiHistory');
 
 const SYSTEM_PROMPT = config.AI_PROMPTS.SYSTEM_PROMPT;
 const CASUAL_PROMPT = config.AI_PROMPTS.CASUAL_PROMPT;
@@ -253,6 +253,17 @@ const generateAiResponse = (options) => {
     return queueConversationTask(queueKey, () => generateAiResponseInternal(options));
 };
 
+const clearAiConversationHistory = (userId, channelId, guildId) => {
+    if (!userId || !channelId || !guildId) {
+        return clearConversationHistory(userId, guildId, channelId);
+    }
+
+    const queueKey = JSON.stringify([guildId, channelId, userId]);
+    return queueConversationTask(queueKey, () =>
+        clearConversationHistory(userId, guildId, channelId)
+    );
+};
+
 const hasApiKey = () => {
     return getApiKeys().length > 0;
 };
@@ -261,6 +272,7 @@ module.exports = {
     SYSTEM_PROMPT,
     CASUAL_PROMPT,
     generateAiResponse,
+    clearAiConversationHistory,
     splitMessage,
     processAiResponse,
     makeApiRequest,
