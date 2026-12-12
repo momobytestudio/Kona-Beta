@@ -50,7 +50,8 @@ module.exports = {
             );
             return message.reply({
                 components: [denied],
-                flags: MessageFlags.IsComponentsV2
+                flags: MessageFlags.IsComponentsV2,
+            allowedMentions: { parse: [] },
             });
         }
 
@@ -81,7 +82,8 @@ module.exports = {
                 );
                 return message.reply({
                     components: [failure],
-                    flags: MessageFlags.IsComponentsV2
+                    flags: MessageFlags.IsComponentsV2,
+            allowedMentions: { parse: [] },
                 });
             }
         }
@@ -106,7 +108,8 @@ module.exports = {
             );
             return message.reply({
                 components: [help],
-                flags: MessageFlags.IsComponentsV2
+                flags: MessageFlags.IsComponentsV2,
+            allowedMentions: { parse: [] },
             });
         }
 
@@ -117,7 +120,8 @@ module.exports = {
             );
             return message.reply({
                 components: [tooLong],
-                flags: MessageFlags.IsComponentsV2
+                flags: MessageFlags.IsComponentsV2,
+            allowedMentions: { parse: [] },
             });
         }
 
@@ -128,7 +132,8 @@ module.exports = {
             );
             return message.reply({
                 components: [unavailable],
-                flags: MessageFlags.IsComponentsV2
+                flags: MessageFlags.IsComponentsV2,
+            allowedMentions: { parse: [] },
             });
         }
 
@@ -138,7 +143,8 @@ module.exports = {
         );
         const thinkingMessage = await message.reply({
             components: [thinking],
-            flags: MessageFlags.IsComponentsV2
+            flags: MessageFlags.IsComponentsV2,
+            allowedMentions: { parse: [] },
         });
 
         try {
@@ -161,7 +167,8 @@ module.exports = {
                 );
                 return thinkingMessage.edit({
                     components: [error],
-                    flags: MessageFlags.IsComponentsV2
+                    flags: MessageFlags.IsComponentsV2,
+            allowedMentions: { parse: [] },
                 });
             }
 
@@ -175,7 +182,8 @@ module.exports = {
                 if (i === 0) {
                     await thinkingMessage.edit({
                         components: [response],
-                        flags: MessageFlags.IsComponentsV2
+                        flags: MessageFlags.IsComponentsV2,
+            allowedMentions: { parse: [] },
                     });
                 } else {
                     await message.channel.send({
@@ -193,7 +201,8 @@ module.exports = {
             );
             await thinkingMessage.edit({
                 components: [failure],
-                flags: MessageFlags.IsComponentsV2
+                flags: MessageFlags.IsComponentsV2,
+            allowedMentions: { parse: [] },
             }).catch(() => {});
         }
     }
