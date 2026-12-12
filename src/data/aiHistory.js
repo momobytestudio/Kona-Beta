@@ -1,4 +1,4 @@
-const { pool, getOne, getAll, run } = require('./pg');
+const { pool, getAll, run } = require('./pg');
 
 async function initializeDatabase() {
     await pool.query(`
@@ -42,7 +42,6 @@ const getHistory = async (userId, channelId = null, guildId = null) => {
     return rows.reverse();
 };
 
-
 const clearConversationHistory = (userId, guildId, channelId) =>
     run(
         'DELETE FROM ai_history WHERE "userId" = $1 AND "guildId" = $2 AND "channelId" = $3',
@@ -68,7 +67,13 @@ setInterval(() => {
     cleanupOldHistory().catch(err => console.error('[AI History] Cleanup error:', err.message));
 }, 24 * 60 * 60 * 1000);
 
-const dbReady = initializeDatabase().then(() => cleanupOldHistory()).catch(err => console.error('[AI History] Init error:', err.message));
+// Let startup fail if the AI history table cannot be initialized.
+const dbReady = initializeDatabase()
+    .then(() => cleanupOldHistory())
+    .catch(err => {
+        console.error('[AI History] Init error:', err.message);
+        throw err;
+    });
 
 module.exports = {
     dbReady,
@@ -79,4 +84,3 @@ module.exports = {
     clearChannelHistory: (guildId, channelId) => clearChannelHistory(guildId, channelId),
     cleanupOldHistory
 };
-
