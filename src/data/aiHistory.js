@@ -42,6 +42,13 @@ const getHistory = async (userId, channelId = null, guildId = null) => {
     return rows.reverse();
 };
 
+
+const clearConversationHistory = (userId, guildId, channelId) =>
+    run(
+        'DELETE FROM ai_history WHERE "userId" = $1 AND "guildId" = $2 AND "channelId" = $3',
+        [userId, guildId, channelId]
+    );
+
 const clearUserHistory = (userId) =>
     run('DELETE FROM ai_history WHERE "userId" = $1', [userId]);
 
@@ -67,6 +74,7 @@ module.exports = {
     dbReady,
     saveMessage,
     getHistory,
+    clearConversationHistory,
     clearUserHistory: (userId) => clearUserHistory(userId),
     clearChannelHistory: (guildId, channelId) => clearChannelHistory(guildId, channelId),
     cleanupOldHistory
