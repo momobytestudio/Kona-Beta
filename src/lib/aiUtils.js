@@ -178,7 +178,21 @@ const splitMessage = (content, maxLength = 1950) => {
     return chunks;
 };
 
-const generateAiResponse = async (options) => {
+const conversationQueues = new Map();
+
+const queueConversationTask = (key, task) => {
+    const previous = conversationQueues.get(key) || Promise.resolve();
+    const current = previous.catch(() => {}).then(task);
+    conversationQueues.set(key, current);
+
+    return current.finally(() => {
+        if (conversationQueues.get(key) === current) {
+            conversationQueues.delete(key);
+        }
+    });
+};
+
+const generateAiResponseInternal = async (options) => {
     const {
         userId,
         channelId,
@@ -190,7 +204,7 @@ const generateAiResponse = async (options) => {
         model = 'compound-beta',
         maxTokens = 4096
     } = options;
-    
+
     const messages = await buildMessagesWithHistory(
         userId,
         channelId,
@@ -199,33 +213,44 @@ const generateAiResponse = async (options) => {
         systemPrompt,
         includeHistory
     );
-    
+
     const result = await makeApiRequest(messages, { model, maxTokens });
-    
+
     if (!result.success) {
         return {
             success: false,
             error: result.error
         };
     }
-    
+
     const processedContent = processAiResponse(result.content);
-    
+
     if (saveToHistory && channelId && guildId) {
         try {
-            // Persist in order so the assistant reply cannot appear before its prompt.
             await saveMessage(guildId, channelId, userId, 'user', prompt);
             await saveMessage(guildId, channelId, userId, 'assistant', processedContent);
         } catch (err) {
             console.error('[AI] Error saving to history:', err.message);
         }
     }
-    
+
     return {
         success: true,
         content: processedContent,
         chunks: splitMessage(processedContent)
     };
+};
+
+const generateAiResponse = (options) => {
+    const { userId, channelId, guildId } = options || {};
+
+    if (!userId || !channelId || !guildId) {
+        return generateAiResponseInternal(options);
+    }
+
+    // Keep each user's conversation in a channel ordered from prompt through saved reply.
+    const queueKey = JSON.stringify([guildId, channelId, userId]);
+    return queueConversationTask(queueKey, () => generateAiResponseInternal(options));
 };
 
 const hasApiKey = () => {
