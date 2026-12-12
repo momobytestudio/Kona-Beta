@@ -3,7 +3,7 @@
 
 const config = require('../config');
 const { filterMentions } = require('./mentionFilter');
-const { saveMessage, getHistory, clearConversationHistory } = require('../data/aiHistory');
+const { saveExchange, getHistory, clearConversationHistory } = require('../data/aiHistory');
 
 const SYSTEM_PROMPT = config.AI_PROMPTS.SYSTEM_PROMPT;
 const CASUAL_PROMPT = config.AI_PROMPTS.CASUAL_PROMPT;
@@ -227,8 +227,7 @@ const generateAiResponseInternal = async (options) => {
 
     if (saveToHistory && channelId && guildId) {
         try {
-            await saveMessage(guildId, channelId, userId, 'user', prompt);
-            await saveMessage(guildId, channelId, userId, 'assistant', processedContent);
+            await saveExchange(guildId, channelId, userId, prompt, processedContent);
         } catch (err) {
             console.error('[AI] Error saving to history:', err.message);
         }
