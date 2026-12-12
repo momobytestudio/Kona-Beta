@@ -211,8 +211,9 @@ const generateAiResponse = async (options) => {
     
     if (saveToHistory && channelId && guildId) {
         try {
-            saveMessage(guildId, channelId, userId, 'user', prompt);
-            saveMessage(guildId, channelId, userId, 'assistant', processedContent);
+            // Persist in order so the assistant reply cannot appear before its prompt.
+            await saveMessage(guildId, channelId, userId, 'user', prompt);
+            await saveMessage(guildId, channelId, userId, 'assistant', processedContent);
         } catch (err) {
             console.error('[AI] Error saving to history:', err.message);
         }
