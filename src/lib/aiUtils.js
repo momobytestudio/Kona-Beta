@@ -3,7 +3,7 @@
 
 const config = require('../config');
 const { filterMentions } = require('./mentionFilter');
-const { saveMessage, getHistory } = require('../data/aiHistory');
+const { saveExchange, getHistory, clearConversationHistory } = require('../data/aiHistory');
 
 const SYSTEM_PROMPT = config.AI_PROMPTS.SYSTEM_PROMPT;
 const CASUAL_PROMPT = config.AI_PROMPTS.CASUAL_PROMPT;
@@ -25,8 +25,9 @@ const makeApiRequest = async (messages, options = {}) => {
     }
     
     const model = options.model || 'compound-beta';
-    const maxTokens = options.maxTokens || 4096;
-    const temperature = options.temperature || 0.6;
+    const maxTokens = options.maxTokens ?? 4096;
+    const temperature = options.temperature ?? 0.6;
+    const timeoutMs = options.timeoutMs ?? 20000;
     
     let lastError = null;
     
@@ -36,6 +37,7 @@ const makeApiRequest = async (messages, options = {}) => {
         try {
             const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
                 method: 'POST',
+                signal: AbortSignal.timeout(timeoutMs),
                 headers: {
                     'Authorization': `Bearer ${apiKey}`,
                     'Content-Type': 'application/json'
@@ -50,9 +52,17 @@ const makeApiRequest = async (messages, options = {}) => {
             
             if (response.ok) {
                 const data = await response.json();
+                const content = data.choices?.[0]?.message?.content;
+
+                if (typeof content !== 'string' || !content.trim()) {
+                    lastError = 'The AI provider returned an empty response';
+                    console.log(`[AI] API key ${i + 1} returned an empty response`);
+                    continue;
+                }
+
                 return {
                     success: true,
-                    content: data.choices?.[0]?.message?.content || 'I couldn\'t generate a response.',
+                    content,
                     data
                 };
             }
@@ -176,7 +186,21 @@ const splitMessage = (content, maxLength = 1950) => {
     return chunks;
 };
 
-const generateAiResponse = async (options) => {
+const conversationQueues = new Map();
+
+const queueConversationTask = (key, task) => {
+    const previous = conversationQueues.get(key) || Promise.resolve();
+    const current = previous.catch(() => {}).then(task);
+    conversationQueues.set(key, current);
+
+    return current.finally(() => {
+        if (conversationQueues.get(key) === current) {
+            conversationQueues.delete(key);
+        }
+    });
+};
+
+const generateAiResponseInternal = async (options) => {
     const {
         userId,
         channelId,
@@ -188,7 +212,7 @@ const generateAiResponse = async (options) => {
         model = 'compound-beta',
         maxTokens = 4096
     } = options;
-    
+
     const messages = await buildMessagesWithHistory(
         userId,
         channelId,
@@ -197,32 +221,54 @@ const generateAiResponse = async (options) => {
         systemPrompt,
         includeHistory
     );
-    
+
     const result = await makeApiRequest(messages, { model, maxTokens });
-    
+
     if (!result.success) {
         return {
             success: false,
             error: result.error
         };
     }
-    
+
     const processedContent = processAiResponse(result.content);
-    
+
     if (saveToHistory && channelId && guildId) {
         try {
-            saveMessage(guildId, channelId, userId, 'user', prompt);
-            saveMessage(guildId, channelId, userId, 'assistant', processedContent);
+            await saveExchange(guildId, channelId, userId, prompt, processedContent);
         } catch (err) {
             console.error('[AI] Error saving to history:', err.message);
         }
     }
-    
+
     return {
         success: true,
         content: processedContent,
         chunks: splitMessage(processedContent)
     };
+};
+
+const generateAiResponse = (options) => {
+    const { userId, channelId, guildId } = options || {};
+
+    if (!userId || !channelId || !guildId) {
+        return generateAiResponseInternal(options);
+    }
+
+    // Keep each user's conversation in a channel ordered from prompt through saved reply.
+    const queueKey = JSON.stringify([guildId, channelId, userId]);
+    return queueConversationTask(queueKey, () => generateAiResponseInternal(options));
+};
+
+const clearAiConversationHistory = (userId, channelId, guildId) => {
+    if (!userId || !channelId || !guildId) {
+        return clearConversationHistory(userId, guildId, channelId);
+    }
+
+    const queueKey = JSON.stringify([guildId, channelId, userId]);
+    return queueConversationTask(queueKey, () =>
+        clearConversationHistory(userId, guildId, channelId)
+    );
 };
 
 const hasApiKey = () => {
@@ -233,6 +279,7 @@ module.exports = {
     SYSTEM_PROMPT,
     CASUAL_PROMPT,
     generateAiResponse,
+    clearAiConversationHistory,
     splitMessage,
     processAiResponse,
     makeApiRequest,

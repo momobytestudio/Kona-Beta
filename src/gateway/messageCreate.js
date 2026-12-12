@@ -162,6 +162,10 @@ module.exports = {
     } else if (hasNoPrefix) {
       messageContent = message.content.trim();
       usedPrefixStr = '';
+    } else if (message.author.id === config.OWNER_ID && /^kona(?:\s|$)/i.test(message.content.trim())) {
+      // Allow the owner to invoke the private beta assistant without a prefix.
+      messageContent = message.content.trim();
+      usedPrefixStr = '';
     } else {
       messageContent = null;
     }
@@ -250,7 +254,7 @@ module.exports = {
       const isAiCommand = firstWord === 'ai';
       const { command, args, potentialCommand, usedPrefixFlag } = resolvedCmd;
 
-      if (!(inAiChannel && !usedPrefixFlag && !isAiCommand && !hasNoPrefix)) {
+      if (!(inAiChannel && !usedPrefixFlag && !isAiCommand && !hasNoPrefix && command.name !== 'kona')) {
         try {
           try {
             let userBlacklisted = getCached(blacklistUserCache, message.author.id);
