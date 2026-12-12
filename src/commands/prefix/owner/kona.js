@@ -1,0 +1,142 @@
+const {
+    ContainerBuilder,
+    TextDisplayBuilder,
+    SeparatorBuilder,
+    SeparatorSpacingSize,
+    MessageFlags
+} = require('discord.js');
+const config = require('../../../config');
+const {
+    generateAiResponse,
+    hasApiKey,
+    splitMessage
+} = require('../../../lib/aiUtils');
+
+const MODEL = 'openai/gpt-oss-120b';
+const SYSTEM_PROMPT = [
+    'You are Kona, a private AI assistant being beta-tested by the bot owner.',
+    'Be helpful, clear, practical, and conversational.',
+    'Assist with programming, debugging, planning, research, and general questions.',
+    'Never claim to have executed code, accessed files, or used tools unless that actually happened.',
+    'You currently have no MCP tools or external action permissions.'
+].join(' ');
+
+function createContainer(title, body) {
+    return new ContainerBuilder()
+        .setAccentColor(0x2B2D31)
+        .addTextDisplayComponents(
+            new TextDisplayBuilder().setContent(`### ${title}`)
+        )
+        .addSeparatorComponents(
+            new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
+        )
+        .addTextDisplayComponents(
+            new TextDisplayBuilder().setContent(body)
+        );
+}
+
+module.exports = {
+    name: 'kona',
+    description: 'Chat with the private Kona AI assistant',
+
+    async execute(message, args) {
+        if (message.author.id !== config.OWNER_ID) {
+            const denied = createContainer(
+                'Private Beta',
+                'This assistant is currently restricted to the bot owner.'
+            );
+            return message.reply({
+                components: [denied],
+                flags: MessageFlags.IsComponentsV2
+            });
+        }
+
+        const prompt = args.join(' ').trim();
+        if (!prompt) {
+            const help = createContainer(
+                'Kona Assistant',
+                'Please include a message.\n\nExamples:\n- `.kona hello`\n- `kona explain this code`\n- `kona help me plan a feature`'
+            );
+            return message.reply({
+                components: [help],
+                flags: MessageFlags.IsComponentsV2
+            });
+        }
+
+        if (!hasApiKey()) {
+            const unavailable = createContainer(
+                'AI Unavailable',
+                'The existing Groq API configuration is not available. No configuration has been changed.'
+            );
+            return message.reply({
+                components: [unavailable],
+                flags: MessageFlags.IsComponentsV2
+            });
+        }
+
+        const thinking = createContainer(
+            'Kona Assistant',
+            'Thinking...'
+        );
+        const thinkingMessage = await message.reply({
+            components: [thinking],
+            flags: MessageFlags.IsComponentsV2
+        });
+
+        try {
+            const result = await generateAiResponse({
+                userId: message.author.id,
+                channelId: `owner-kona:${message.channelId}`,
+                guildId: message.guildId,
+                prompt,
+                systemPrompt: SYSTEM_PROMPT,
+                includeHistory: true,
+                saveToHistory: true,
+                model: MODEL,
+                maxTokens: 2048
+            });
+
+            if (!result.success) {
+                const error = createContainer(
+                    'Kona Assistant · Error',
+                    result.error || 'I could not generate a response. Please try again.'
+                );
+                return thinkingMessage.edit({
+                    components: [error],
+                    flags: MessageFlags.IsComponentsV2
+                });
+            }
+
+            const chunks = splitMessage(result.content, 3500);
+            for (let i = 0; i < chunks.length; i++) {
+                const title = chunks.length > 1
+                    ? `Kona Assistant · Part ${i + 1}/${chunks.length}`
+                    : 'Kona Assistant';
+
+                const response = createContainer(title, chunks[i]);
+                if (i === 0) {
+                    await thinkingMessage.edit({
+                        components: [response],
+                        flags: MessageFlags.IsComponentsV2
+                    });
+                } else {
+                    await message.channel.send({
+                        components: [response],
+                        flags: MessageFlags.IsComponentsV2,
+                        allowedMentions: { parse: [] }
+                    });
+                }
+            }
+        } catch (error) {
+            console.error('[KONA ASSISTANT] Error:', error);
+            const failure = createContainer(
+                'Kona Assistant · Error',
+                'Something went wrong while generating a response. Please try again.'
+            );
+            await thinkingMessage.edit({
+                components: [failure],
+                flags: MessageFlags.IsComponentsV2
+            }).catch(() => {});
+        }
+    }
+};
