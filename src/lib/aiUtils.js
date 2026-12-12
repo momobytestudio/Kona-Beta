@@ -25,8 +25,9 @@ const makeApiRequest = async (messages, options = {}) => {
     }
     
     const model = options.model || 'compound-beta';
-    const maxTokens = options.maxTokens || 4096;
-    const temperature = options.temperature || 0.6;
+    const maxTokens = options.maxTokens ?? 4096;
+    const temperature = options.temperature ?? 0.6;
+    const timeoutMs = options.timeoutMs ?? 20000;
     
     let lastError = null;
     
@@ -36,6 +37,7 @@ const makeApiRequest = async (messages, options = {}) => {
         try {
             const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
                 method: 'POST',
+                signal: AbortSignal.timeout(timeoutMs),
                 headers: {
                     'Authorization': `Bearer ${apiKey}`,
                     'Content-Type': 'application/json'
