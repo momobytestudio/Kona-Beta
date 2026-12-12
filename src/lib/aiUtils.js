@@ -52,9 +52,17 @@ const makeApiRequest = async (messages, options = {}) => {
             
             if (response.ok) {
                 const data = await response.json();
+                const content = data.choices?.[0]?.message?.content;
+
+                if (typeof content !== 'string' || !content.trim()) {
+                    lastError = 'The AI provider returned an empty response';
+                    console.log(`[AI] API key ${i + 1} returned an empty response`);
+                    continue;
+                }
+
                 return {
                     success: true,
-                    content: data.choices?.[0]?.message?.content || 'I couldn\'t generate a response.',
+                    content,
                     data
                 };
             }
