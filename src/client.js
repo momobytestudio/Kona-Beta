@@ -1,6 +1,8 @@
 // © Author: MomoByte Studio
 // https://discord.gg/PTApUzJZtG
 
+require('dotenv').config();
+
 const { Client, GatewayIntentBits, Partials, Collection, REST, Routes, ActivityType } = require('discord.js');
 const Dokdo = require('dokdo');
 const fs = require('fs');
