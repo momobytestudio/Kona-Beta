@@ -9,18 +9,20 @@ const config = require('../../../config');
 const {
     generateAiResponse,
     hasApiKey,
-    splitMessage
+    splitMessage,
+    CASUAL_PROMPT
 } = require('../../../lib/aiUtils');
 const { clearConversationHistory } = require('../../../data/aiHistory');
 
 const MODEL = 'openai/gpt-oss-120b';
 const SYSTEM_PROMPT = [
-    'You are Kona, a private AI assistant being beta-tested by the bot owner.',
-    'Be helpful, clear, practical, and conversational.',
-    'Assist with programming, debugging, planning, research, and general questions.',
+    CASUAL_PROMPT,
+    'You are also the private owner assistant for Kona.',
+    'Keep replies concise by default: usually 1-4 sentences. Use short bullets when useful.',
+    'Do not write long explanations unless the owner asks for detail.',
     'Never claim to have executed code, accessed files, or used tools unless that actually happened.',
     'You currently have no MCP tools or external action permissions.'
-].join(' ');
+].join('\n\n');
 
 function createContainer(title, body) {
     return new ContainerBuilder()
