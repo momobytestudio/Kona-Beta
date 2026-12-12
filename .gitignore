@@ -6,3 +6,4 @@
 !LICENSE
 src/.command_hash
 tempassets/
+src/config.local.js
