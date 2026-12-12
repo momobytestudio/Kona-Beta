@@ -11,6 +11,7 @@ const {
     hasApiKey,
     splitMessage
 } = require('../../../lib/aiUtils');
+const { clearConversationHistory } = require('../../../data/aiHistory');
 
 const MODEL = 'openai/gpt-oss-120b';
 const SYSTEM_PROMPT = [
@@ -51,6 +52,50 @@ module.exports = {
             });
         }
 
+        const subcommand = (args[0] || '').toLowerCase();
+        const historyChannelId = `owner-kona:${message.channelId}`;
+
+        if (['clear', 'reset'].includes(subcommand)) {
+            try {
+                const result = await clearConversationHistory(
+                    message.author.id,
+                    message.guildId,
+                    historyChannelId
+                );
+                const cleared = createContainer(
+                    'Kona Assistant',
+                    `Conversation memory cleared for this channel. **${result.changes}** saved message(s) removed. Other channels and the existing .ai history were left untouched.`
+                );
+                return message.reply({
+                    components: [cleared],
+                    flags: MessageFlags.IsComponentsV2,
+                    allowedMentions: { parse: [] }
+                });
+            } catch (error) {
+                console.error('[KONA ASSISTANT] History reset error:', error);
+                const failure = createContainer(
+                    'Kona Assistant · Error',
+                    'I could not clear this conversation memory. No other history was targeted.'
+                );
+                return message.reply({
+                    components: [failure],
+                    flags: MessageFlags.IsComponentsV2
+                });
+            }
+        }
+
+        if (subcommand === 'help') {
+            const help = createContainer(
+                'Kona Assistant · Help',
+                '**Chat:** `.kona <message>`\n**Clear this channel’s memory:** `.kona clear`\n**Help:** `.kona help`\n\nMemory is isolated from the existing `.ai` assistant. MCP tools and external actions are not enabled yet.'
+            );
+            return message.reply({
+                components: [help],
+                flags: MessageFlags.IsComponentsV2,
+                allowedMentions: { parse: [] }
+            });
+        }
+
         const prompt = args.join(' ').trim();
         if (!prompt) {
             const help = createContainer(
@@ -59,6 +104,17 @@ module.exports = {
             );
             return message.reply({
                 components: [help],
+                flags: MessageFlags.IsComponentsV2
+            });
+        }
+
+        if (prompt.length > 4000) {
+            const tooLong = createContainer(
+                'Message Too Long',
+                'Please keep each message under 4,000 characters for this beta.'
+            );
+            return message.reply({
+                components: [tooLong],
                 flags: MessageFlags.IsComponentsV2
             });
         }
@@ -86,7 +142,7 @@ module.exports = {
         try {
             const result = await generateAiResponse({
                 userId: message.author.id,
-                channelId: `owner-kona:${message.channelId}`,
+                channelId: historyChannelId,
                 guildId: message.guildId,
                 prompt,
                 systemPrompt: SYSTEM_PROMPT,
