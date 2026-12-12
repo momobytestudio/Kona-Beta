@@ -35,7 +35,8 @@
     "@discordjs/voice": "^0.19.1",
     "@distube/youtube": "^1.1.0",
     "distube": "^5.2.3",
-    "@discordjs/opus": "^0.10.0"
+    "@discordjs/opus": "^0.10.0",
+    "dotenv": "^16.4.7"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
