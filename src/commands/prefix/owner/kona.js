@@ -163,7 +163,7 @@ module.exports = {
             if (!result.success) {
                 const error = createContainer(
                     'Kona Assistant · Error',
-                    result.error || 'I could not generate a response. Please try again.'
+                    'I could not generate a response right now. Please try again in a moment.'
                 );
                 return thinkingMessage.edit({
                     components: [error],
