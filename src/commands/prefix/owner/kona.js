@@ -8,11 +8,11 @@ const {
 const config = require('../../../config');
 const {
     generateAiResponse,
+    clearAiConversationHistory,
     hasApiKey,
     splitMessage,
     CASUAL_PROMPT
 } = require('../../../lib/aiUtils');
-const { clearConversationHistory } = require('../../../data/aiHistory');
 
 const MODEL = 'openai/gpt-oss-120b';
 const SYSTEM_PROMPT = [
@@ -60,10 +60,10 @@ module.exports = {
 
         if (['clear', 'reset'].includes(subcommand)) {
             try {
-                const result = await clearConversationHistory(
+                const result = await clearAiConversationHistory(
                     message.author.id,
-                    message.guildId,
-                    historyChannelId
+                    historyChannelId,
+                    message.guildId
                 );
                 const cleared = createContainer(
                     'Kona Assistant',
