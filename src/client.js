@@ -247,7 +247,7 @@ process.on('uncaughtException', (error) => {
   printLoading('Discord authentication');
   const discordToken = config.DISCORD_TOKEN;
   const tokenParts = typeof discordToken === 'string' ? discordToken.split('.') : [];
-  printInfo(`Token diagnostics: env=${Boolean(process.env.DISCORD_TOKEN)}, config=${Boolean(discordToken)}, legacy=${Boolean(config.BOT_TOKEN)}, same=${config.BOT_TOKEN === discordToken}, length=${typeof discordToken === 'string' ? discordToken.length : 0}, whitespace=${typeof discordToken === 'string' && /\\s/.test(discordToken)}, botPrefix=${typeof discordToken === 'string' && discordToken.startsWith('Bot ')}, segments=${tokenParts.length}`);
+  printInfo(`Token diagnostics: env=${Boolean(process.env.DISCORD_TOKEN)}, config=${Boolean(discordToken)}, legacy=${Boolean(config.BOT_TOKEN)}, same=${config.BOT_TOKEN === discordToken}, length=${typeof discordToken === 'string' ? discordToken.length : 0}, whitespace=${typeof discordToken === 'string' && /\s/.test(discordToken)}, botPrefix=${typeof discordToken === 'string' && discordToken.startsWith('Bot ')}, segments=${tokenParts.length}`);
   try {
     await client.login(discordToken);
   } catch (error) {
