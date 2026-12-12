@@ -83,11 +83,17 @@ CRITICAL - DO NOT DO THESE:
     }
 };
 
-/**
- * Project: Kona
- * Author: MomoByte Studio
- * Organization: MomoByte Studio
- * GitHub: https://github.com/momobytestudio
- * License: MIT
- * © 2026 MomoByte Studio. All rights reserved.
- */
+// Optional host-only secrets. Keep src/config.local.js out of GitHub.
+try {
+    const localConfig = require('./config.local');
+    if (localConfig && typeof localConfig === 'object') {
+        Object.assign(module.exports, localConfig);
+    }
+} catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND') throw error;
+}
+
+// Support the legacy BOT_TOKEN key while the client uses DISCORD_TOKEN.
+if (!module.exports.DISCORD_TOKEN && module.exports.BOT_TOKEN) {
+    module.exports.DISCORD_TOKEN = module.exports.BOT_TOKEN;
+}
