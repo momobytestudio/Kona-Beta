@@ -26,6 +26,19 @@ const saveMessage = async (guildId, channelId, userId, role, content) => {
     );
 };
 
+const saveExchange = async (guildId, channelId, userId, userContent, assistantContent) => {
+    const timestamp = Date.now();
+    const day = new Date(timestamp).toISOString().split('T')[0];
+
+    await run(
+        'INSERT INTO ai_history ("guildId", "channelId", "userId", role, content, timestamp, day) VALUES ($1, $2, $3, $4, $5, $6, $7), ($8, $9, $10, $11, $12, $13, $14)',
+        [
+            guildId, channelId, userId, 'user', userContent, timestamp, day,
+            guildId, channelId, userId, 'assistant', assistantContent, timestamp, day
+        ]
+    );
+};
+
 const getHistory = async (userId, channelId = null, guildId = null) => {
     let rows;
     if (channelId && guildId) {
@@ -85,6 +98,7 @@ const dbReady = initializeDatabase()
 module.exports = {
     dbReady,
     saveMessage,
+    saveExchange,
     getHistory,
     clearConversationHistory,
     clearUserHistory: (userId) => clearUserHistory(userId),
