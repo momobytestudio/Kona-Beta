@@ -52,7 +52,8 @@ const clearUserHistory = (userId) =>
     run('DELETE FROM ai_history WHERE "userId" = $1', [userId]);
 
 const clearChannelHistory = (guildId, channelId) =>
-    run('DELETE FROM ai_history WHERE "guildId" = $1 AND "channelId" = $2', [guildId, channelId]);
+    run('DELETE FROM ai_history WHERE "guildId" = $1 AND "channelId" = $2',
+        [guildId, channelId]);
 
 const cleanupOldHistory = async () => {
     const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
@@ -67,12 +68,18 @@ setInterval(() => {
     cleanupOldHistory().catch(err => console.error('[AI History] Cleanup error:', err.message));
 }, 24 * 60 * 60 * 1000);
 
-// Let startup fail if the AI history table cannot be initialized.
+// Schema initialization is required; old-history cleanup is best-effort.
 const dbReady = initializeDatabase()
-    .then(() => cleanupOldHistory())
     .catch(err => {
-        console.error('[AI History] Init error:', err.message);
+        console.error('[AI History] Database initialization failed:', err.message);
         throw err;
+    })
+    .then(async () => {
+        try {
+            await cleanupOldHistory();
+        } catch (err) {
+            console.error('[AI History] Initial cleanup error:', err.message);
+        }
     });
 
 module.exports = {
