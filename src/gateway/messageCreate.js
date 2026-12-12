@@ -254,7 +254,7 @@ module.exports = {
       const isAiCommand = firstWord === 'ai';
       const { command, args, potentialCommand, usedPrefixFlag } = resolvedCmd;
 
-      if (!(inAiChannel && !usedPrefixFlag && !isAiCommand && !hasNoPrefix)) {
+      if (!(inAiChannel && !usedPrefixFlag && !isAiCommand && !hasNoPrefix && command.name !== 'kona')) {
         try {
           try {
             let userBlacklisted = getCached(blacklistUserCache, message.author.id);
