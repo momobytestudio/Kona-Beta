@@ -30,12 +30,12 @@ const getHistory = async (userId, channelId = null, guildId = null) => {
     let rows;
     if (channelId && guildId) {
         rows = await getAll(
-            'SELECT role, content, timestamp FROM ai_history WHERE "userId" = $1 AND "channelId" = $2 AND "guildId" = $3 ORDER BY timestamp DESC LIMIT 20',
+            'SELECT role, content, timestamp FROM ai_history WHERE "userId" = $1 AND "channelId" = $2 AND "guildId" = $3 ORDER BY timestamp DESC, id DESC LIMIT 20',
             [userId, channelId, guildId]
         );
     } else {
         rows = await getAll(
-            'SELECT role, content, timestamp FROM ai_history WHERE "userId" = $1 ORDER BY timestamp DESC LIMIT 20',
+            'SELECT role, content, timestamp FROM ai_history WHERE "userId" = $1 ORDER BY timestamp DESC, id DESC LIMIT 20',
             [userId]
         );
     }
