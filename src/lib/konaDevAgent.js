@@ -241,7 +241,7 @@ async function makeGroqRequest(messages, apiKey) {
             method: 'POST',
             signal: AbortSignal.timeout(45000),
             headers: {
-                Authorization: \`Bearer \${apiKey}\`,
+                Authorization: `Bearer ${apiKey}`,
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
@@ -257,16 +257,16 @@ async function makeGroqRequest(messages, apiKey) {
         const data = await response.json().catch(() => ({}));
         if (response.ok) return data.choices?.[0]?.message;
 
-        const message = data.error?.message || \`AI request failed (\${response.status})\`;
+        const message = data.error?.message || `AI request failed (${response.status})`;
         if (response.status !== 429 || attempt === 2) {
             throw new Error(message);
         }
 
         const delay = getRateLimitWait(response, message);
         if (delay > 30000) {
-            throw new Error(\`Groq rate limit: please retry in about \${Math.ceil(delay / 1000)} seconds.\`);
+            throw new Error(`Groq rate limit: please retry in about ${Math.ceil(delay / 1000)} seconds.`);
         }
-        console.warn(\`[KONA ASSISTANT] Groq rate limit reached; retrying in \${Math.ceil(delay / 1000)}s.\`);
+        console.warn(`[KONA ASSISTANT] Groq rate limit reached; retrying in ${Math.ceil(delay / 1000)}s.`);
         await wait(delay);
     }
     throw new Error('Groq request could not be completed after rate-limit retries.');
