@@ -7,6 +7,7 @@ const REPO = 'Kona-Beta';
 const BRANCH = 'feature/kona-self-maintenance';
 const API = 'https://api.github.com';
 const MAX_FILE_BYTES = 120000;
+const conversationQueues = new Map();
 
 const TOOL_DEFINITIONS = [
     {
@@ -126,7 +127,7 @@ async function githubRequest(path, options = {}) {
 
 async function listFiles(args) {
     const path = validatePath(args.path || '');
-    const suffix = path ? `/${path}` : '';
+    const suffix = path ? `/${encodePath(path)}` : '';
     const data = await githubRequest(`/repos/${OWNER}/${REPO}/contents${suffix}?ref=main`);
     if (!Array.isArray(data)) return { path, type: data.type, name: data.name };
     return data.map(item => ({
@@ -243,7 +244,7 @@ async function makeGroqRequest(messages, apiKey) {
     return data.choices?.[0]?.message;
 }
 
-async function generateKonaDevResponse({ userId, channelId, guildId, prompt, systemPrompt }) {
+async function generateKonaDevResponseInternal({ userId, channelId, guildId, prompt, systemPrompt }) {
     if (userId !== config.OWNER_ID) throw new Error('Owner access required.');
     const keys = [
         config.GROQ?.API_KEY,
@@ -299,8 +300,32 @@ async function generateKonaDevResponse({ userId, channelId, guildId, prompt, sys
     if (!finalContent) throw lastError || new Error('Kona could not complete the request.');
 
     const safeContent = processAiResponse(finalContent);
-    await saveExchange(guildId, channelId, userId, prompt, safeContent);
+    try {
+        await saveExchange(guildId, channelId, userId, prompt, safeContent);
+    } catch (error) {
+        console.error('[KONA ASSISTANT] Failed to save conversation history:', error.message);
+    }
     return { success: true, content: safeContent };
+}
+
+function generateKonaDevResponse(options) {
+    const { userId, channelId, guildId } = options || {};
+    if (!userId || !channelId || !guildId) {
+        return generateKonaDevResponseInternal(options);
+    }
+
+    // Serialize each owner's conversation so simultaneous requests cannot read
+    // stale history or save exchanges out of order.
+    const queueKey = JSON.stringify([guildId, channelId, userId]);
+    const previous = conversationQueues.get(queueKey) || Promise.resolve();
+    const current = previous.catch(() => {}).then(() => generateKonaDevResponseInternal(options));
+    conversationQueues.set(queueKey, current);
+
+    return current.finally(() => {
+        if (conversationQueues.get(queueKey) === current) {
+            conversationQueues.delete(queueKey);
+        }
+    });
 }
 
 module.exports = { generateKonaDevResponse };
