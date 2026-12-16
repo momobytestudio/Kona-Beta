@@ -4,9 +4,9 @@ const {
     TextDisplayBuilder,
     SeparatorBuilder,
     SeparatorSpacingSize,
-    MessageFlags,
-    QueryTypes
+    MessageFlags
 } = require('discord.js');
+const { QueryTypes } = require('sequelize');
 const config = require('../../config');
 const sequelize = require('../../data/sequelize');
 
