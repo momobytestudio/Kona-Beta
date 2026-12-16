@@ -85,8 +85,14 @@ function validatePath(input, writable = false) {
     if (/(^|\/)(\.env[^/]*|secrets?[^/]*|credentials?[^/]*|config(\.[^/]*)?)(\/|$)/i.test(lower)) {
         throw new Error('Access to configuration and secret files is blocked.');
     }
-    if (writable && (!lower.startsWith('src/') || lower.endsWith('.json') || lower.endsWith('.lock'))) {
-        throw new Error('Writes are limited to source files under src/.');
+    const protectedPaths = [
+        'src/commands/prefix/owner/kona.js',
+        'src/lib/konadevagent.js',
+        'src/client.js',
+        'src/commandloader.js'
+    ];
+    if (writable && (!lower.startsWith('src/') || lower.endsWith('.json') || lower.endsWith('.lock') || protectedPaths.includes(lower) || lower.startsWith('src/data/') || lower.startsWith('src/config'))) {
+        throw new Error('This path is protected. Writes are limited to ordinary application source files under src/.');
     }
     return path;
 }
