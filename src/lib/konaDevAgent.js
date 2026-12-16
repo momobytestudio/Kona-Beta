@@ -300,7 +300,7 @@ async function generateKonaDevResponse({ userId, channelId, guildId, prompt, sys
 
     const safeContent = processAiResponse(finalContent);
     await saveExchange(guildId, channelId, userId, prompt, safeContent);
-    return safeContent;
+    return { success: true, content: safeContent };
 }
 
 module.exports = { generateKonaDevResponse };
