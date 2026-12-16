@@ -8,6 +8,7 @@ const {
 const config = require('../../../config');
 const {
     clearAiConversationHistory,
+    withAiConversationLock,
     hasApiKey,
     splitMessage,
     CASUAL_PROMPT
@@ -151,13 +152,18 @@ module.exports = {
         });
 
         try {
-            const result = await generateKonaDevResponse({
-                userId: message.author.id,
-                channelId: historyChannelId,
-                guildId: message.guildId,
-                prompt,
-                systemPrompt: SYSTEM_PROMPT
-            });
+            const result = await withAiConversationLock(
+                message.author.id,
+                historyChannelId,
+                message.guildId,
+                () => generateKonaDevResponse({
+                    userId: message.author.id,
+                    channelId: historyChannelId,
+                    guildId: message.guildId,
+                    prompt,
+                    systemPrompt: SYSTEM_PROMPT
+                })
+            );
 
             if (!result.success) {
                 const error = createContainer(
