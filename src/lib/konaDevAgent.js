@@ -221,27 +221,55 @@ async function executeTool(name, args) {
     }
 }
 
+function wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function getRateLimitWait(response, message) {
+    const retryMatch = message.match(/try again in\s+([\d.]+)s/i);
+    const headerSeconds = Number(response.headers.get('retry-after'));
+    const seconds = retryMatch ? Number(retryMatch[1]) : headerSeconds;
+    if (Number.isFinite(seconds) && seconds > 0) {
+        return Math.ceil(seconds * 1000) + 300;
+    }
+    return 5000;
+}
+
 async function makeGroqRequest(messages, apiKey) {
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        signal: AbortSignal.timeout(45000),
-        headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            model: 'openai/gpt-oss-120b',
-            messages,
-            tools: TOOL_DEFINITIONS,
-            tool_choice: 'auto',
-            parallel_tool_calls: false,
-            max_tokens: 3000,
-            temperature: 0.2
-        })
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error?.message || `AI request failed (${response.status})`);
-    return data.choices?.[0]?.message;
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            signal: AbortSignal.timeout(45000),
+            headers: {
+                Authorization: \`Bearer \${apiKey}\`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                model: 'openai/gpt-oss-120b',
+                messages,
+                tools: TOOL_DEFINITIONS,
+                tool_choice: 'auto',
+                parallel_tool_calls: false,
+                max_tokens: 1200,
+                temperature: 0.2
+            })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.ok) return data.choices?.[0]?.message;
+
+        const message = data.error?.message || \`AI request failed (\${response.status})\`;
+        if (response.status !== 429 || attempt === 2) {
+            throw new Error(message);
+        }
+
+        const delay = getRateLimitWait(response, message);
+        if (delay > 30000) {
+            throw new Error(\`Groq rate limit: please retry in about \${Math.ceil(delay / 1000)} seconds.\`);
+        }
+        console.warn(\`[KONA ASSISTANT] Groq rate limit reached; retrying in \${Math.ceil(delay / 1000)}s.\`);
+        await wait(delay);
+    }
+    throw new Error('Groq request could not be completed after rate-limit retries.');
 }
 
 async function generateKonaDevResponseInternal({ userId, channelId, guildId, prompt, systemPrompt }) {
@@ -255,9 +283,14 @@ async function generateKonaDevResponseInternal({ userId, channelId, guildId, pro
     if (!keys.length) throw new Error('The existing Groq API configuration is unavailable.');
 
     const history = await getHistory(userId, channelId, guildId);
+    // Keep the prompt compact: every tool round resends the full message list,
+    // so long history quickly consumes the shared Groq tokens-per-minute budget.
     const messages = [
         { role: 'system', content: systemPrompt },
-        ...history.slice(-10).map(item => ({ role: item.role, content: item.content })),
+        ...history.slice(-4).map(item => ({
+            role: item.role,
+            content: typeof item.content === 'string' ? item.content.slice(-1200) : item.content
+        })),
         { role: 'user', content: prompt }
     ];
 
@@ -265,7 +298,7 @@ async function generateKonaDevResponseInternal({ userId, channelId, guildId, pro
     let lastError = null;
     for (const key of keys) {
         try {
-            for (let round = 0; round < 7; round++) {
+            for (let round = 0; round < 4; round++) {
                 const assistantMessage = await makeGroqRequest(messages, key);
                 if (!assistantMessage) throw new Error('The AI provider returned an empty response.');
                 messages.push(assistantMessage);
@@ -286,7 +319,7 @@ async function generateKonaDevResponseInternal({ userId, channelId, guildId, pro
                     messages.push({
                         role: 'tool',
                         tool_call_id: call.id,
-                        content: JSON.stringify(result).slice(0, 12000)
+                        content: JSON.stringify(result).slice(0, 4500)
                     });
                 }
             }
