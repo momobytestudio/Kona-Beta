@@ -280,6 +280,13 @@ module.exports = {
     CASUAL_PROMPT,
     generateAiResponse,
     clearAiConversationHistory,
+    withAiConversationLock: (userId, channelId, guildId, task) => {
+        if (!userId || !channelId || !guildId || typeof task !== 'function') {
+            throw new TypeError('A valid conversation identity and task are required');
+        }
+        const queueKey = JSON.stringify([guildId, channelId, userId]);
+        return queueConversationTask(queueKey, task);
+    },
     splitMessage,
     processAiResponse,
     makeApiRequest,
