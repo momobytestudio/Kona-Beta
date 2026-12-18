@@ -43,7 +43,7 @@ async function readBounded(response) {
 function detectImageType(buffer, declaredType = '') {
     if (buffer.subarray(0, 6).toString('ascii').match(/^GIF8[79]a$/)) return 'image/gif';
     if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
-        return declaredType === 'image/apng' ? 'image/apng' : 'image/png';
+        return buffer.indexOf(Buffer.from('acTL')) !== -1 || declaredType === 'image/apng' ? 'image/apng' : 'image/png';
     }
     return declaredType;
 }
@@ -80,7 +80,6 @@ async function getSource(message, suppliedUrl) {
         const type = (response.headers.get('content-type') || '').split(';')[0].toLowerCase();
         const length = Number(response.headers.get('content-length') || 0);
         if (length > MAX_STICKER_BYTES) throw new Error('Discord stickers must be 512 KB or smaller.');
-        if (!IMAGE_TYPES.has(type)) throw new Error('Use a PNG, APNG or GIF image.');
         const buffer = await readBounded(response);
         if (!buffer.length || buffer.length > MAX_STICKER_BYTES) throw new Error('The image is empty or exceeds Discord’s 512 KB sticker limit.');
         const actualType = detectImageType(buffer, type);
@@ -96,17 +95,14 @@ async function getSource(message, suppliedUrl) {
     if (!attachment) throw new Error('Attach a PNG/APNG/GIF, reply to a message containing one, or provide a public HTTPS image link.');
     if ((attachment.size || 0) > MAX_STICKER_BYTES) throw new Error('Discord stickers must be 512 KB or smaller.');
     const type = (attachment.contentType || '').toLowerCase();
-    if (type === 'image/gif' || /\.gif$/i.test(attachment.name || '')) {
-        throw new Error('GIFs are converted to a static sticker using their first frame. APNG files retain animation.');
-    }
-    if (type && !IMAGE_TYPES.has(type) && !/\.(png|apng)$/i.test(attachment.name || '')) {
-        throw new Error('Use a PNG, APNG or GIF image for server stickers.');
-    }
     const response = await fetch(attachment.url, { redirect: 'error', signal: AbortSignal.timeout(12000) });
     if (!response.ok) throw new Error('Could not download the attached image.');
     const buffer = await readBounded(response);
     if (!buffer.length || buffer.length > MAX_STICKER_BYTES) throw new Error('Discord stickers must be 512 KB or smaller.');
-    return { buffer, type: type || 'image/png', filename: /\.apng$/i.test(attachment.name || '') ? 'sticker.apng' : 'sticker.png' };
+    const filenameType = /\.gif$/i.test(attachment.name || '') ? 'image/gif' : /\.apng$/i.test(attachment.name || '') ? 'image/apng' : 'image/png';
+    const actualType = detectImageType(buffer, IMAGE_TYPES.has(type) ? type : filenameType);
+    if (!IMAGE_TYPES.has(actualType)) throw new Error('Use a valid PNG, APNG or GIF image.');
+    return normalizeImage(buffer, actualType);
 }
 
 module.exports = {
