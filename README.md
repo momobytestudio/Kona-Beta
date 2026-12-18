@@ -5,7 +5,7 @@
 A feature-rich, open source multipurpose Discord bot built with Discord.js v14.
 Designed for server protection, community management, AI chat, and automation.
 
-[![Discord](https://img.shields.io/badge/Discord-Join%20Server-5865F2?logo=discord&logoColor=white)](https://discord.gg/PTApUzJZtG)
+[![Discord](https://img.shields.io/badge/Discord-Join%20Server-5865F2?logo=discord&logoColor=white)](https://discord.gg/G3FEzu7ae2)
 
 </div>
 
@@ -239,7 +239,7 @@ src/
 
 Join the MomoByte Studio Discord server for help, updates, and community support.
 
-**[discord.gg/PTApUzJZtG](https://discord.gg/PTApUzJZtG)**
+**[discord.gg/G3FEzu7ae2](https://discord.gg/G3FEzu7ae2)**
 
 ---
 
