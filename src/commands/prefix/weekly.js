@@ -1,5 +1,6 @@
 const { ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, MessageFlags } = require('discord.js');
 const { claimReward, formatKredits } = require('../../lib/economy');
+const { syncAchievements } = require('../../lib/economyExtras');
 
 function panel(title, body) {
     const box = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -17,7 +18,7 @@ module.exports = {
         if (String(args[0] || '').toLowerCase() !== 'claim') {
             return message.reply(panel('Usage', 'Use `.weekly claim`.'));
         }
-        const result = await claimReward({ userId: message.author.id, action: 'weekly' });
+        let result;\n        try { result = await claimReward({ userId: message.author.id, action: 'weekly' }); }\n        catch (error) { return message.reply(panel('Weekly Not Available', error.message)); }\n        await syncAchievements(message.author.id);
         return message.reply(panel('Weekly Claimed', 'You received **' + formatKredits(result.amount) + '**.\n**Wallet:** ' + formatKredits(result.walletAfter)));
     }
 };
