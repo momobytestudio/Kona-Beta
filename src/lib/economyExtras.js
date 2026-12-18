@@ -12,7 +12,7 @@ const {
 } = require('../data/models');
 
 const CATALOG = [
-    { itemId: 'energy_drink', name: 'Energy Drink', description: 'Cuts up to 10 minutes from an active work cooldown.', category: 'consumable', price: '1200', sellPrice: '600', maxStack: 20 },
+    { itemId: 'energy_drink', name: 'Energy Drink', description: 'Cuts up to 10 minutes from an active work cooldown.', category: 'consumable', price: '500', sellPrice: '250', maxStack: 20 },
     { itemId: 'kona_soda', name: 'Kona Soda', description: 'A refreshing collectible can from Kona Soda Company.', category: 'collectible', price: '250', sellPrice: '75', maxStack: 99 },
     { itemId: 'dragon_plush', name: 'Dragon Plush', description: 'A soft little dragon for your collection.', category: 'collectible', price: '2500', sellPrice: '1000', maxStack: 25 },
     { itemId: 'neon_badge', name: 'Neon Badge', description: 'A limited-looking badge with a bright finish.', category: 'collectible', price: '5000', sellPrice: '2000', maxStack: 10 },
