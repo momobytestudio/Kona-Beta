@@ -54,6 +54,7 @@ async function normalizeImage(buffer, type) {
     if (type === 'image/apng') return { buffer, type, filename: 'sticker.apng' };
     const image = await loadImage(buffer);
     if (!image.width || !image.height) throw new Error('The image could not be decoded.');
+    if (image.width > 4096 || image.height > 4096 || image.width * image.height > 16000000) throw new Error('The image dimensions are too large to process safely.');
     const canvas = createCanvas(320, 320);
     const context = canvas.getContext('2d');
     const scale = Math.min(320 / image.width, 320 / image.height);
