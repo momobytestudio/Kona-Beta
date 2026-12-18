@@ -5,7 +5,7 @@ const { formatKredits } = require('../../lib/economy');
 
 function panel(title, body) {
     const box = new ContainerBuilder().setAccentColor(0x2B2D31)
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Global Leaderboards\\n### ' + title))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Global Leaderboards\n### ' + title))
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
     return { components: [box], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
@@ -39,6 +39,6 @@ module.exports = {
             const medal = ['🥇', '🥈', '🥉'][index] || '`#' + (index + 1) + '`';
             return medal + ' <@' + row.userId + '> — **' + formatKredits(value) + '**';
         });
-        return message.reply(panel('Top 10 · ' + (type === 'wallet' ? 'Wallet' : type === 'stocks' ? 'Stock Portfolio Value' : 'Net Worth'), lines.join('\\n')));
+        return message.reply(panel('Top 10 · ' + (type === 'wallet' ? 'Wallet' : type === 'stocks' ? 'Stock Portfolio Value' : 'Net Worth'), lines.join('\n')));
     }
 };
