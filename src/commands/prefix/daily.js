@@ -18,7 +18,10 @@ module.exports = {
     async execute(message, args = []) {
         const action = String(args[0] || '').toLowerCase();
         if (action === 'claim') {
-            let result;\n            try { result = await claimReward({ userId: message.author.id, action: 'daily' }); }\n            catch (error) { return message.reply(panel('Daily Not Available', error.message)); }\n            await syncAchievements(message.author.id);
+            let result;
+            try { result = await claimReward({ userId: message.author.id, action: 'daily' }); }
+            catch (error) { return message.reply(panel('Daily Not Available', error.message)); }
+            await syncAchievements(message.author.id);
             return message.reply(panel('Daily Claimed', 'You received **' + formatKredits(result.amount) + '**.\n**Daily streak:** ' + result.streak + ' day(s).\n**Wallet:** ' + formatKredits(result.walletAfter)));
         }
         if (action === 'streak') {
