@@ -53,7 +53,7 @@ function detectImageType(buffer, declaredType = '') {
 async function normalizeImage(buffer, type) {
     if (type === 'image/apng') return { buffer, type, filename: 'sticker.apng' };
     const image = await loadImage(buffer);
-    if (!image.width || !image.height) throw new Error('The GIF could not be decoded.');
+    if (!image.width || !image.height) throw new Error('The image could not be decoded.');
     const canvas = createCanvas(320, 320);
     const context = canvas.getContext('2d');
     const scale = Math.min(320 / image.width, 320 / image.height);
@@ -162,6 +162,7 @@ module.exports = {
         const name = safeName(nameArg || 'kona_sticker');
         try {
             const source = await getSource(message, suppliedUrl);
+            if (!source.buffer.length || source.buffer.length > MAX_STICKER_BYTES) throw new Error('The processed sticker exceeds Discord’s 512 KB limit.');
             const created = await message.guild.stickers.create({
                 file: { attachment: source.buffer, name: source.filename },
                 name,
