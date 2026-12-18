@@ -7,7 +7,7 @@ const {
 } = require('discord.js');
 const config = require('../../config');
 const { getAccount, moveFunds, transferKredits, adjustWallet, getHistory, formatKredits } = require('../../lib/economy');
-const { syncAchievements } = require('../../lib/economyExtras');
+const { safeSyncAchievements: syncAchievements } = require('../../lib/economyExtras');
 
 const COLOR = 0x2B2D31;
 
