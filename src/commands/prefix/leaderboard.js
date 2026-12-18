@@ -17,25 +17,28 @@ module.exports = {
     description: 'View global Kredits leaderboards.',
     async execute(message, args = []) {
         if (String(args[0] || '').toLowerCase() !== 'global') {
-            return message.reply(panel('Usage', 'Use `.leaderboard global wallet` or `.leaderboard global networth`.'));
+            return message.reply(panel('Usage', 'Use `.leaderboard global wallet`, `.leaderboard global networth`, or `.leaderboard global stocks`.'));
         }
         const type = String(args[1] || 'networth').toLowerCase();
-        if (!['wallet', 'networth'].includes(type)) {
-            return message.reply(panel('Usage', 'Choose `wallet` or `networth`.'));
+        if (!['wallet', 'networth', 'stocks'].includes(type)) {
+            return message.reply(panel('Usage', 'Choose `wallet`, `networth`, or `stocks`.'));
         }
-        const order = type === 'wallet'
-            ? 'CAST("wallet" AS NUMERIC) DESC'
-            : '(CAST("wallet" AS NUMERIC) + CAST("bank" AS NUMERIC)) DESC';
-        const rows = await sequelize.query(
-            'SELECT "userId", "wallet", "bank" FROM "economy_accounts" ORDER BY ' + order + ' LIMIT 10',
-            { type: QueryTypes.SELECT }
-        );
+
+        let query;
+        if (type === 'wallet') {
+            query = 'SELECT "userId", "wallet", "bank", 0::numeric AS "stockValue" FROM "economy_accounts" ORDER BY CAST("wallet" AS NUMERIC) DESC LIMIT 10';
+        } else if (type === 'stocks') {
+            query = 'SELECT h."userId", 0::bigint AS "wallet", 0::bigint AS "bank", SUM(CAST(h."shares" AS NUMERIC) * CAST(c."currentPrice" AS NUMERIC)) AS "stockValue" FROM "stock_holdings" h JOIN "stock_companies" c ON c."symbol" = h."symbol" GROUP BY h."userId" ORDER BY "stockValue" DESC LIMIT 10';
+        } else {
+            query = 'SELECT a."userId", a."wallet", a."bank", COALESCE((SELECT SUM(CAST(h."shares" AS NUMERIC) * CAST(c."currentPrice" AS NUMERIC)) FROM "stock_holdings" h JOIN "stock_companies" c ON c."symbol" = h."symbol" WHERE h."userId" = a."userId"), 0)::numeric AS "stockValue" FROM "economy_accounts" a ORDER BY (CAST(a."wallet" AS NUMERIC) + CAST(a."bank" AS NUMERIC) + COALESCE((SELECT SUM(CAST(h."shares" AS NUMERIC) * CAST(c."currentPrice" AS NUMERIC)) FROM "stock_holdings" h JOIN "stock_companies" c ON c."symbol" = h."symbol" WHERE h."userId" = a."userId"), 0)) DESC LIMIT 10';
+        }
+        const rows = await sequelize.query(query, { type: QueryTypes.SELECT });
         if (!rows.length) return message.reply(panel('Global ' + type, 'No economy accounts exist yet.'));
         const lines = rows.map((row, index) => {
-            const value = type === 'wallet' ? BigInt(row.wallet) : BigInt(row.wallet) + BigInt(row.bank);
+            const value = type === 'wallet' ? BigInt(row.wallet) : type === 'stocks' ? BigInt(row.stockValue) : BigInt(row.wallet) + BigInt(row.bank) + BigInt(row.stockValue);
             const medal = ['🥇', '🥈', '🥉'][index] || '`#' + (index + 1) + '`';
             return medal + ' <@' + row.userId + '> — **' + formatKredits(value) + '**';
         });
-        return message.reply(panel('Top 10 · ' + (type === 'wallet' ? 'Wallet' : 'Net Worth'), lines.join('\\n')));
+        return message.reply(panel('Top 10 · ' + (type === 'wallet' ? 'Wallet' : type === 'stocks' ? 'Stock Portfolio Value' : 'Net Worth'), lines.join('\\n')));
     }
 };
