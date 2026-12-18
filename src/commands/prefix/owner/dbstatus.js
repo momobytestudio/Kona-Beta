@@ -89,7 +89,7 @@ module.exports = {
             }
 
             const host = String(sequelize.config.host || '');
-            const provider = /(^|\\.)neon\\.tech$/i.test(host) ? 'Neon PostgreSQL' : 'PostgreSQL';
+            const provider = host.toLowerCase().endsWith('.neon.tech') ? 'Neon PostgreSQL' : 'PostgreSQL';
             const lines = [
                 '🟢 **Connection:** Healthy',
                 '**Provider:** ' + provider,
