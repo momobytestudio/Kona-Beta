@@ -21,7 +21,7 @@ const RARITY_COLORS = Object.freeze({ Common: 0xA8A8A8, Uncommon: 0x55B96B, Rare
 function panel(title, body, color = 0x2B2D31) {
     const box = new ContainerBuilder()
         .setAccentColor(color)
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona RPG\\n### ' + title))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('### ' + title))
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
     return { components: [box], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
@@ -51,15 +51,15 @@ function formatResults(results) {
         if (result.wonFeatured) notes.push('Featured Starbreaker');
         else if (result.lostFiftyFifty) notes.push('50/50 lost');
         return '**' + (index + 1) + '. ' + result.item.name + '** · ' + result.item.rarity +
-            (notes.length ? ' — ' + notes.join(' · ') : '') + '\\n' + result.item.description;
+            (notes.length ? ' — ' + notes.join(' · ') : '') + '\n' + result.item.description;
     });
     const highest = getAnimationKey(results);
     return {
         color: RARITY_COLORS[highest] || 0x2B2D31,
-        body: lines.join('\\n\\n') +
-            '\\n\\n**Total cost:** K' + (results.length * 250) +
-            '\\n**Pity:** ' + results[results.length - 1].pity + '/50' +
-            (results[results.length - 1].guaranteedFeatured ? '\\n**Featured guarantee:** Active' : '')
+        body: lines.join('\n\n') +
+            '\n\n**Total cost:** K' + (results.length * 250) +
+            '\n**Pity:** ' + results[results.length - 1].pity + '/50' +
+            (results[results.length - 1].guaranteedFeatured ? '\n**Featured guarantee:** Active' : '')
     };
 }
 
@@ -91,9 +91,9 @@ module.exports = {
                 const character = await rpg.status(message.author.id);
                 return message.reply(panel(
                     'Summon pity',
-                    'The Starfall banner features **Starbreaker**. Legendary pulls have a **50/50** chance between featured and standard items. Lose the 50/50 and your next Legendary is guaranteed featured.\\n' +
-                    '**Hard pity:** 50 summons guarantees Starbreaker.\\n' +
-                    '**Current pity:** ' + character.pity + '/50.\\n' +
+                    'The Starfall banner features **Starbreaker**. Legendary pulls have a **50/50** chance between featured and standard items. Lose the 50/50 and your next Legendary is guaranteed featured.\n' +
+                    '**Hard pity:** 50 summons guarantees Starbreaker.\n' +
+                    '**Current pity:** ' + character.pity + '/50.\n' +
                     '**Featured guarantee:** ' + (character.guaranteedFeatured ? 'Active' : 'Not active') + '.'
                 ));
             } catch (error) {
@@ -105,7 +105,7 @@ module.exports = {
         if (!count) {
             return message.reply(panel(
                 'Usage',
-                'Use \`.summon1\` through \`.summon10\`, \`.summon roll\`, or \`.summon pity view\`.\\n' +
+                'Use \`.summon1\` through \`.summon10\`, \`.summon roll\`, or \`.summon pity view\`.\n' +
                 'Each pull costs **K250**. A multi-pull is charged atomically.'
             ));
         }
