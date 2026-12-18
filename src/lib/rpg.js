@@ -4,6 +4,7 @@ const ITEMS=[
  ['wood_sword','Wooden Sword','A basic starter weapon.','Common','weapon',3,0,3000],
  ['iron_sword','Iron Sword','A reliable blade.','Uncommon','weapon',8,0,1800],
  ['moonfang','Moonfang','A moonlit rare blade.','Rare','weapon',18,0,650],
+ ['ember_staff','Ember Staff','A volatile staff that channels old fire.','Epic','weapon',30,0,160],
  ['starbreaker','Starbreaker','A legendary star-forged blade.','Legendary','weapon',40,0,60],
  ['cloth_armor','Cloth Armor','Simple starter protection.','Common','armor',0,2,3000],
  ['iron_armor','Iron Armor','Reinforced protection.','Uncommon','armor',0,8,1500],
