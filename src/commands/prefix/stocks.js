@@ -66,23 +66,13 @@ module.exports = {
                 return message.reply(panel('KMA Reserve Inventory', lines.join('\n') || 'No listed inventory.'));
             }
 
-            const trades = await EconomyLedger.findAll({
+            const activity = await EconomyLedger.findAll({
                 where: {
-                    type: { [Op.in]: ['stock_buy', 'stock_sell'] },
-                    reason: { [Op.like]: 'Bought % shares of %' }
+                    type: { [Op.in]: ['stock_buy', 'stock_sell'] }
                 },
                 order: [['createdAt', 'DESC']],
                 limit: 10
             });
-            const sells = await EconomyLedger.findAll({
-                where: {
-                    type: 'stock_sell',
-                    reason: { [Op.like]: 'Sold % shares to %' }
-                },
-                order: [['createdAt', 'DESC']],
-                limit: 10
-            });
-            const activity = [...trades, ...sells].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 10);
             const lines = activity.map(entry =>
                 '<t:' + Math.floor(new Date(entry.createdAt).getTime() / 1000) + ':R> · ' +
                 (entry.type === 'stock_buy' ? 'KMA sold' : 'KMA bought') + ' · ' +
