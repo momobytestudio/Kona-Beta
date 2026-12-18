@@ -29,8 +29,9 @@ function hourBucket(date = new Date()) {
 }
 
 async function initializeMarket() {
+    const initialBucket = hourBucket();
     for (const company of COMPANIES) {
-        await StockCompany.findOrCreate({
+        const [stockRecord, created] = await StockCompany.findOrCreate({
             where: { symbol: company.symbol },
             defaults: {
                 symbol: company.symbol,
@@ -40,13 +41,25 @@ async function initializeMarket() {
                 previousPrice: String(company.price),
                 minPrice: String(Math.max(1, Math.floor(company.price / 4))),
                 maxPrice: String(company.price * 5),
-                lastUpdatedAt: hourBucket()
+                lastUpdatedAt: initialBucket
             }
         });
         await StockCompany.update({
             minPrice: String(Math.max(1, Math.floor(company.price / 4))),
             maxPrice: String(company.price * 5)
         }, { where: { symbol: company.symbol } });
+        if (created) {
+            await StockPriceHistory.findOrCreate({
+                where: { symbol: company.symbol, marketHour: initialBucket },
+                defaults: {
+                    symbol: company.symbol,
+                    price: String(company.price),
+                    previousPrice: String(company.price),
+                    changePercent: '0.0000',
+                    marketHour: initialBucket
+                }
+            });
+        }
     }
 
     const inventory = Object.fromEntries(COMPANIES.map(company => [company.symbol, INITIAL_INVENTORY_PER_STOCK]));
