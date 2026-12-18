@@ -167,6 +167,35 @@ async function claimReward({ userId, action }) {
     });
 }
 
+
+async function adjustWallet({ userId, amount, direction, reason, actorId }) {
+    const value = asBigInt(amount);
+    if (value <= ZERO) throw new Error('Amount must be greater than zero.');
+    if (!['add', 'remove'].includes(direction)) throw new Error('Invalid adjustment.');
+    if (!reason || String(reason).trim().length < 3 || String(reason).length > 255) {
+        throw new Error('A reason between 3 and 255 characters is required.');
+    }
+
+    return EconomyAccount.sequelize.transaction(async transaction => {
+        const account = await lockAccount(userId, transaction);
+        const current = asBigInt(account.wallet);
+        if (direction === 'remove' && current < value) throw new Error('The user does not have enough wallet Kredits to remove.');
+        const next = direction === 'add' ? current + value : current - value;
+        account.wallet = next.toString();
+        await account.save({ transaction });
+        await EconomyLedger.create({
+            userId,
+            amount: (direction === 'add' ? value : -value).toString(),
+            balanceType: 'wallet',
+            balanceAfter: next.toString(),
+            type: 'owner_' + direction,
+            reason: String(reason).trim(),
+            actorId
+        }, { transaction });
+        return { balanceAfter: next.toString() };
+    });
+}
+
 async function getHistory(userId, limit = 10) {
     return EconomyLedger.findAll({
         where: { userId },
@@ -175,4 +204,4 @@ async function getHistory(userId, limit = 10) {
     });
 }
 
-module.exports = { getAccount, moveFunds, transferKredits, claimReward, getHistory, formatKredits };
+module.exports = { getAccount, moveFunds, transferKredits, claimReward, adjustWallet, getHistory, formatKredits };
