@@ -8,7 +8,7 @@ const {
     MediaGalleryItemBuilder
 } = require('discord.js');
 const { Op } = require('sequelize');
-const config = require('../../../config');
+const config = require('../../config');
 const { StockCompany, StockHolding, StockPriceHistory, StockMarketMaker, EconomyLedger } = require('../../data/models');
 const { formatKredits } = require('../../lib/economy');
 const { tradeStock, PORTFOLIO_CAP } = require('../../lib/stockTrading');
