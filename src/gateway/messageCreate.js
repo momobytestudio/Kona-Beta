@@ -459,7 +459,11 @@ module.exports = {
           } catch (error) {
             console.error('Command execution error:', error);
             botLogger.logError(error, `Prefix command: ${usedPrefixStr}${command.name}`, message.client, { guildId: message.guildId, commandName: command.name }).catch(() => {});
-            return message.reply(message.t?.('commandError') || '❌ Something went wrong while running this command.');
+            const errorContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
+              .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Command Error'))
+              .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+              .addTextDisplayComponents(new TextDisplayBuilder().setContent(message.t?.('commandError') || 'Something went wrong while running this command.'));
+            return message.reply({ components: [errorContainer], flags: MessageFlags.IsComponentsV2 });
           }
           return;
         } catch (error) {
