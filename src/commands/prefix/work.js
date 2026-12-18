@@ -1,5 +1,6 @@
 const { ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, MessageFlags } = require('discord.js');
 const { claimReward, formatKredits } = require('../../lib/economy');
+const { syncAchievements } = require('../../lib/economyExtras');
 
 function panel(title, body) {
     const box = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -19,7 +20,7 @@ module.exports = {
             return message.reply(panel('Available Jobs', 'Kona has a rotating work system planned. For now, `.work start` assigns a random task and pays K100–K300.\n**Cooldown:** 30 minutes.'));
         }
         if (action === 'start') {
-            const result = await claimReward({ userId: message.author.id, action: 'work' });
+            let result;\n            try { result = await claimReward({ userId: message.author.id, action: 'work' }); }\n            catch (error) { return message.reply(panel('Shift Unavailable', error.message)); }\n            await syncAchievements(message.author.id);
             return message.reply(panel('Shift Complete', 'You finished your shift and earned **' + formatKredits(result.amount) + '**.\n**Wallet:** ' + formatKredits(result.walletAfter) + '\n**Next shift:** in 30 minutes.'));
         }
         return message.reply(panel('Usage', 'Use `.work jobs` or `.work start`.'));
