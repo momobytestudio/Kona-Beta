@@ -14,6 +14,7 @@ const {
 
 const config     = require('../config');
 const logsConfig = require('../config.logs');
+const errorLogStore = require('./errorLogStore');
 
 let _client = null;
 
@@ -247,6 +248,7 @@ module.exports = {
 
     async logError(error, context = 'Unknown', client = null) {
         try {
+            await errorLogStore.record(error, context);
             const botName   = client?.user?.username ?? config.BOT_NAME;
             const botAvatar = client?.user?.displayAvatarURL({ size: 256 }) ?? null;
             const now       = Math.floor(Date.now() / 1000);
