@@ -204,7 +204,11 @@ module.exports = {
       } catch (error) {
         console.error(`Error executing ${interaction.commandName}:`, error);
         botLogger.logError(error, `Slash command: /${interaction.commandName}`, interaction.client, { guildId: interaction.guildId, commandName: interaction.commandName }).catch(() => {});
-        const errorMessage = { content: interaction.t?.('commandError') || 'There was an error executing this command!', ephemeral: true };
+        const errorContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
+          .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Command Error'))
+          .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+          .addTextDisplayComponents(new TextDisplayBuilder().setContent(interaction.t?.('commandError') || 'There was an error executing this command!'));
+        const errorMessage = { components: [errorContainer], flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral };
         try {
           if (!interaction.replied && !interaction.deferred) {
             await interaction.reply(errorMessage);
