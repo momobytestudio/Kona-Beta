@@ -1,6 +1,6 @@
 const { ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const { GuildLanguage } = require('../../data/models');
-const { LANGUAGES, translate, getGuildLanguage } = require('../../lib/localization');
+const { LANGUAGES, translate, getGuildLanguage, clearGuildLanguageCache } = require('../../lib/localization');
 const config = require('../../config');
 
 function reply(message, content) {
@@ -35,6 +35,7 @@ module.exports = {
                 return reply(message, translate(lang, 'languageInvalid', { prefix }));
             }
             await GuildLanguage.upsert({ guildId: message.guildId, language: code });
+            clearGuildLanguageCache(message.guildId);
             return reply(message, translate(code, 'languageSet', { language: LANGUAGES[code] }));
         }
         const lang = await getGuildLanguage(message.guildId);
