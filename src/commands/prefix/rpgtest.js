@@ -13,7 +13,7 @@ const COLOR = 0x2B2D31;
 function panel(title, body) {
     const container = new ContainerBuilder()
         .setAccentColor(COLOR)
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona RPG Test Lab\\n### ' + title))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona RPG Test Lab\n### ' + title))
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
 
@@ -53,7 +53,7 @@ function helpText() {
         '`.rpgtest reset [@user] confirm` — Delete RPG character, inventory and quest progress.',
         '',
         '-# Owner-only test tools. RPG reset does not change Kredits. Kredits changes are recorded in the economy ledger.'
-    ].join('\\n');
+    ].join('\n');
 }
 
 module.exports = {
@@ -78,7 +78,7 @@ module.exports = {
                 const lines = items.map(item =>
                     '`' + item.itemId + '` · **' + item.name + '** · ' + item.rarity + ' / ' + item.category
                 );
-                return message.reply(panel('RPG Item Catalog', lines.join('\\n') || 'No items found.'));
+                return message.reply(panel('RPG Item Catalog', lines.join('\n') || 'No items found.'));
             } catch (error) {
                 return message.reply(panel('Catalog unavailable', error.message));
             }
@@ -92,8 +92,8 @@ module.exports = {
             try {
                 const balance = await testTools.setKredits(target.id, message.author.id, action);
                 return message.reply(panel('Test Wallet Updated',
-                    '**User:** ' + target.username + '\\n**Wallet:** K' + BigInt(balance).toLocaleString('en-US') +
-                    '\\n-# This adjustment was recorded in the economy ledger.'
+                    '**User:** ' + target.username + '\n**Wallet:** K' + BigInt(balance).toLocaleString('en-US') +
+                    '\n-# This adjustment was recorded in the economy ledger.'
                 ));
             } catch (error) {
                 return message.reply(panel('Kredits update failed', error.message));
@@ -110,8 +110,8 @@ module.exports = {
             try {
                 const result = await testTools.grantItem(target.id, itemId, quantity);
                 return message.reply(panel('Item Granted',
-                    '**User:** ' + target.username + '\\n**Item:** ' + result.item.name +
-                    '\\n**Owned quantity:** ' + result.quantity
+                    '**User:** ' + target.username + '\n**Item:** ' + result.item.name +
+                    '\n**Owned quantity:** ' + result.quantity
                 ));
             } catch (error) {
                 return message.reply(panel('Item grant failed', error.message));
@@ -127,9 +127,9 @@ module.exports = {
                     '**' + (index + 1) + '. ' + pull.item.name + '** · ' + pull.item.rarity
                 );
                 return message.reply(panel('Free Test Summon',
-                    '**User:** ' + target.username + '\\n' + lines.join('\\n') +
-                    '\\n\n**Cost:** K0 · **Pity:** ' + result.pity + '/50' +
-                    (result.guaranteedFeatured ? '\\n**Featured guarantee:** Active' : '')
+                    '**User:** ' + target.username + '\n' + lines.join('\n') +
+                    '\n\n**Cost:** K0 · **Pity:** ' + result.pity + '/50' +
+                    (result.guaranteedFeatured ? '\n**Featured guarantee:** Active' : '')
                 ));
             } catch (error) {
                 return message.reply(panel('Free summon failed', error.message));
@@ -153,8 +153,8 @@ module.exports = {
             try {
                 const character = await testTools.setPity(target.id, pity, guarantee);
                 return message.reply(panel('Summon State Updated',
-                    '**User:** ' + target.username + '\\n**Pity:** ' + character.pity + '/50' +
-                    '\\n**Featured guarantee:** ' + (character.guaranteedFeatured ? 'Active' : 'Inactive')
+                    '**User:** ' + target.username + '\n**Pity:** ' + character.pity + '/50' +
+                    '\n**Featured guarantee:** ' + (character.guaranteedFeatured ? 'Active' : 'Inactive')
                 ));
             } catch (error) {
                 return message.reply(panel('Pity update failed', error.message));
@@ -168,9 +168,9 @@ module.exports = {
             try {
                 const character = await testTools.setCharacter(target.id, level, xp);
                 return message.reply(panel('Character Updated',
-                    '**User:** ' + target.username + '\\n**Level:** ' + character.level +
-                    '\\n**XP:** ' + character.xp + '\\n**HP:** ' + character.hp + '/' + character.maxHp +
-                    '\\n**Attack:** ' + character.attack + '\\n**Defense:** ' + character.defense
+                    '**User:** ' + target.username + '\n**Level:** ' + character.level +
+                    '\n**XP:** ' + character.xp + '\n**HP:** ' + character.hp + '/' + character.maxHp +
+                    '\n**Attack:** ' + character.attack + '\n**Defense:** ' + character.defense
                 ));
             } catch (error) {
                 return message.reply(panel('Character update failed', error.message));
@@ -187,11 +187,11 @@ module.exports = {
             try {
                 const result = await testTools.fightCustomEnemy(target.id, { name, hp, attack, xp, reward });
                 return message.reply(panel(result.won ? 'Custom Enemy Defeated' : 'Custom Enemy Won',
-                    '**User:** ' + target.username + '\\n**Enemy:** ' + result.enemy.name +
-                    '\\n**Enemy HP:** ' + result.enemy.hp + '\\n**Result:** ' + (result.won ? 'Victory' : 'Defeat') +
-                    '\\n**XP awarded:** ' + result.xp + '\\n**Kredits awarded:** K' + result.reward +
-                    '\\n**Character HP:** ' + result.hp + '/' + result.maxHp +
-                    (result.levels ? '\\n**Levels gained:** ' + result.levels : '')
+                    '**User:** ' + target.username + '\n**Enemy:** ' + result.enemy.name +
+                    '\n**Enemy HP:** ' + result.enemy.hp + '\n**Result:** ' + (result.won ? 'Victory' : 'Defeat') +
+                    '\n**XP awarded:** ' + result.xp + '\n**Kredits awarded:** K' + result.reward +
+                    '\n**Character HP:** ' + result.hp + '/' + result.maxHp +
+                    (result.levels ? '\n**Levels gained:** ' + result.levels : '')
                 ));
             } catch (error) {
                 return message.reply(panel('Custom battle failed', error.message));
@@ -202,7 +202,7 @@ module.exports = {
             const { target, rest } = targetAndRest(message, args, 1);
             if (String(rest[0] || '').toLowerCase() !== 'confirm') {
                 return message.reply(panel('Confirmation required',
-                    'This deletes the target RPG character, inventory and quest progress. It does not change Kredits.\\nUse `.rpgtest reset ' +
+                    'This deletes the target RPG character, inventory and quest progress. It does not change Kredits.\nUse `.rpgtest reset ' +
                     (message.mentions.users.size ? '<@' + target.id + '> ' : '') + 'confirm` to proceed.'
                 ));
             }
