@@ -40,7 +40,9 @@ const UpdateNotice = require('./UpdateNotice');
 const PremiumAccount = require('./PremiumAccount');
 const PremiumSource = require('./PremiumSource');
 const PremiumHistory = require('./PremiumHistory');
-
+const EconomyAccount = require('./EconomyAccount');
+const EconomyLedger = require('./EconomyLedger');
+const EconomyCooldown = require('./EconomyCooldown');
 
 // Initialize all models
 NoPrefix.init(sequelize);
@@ -73,6 +75,9 @@ EmbedTemplate.init(sequelize);
 PremiumAccount.init(sequelize);
 PremiumSource.init(sequelize);
 PremiumHistory.init(sequelize);
+EconomyAccount.init(sequelize);
+EconomyLedger.init(sequelize);
+EconomyCooldown.init(sequelize);
 
 const models = {
     NoPrefix,
@@ -108,6 +113,9 @@ const models = {
     PremiumAccount,
     PremiumSource,
     PremiumHistory,
+    EconomyAccount,
+    EconomyLedger,
+    EconomyCooldown,
     sequelize
 };
 
@@ -180,20 +188,3 @@ const dbReady = sequelize.sync()
 models.dbReady = dbReady;
 
 module.exports = models;
-
-/*
-: ! Aegis !
-    + Discord: itsfizys
-    + Portfolio: https://itsfiizys.com
-    + Community: https://discord.gg/8wfT8SfB5Z  (Melon )
-    + for any queries reach out Community or DM me.
-*/
-
-/**
- * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
- * License: Custom
- * © 2026 AeroX Development. All rights reserved.
- */
