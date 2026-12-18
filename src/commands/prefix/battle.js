@@ -4,7 +4,7 @@ const rpg = require('../../lib/rpg');
 function panel(title, body) {
     const box = new ContainerBuilder()
         .setAccentColor(0x2B2D31)
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona RPG\\n### ' + title))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona RPG\n### ' + title))
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
 
@@ -26,10 +26,10 @@ module.exports = {
             try {
                 const x = await rpg.adventure(message.author.id);
                 const details =
-                    '**Enemy:** ' + x.enemy.name + '\\n' +
-                    '**Reward:** K' + x.reward + ' · ' + x.xp + ' XP\\n' +
+                    '**Enemy:** ' + x.enemy.name + '\n' +
+                    '**Reward:** K' + x.reward + ' · ' + x.xp + ' XP\n' +
                     '**HP:** ' + x.hp + '/' + x.maxHp +
-                    (x.drop ? '\\n**Drop:** ' + x.drop.name : '');
+                    (x.drop ? '\n**Drop:** ' + x.drop.name : '');
                 return message.reply(panel(x.won ? 'Battle won' : 'Battle lost', details));
             } catch (e) {
                 return message.reply(panel('Battle unavailable', e.message));
@@ -45,10 +45,10 @@ module.exports = {
             const c = await rpg.status(message.author.id);
             return message.reply(panel(
                 'Character status',
-                '**Level:** ' + c.level + '\\n' +
-                '**XP:** ' + c.xp + ' / ' + (100 + (c.level - 1) * 75) + '\\n' +
-                '**HP:** ' + c.hp + '/' + c.maxHp + '\\n' +
-                '**Attack:** ' + c.attack + '\\n' +
+                '**Level:** ' + c.level + '\n' +
+                '**XP:** ' + c.xp + ' / ' + (100 + (c.level - 1) * 75) + '\n' +
+                '**HP:** ' + c.hp + '/' + c.maxHp + '\n' +
+                '**Attack:** ' + c.attack + '\n' +
                 '**Defense:** ' + c.defense
             ));
         }
