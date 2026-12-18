@@ -17,14 +17,14 @@ module.exports = {
     async execute(message, args = []) {
         const action = String(args[0] || '').toLowerCase();
         if (action === 'jobs') {
-            return message.reply(panel('Available Jobs', 'Kona has a rotating work system planned. For now, `.work start` assigns a random task and pays K100–K300.\n**Cooldown:** 30 minutes.'));
+            return message.reply(panel('Available Jobs', 'Kona has a rotating work system planned. For now, `.work start` assigns a random task and pays K100–K200.\n**Cooldown:** 4 hours.'));
         }
         if (action === 'start') {
             let result;
             try { result = await claimReward({ userId: message.author.id, action: 'work' }); }
             catch (error) { return message.reply(panel('Shift Unavailable', error.message)); }
             await syncAchievements(message.author.id);
-            return message.reply(panel('Shift Complete', 'You finished your shift and earned **' + formatKredits(result.amount) + '**.\n**Wallet:** ' + formatKredits(result.walletAfter) + '\n**Next shift:** in 30 minutes.'));
+            return message.reply(panel('Shift Complete', 'You finished your shift and earned **' + formatKredits(result.amount) + '**.\n**Wallet:** ' + formatKredits(result.walletAfter) + '\n**Next shift:** in 4 hours.'));
         }
         return message.reply(panel('Usage', 'Use `.work jobs` or `.work start`.'));
     }
