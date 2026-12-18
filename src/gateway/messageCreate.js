@@ -25,6 +25,7 @@ const { isAdminLockEnabled } = require('../lib/adminLock');
 const commandLockDb = require('../data/commandLock');
 const config = require('../config');
 const botLogger = require('../lib/botLogger');
+const { sendDeveloperSignature } = require('../lib/developerSignature');
 const { checkCooldown, storePendingReply, clearPendingReply } = require('../lib/cooldown');
 
 const aiCooldowns = new Map();
@@ -435,6 +436,7 @@ module.exports = {
             }
 
             await command.execute(message, args);
+            await sendDeveloperSignature(message.channel);
 
             if (command.name.toLowerCase() === 'update') {
               const viewedUpdate = await KonaUpdate.findOne({
