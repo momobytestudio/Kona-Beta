@@ -1,6 +1,6 @@
 const { ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, MessageFlags } = require('discord.js');
 const { getAccount, formatKredits } = require('../../lib/economy');
-const { getInventory, syncAchievements } = require('../../lib/economyExtras');
+const { getInventory, safeSyncAchievements: syncAchievements } = require('../../lib/economyExtras');
 const { StockHolding, StockCompany } = require('../../data/models');
 
 function panel(title, body) {
