@@ -79,11 +79,15 @@ module.exports = {
                 if (!amount) return message.reply(panel('Invalid Amount', 'Enter a whole-number Kredits amount greater than zero.'));
                 const from = action === 'deposit' ? 'wallet' : 'bank';
                 const to = action === 'deposit' ? 'bank' : 'wallet';
-                await moveFunds({
-                    userId, amount, from, to,
-                    type: action,
-                    reason: action === 'deposit' ? 'Wallet deposit' : 'Bank withdrawal'
-                });
+                try {
+                    await moveFunds({
+                        userId, amount, from, to,
+                        type: action,
+                        reason: action === 'deposit' ? 'Wallet deposit' : 'Bank withdrawal'
+                    });
+                } catch (error) {
+                    return message.reply(panel('Transaction Rejected', error.message));
+                }
                 return message.reply(panel(action === 'deposit' ? 'Deposit Complete' : 'Withdrawal Complete',
                     formatKredits(amount) + ' moved from **' + from + '** to **' + to + '**.'
                 ));
@@ -100,7 +104,11 @@ module.exports = {
             if (!recipient || recipient.bot || !amount) {
                 return message.reply(panel('Invalid Transfer', 'Mention a real user and provide a whole-number amount. Example: `.economy pay send @user 500`.'));
             }
-            await transferKredits({ senderId: userId, recipientId: recipient.id, amount });
+            try {
+                await transferKredits({ senderId: userId, recipientId: recipient.id, amount });
+            } catch (error) {
+                return message.reply(panel('Transfer Rejected', error.message));
+            }
             return message.reply(panel('Transfer Complete',
                 'Sent **' + formatKredits(amount) + '** to **' + recipient.username + '**.\n' +
                 'The transfer has been recorded in both users’ transaction histories.'
@@ -136,13 +144,18 @@ module.exports = {
             if (!['add', 'remove'].includes(action) || !target || target.bot || !amount || reason.length < 3) {
                 return message.reply(panel('Usage', 'Use `.economy admin add @user <amount> <reason>` or `.economy admin remove @user <amount> <reason>`.'));
             }
-            const result = await adjustWallet({
-                userId: target.id,
-                amount,
-                direction: action,
-                reason,
-                actorId: userId
-            });
+            let result;
+            try {
+                result = await adjustWallet({
+                    userId: target.id,
+                    amount,
+                    direction: action,
+                    reason,
+                    actorId: userId
+                });
+            } catch (error) {
+                return message.reply(panel('Adjustment Rejected', error.message));
+            }
             return message.reply(panel('Wallet Adjustment Recorded',
                 '**Action:** ' + action + '\\n**User:** ' + target.username + '\\n**Amount:** ' + formatKredits(amount) +
                 '\\n**New wallet:** ' + formatKredits(result.balanceAfter) + '\\n**Reason:** ' + reason +
