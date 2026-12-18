@@ -1,4 +1,5 @@
-const { ErrorLog } = require('../data/models');
+const models = require('../data/models');
+const { ErrorLog } = models;
 const RETENTION_LIMIT = 1000;
 const SECRET_PATTERNS = [
     /(token|password|secret|api[_-]?key|authorization)(\s*[:=]\s*)[^\s,;]+/gi,
@@ -13,6 +14,7 @@ function sanitize(value) {
 
 async function record(error, context = 'Unknown', metadata = {}) {
     try {
+        await models.dbReady;
         const err = error instanceof Error ? error : new Error(String(error));
         await ErrorLog.create({
             level: metadata.level || 'error',
