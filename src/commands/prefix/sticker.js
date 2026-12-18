@@ -128,33 +128,33 @@ module.exports = {
     description: 'Add or remove server stickers',
     category: 'general',
     async execute(message, args = []) {
-        if (!message.guild) return message.reply(card('Server Stickers', '> This command can only be used inside a server.'));
+        if (!message.guild) return message.reply(card('Server Stickers', '> ' + (message.t?.('stickerGuildOnly') || 'This command can only be used inside a server.')));
         const sub = (args[0] || '').toLowerCase();
         const member = message.member;
         const me = message.guild.members.me;
         if (!member?.permissions.has(PermissionFlagsBits.ManageGuildExpressions)) {
-            return message.reply(card('Server Stickers', '> You need **Manage Expressions** permission to manage stickers.'));
+            return message.reply(card('Server Stickers', '> ' + (message.t?.('stickerUserPermission') || 'You need Manage Expressions permission to manage stickers.')));
         }
         if (!me?.permissions.has(PermissionFlagsBits.ManageGuildExpressions)) {
-            return message.reply(card('Server Stickers', '> I need **Manage Expressions** permission to manage stickers.'));
+            return message.reply(card('Server Stickers', '> ' + (message.t?.('stickerBotPermission') || 'I need Manage Expressions permission to manage stickers.')));
         }
 
         if (sub === 'remove' || sub === 'delete') {
             const identifier = args[1];
-            if (!identifier) return message.reply(card('Remove Sticker', '> Usage: `sticker remove <name-or-id>`.'));
+            if (!identifier) return message.reply(card('Remove Sticker', '> ' + (message.t?.('stickerRemoveUsage') || 'Usage: sticker remove <name-or-id>.')));
             const stickers = await message.guild.stickers.fetch().catch(() => message.guild.stickers.cache);
             const sticker = stickers.find(s => s.id === identifier || s.name.toLowerCase() === identifier.toLowerCase());
-            if (!sticker) return message.reply(card('Remove Sticker', '> I could not find that sticker in this server.'));
+            if (!sticker) return message.reply(card('Remove Sticker', '> ' + (message.t?.('stickerNotFound') || 'I could not find that sticker in this server.')));
             try {
                 await sticker.delete(`Removed by ${message.author.tag}`);
-                return message.reply(card('Remove Sticker', `> Successfully removed **${sticker.name}**.`));
+                return message.reply(card('Remove Sticker', '> ' + (message.t?.('stickerRemoved', { name: sticker.name }) || `Successfully removed **${sticker.name}**.`)));
             } catch (error) {
                 return message.reply(card('Remove Sticker', `> Could not remove the sticker: ${error.code === 50013 ? 'missing permissions' : 'Discord rejected the request'}.`));
             }
         }
 
         if (sub !== 'add' && sub !== 'create') {
-            return message.reply(card('Server Stickers', '> Use `sticker add <name> <https-image-url>`, attach an image, or reply to an image with `sticker add <name>`.\n> Remove one with `sticker remove <name-or-id>`.'));
+            return message.reply(card('Server Stickers', '> ' + (message.t?.('stickerHelp') || 'Use sticker add <name> <https-image-url>, attach an image, or reply to an image with sticker add <name>.')));
         }
 
         const suppliedUrl = args.find(value => /^https:\/\//i.test(value));
@@ -169,7 +169,7 @@ module.exports = {
                 description: `Added by ${message.author.username}`.slice(0, 100),
                 tags: '✨'
             }, `Added by ${message.author.tag}`);
-            return message.reply(card('Sticker Added', `> Successfully added **${created.name}** to this server.\n> ID: \`${created.id}\`${source.convertedFromGif ? '\n> GIF converted to a static sticker using its first frame.' : ''}`));
+            return message.reply(card('Sticker Added', '> ' + (message.t?.('stickerAdded', { name: created.name }) || `Successfully added **${created.name}** to this server.`) + `\n> ID: \`${created.id}\`` + (source.convertedFromGif ? '\n> ' + (message.t?.('stickerGifNote') || 'GIF converted to a static sticker using its first frame.') : '')));
         } catch (error) {
             const reason = error.code === 30039 ? 'This server has reached its sticker limit.'
                 : error.code === 50013 ? 'I am missing permission to manage stickers.'
