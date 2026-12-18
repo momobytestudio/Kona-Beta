@@ -13,8 +13,8 @@ const BOOST_TIERS = [
     { label: 'Elite Supporter', requirement: '3 verified boosts', perks: 'Everything in Super Supporter, expanded embed customization, highest supporter limits, detailed activity reports and priority support.' }
 ];
 const PAID_TIERS = [
-    { label: 'Premium', requirement: 'Paid subscription', perks: 'Elite-level customization plus exclusive themes, extra saved presets and extended analytics history.' },
-    { label: 'Premium Plus', requirement: 'Higher paid subscription', perks: 'Everything in Premium, maximum configuration limits, advanced reports, more presets and early access to selected features.' }
+    { label: 'Christmas Premium Beta', requirement: 'Manually granted to 3 selected servers', perks: 'Up to 50 saved embed templates per server. This is the only Premium benefit enabled in this beta.' },
+    { label: 'Premium Plus', requirement: 'Not available during beta', perks: 'Premium Plus and paid checkout are not enabled yet.' }
 ];
 
 function panel(title, body) {
@@ -29,7 +29,7 @@ function dashboardButtons(id) {
         new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId('premium_overview_' + id).setLabel('Overview').setStyle(ButtonStyle.Primary),
             new ButtonBuilder().setCustomId('premium_boost_' + id).setLabel('Boost Rewards').setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder().setCustomId('premium_paid_' + id).setLabel('Paid Premium').setStyle(ButtonStyle.Secondary)
+            new ButtonBuilder().setCustomId('premium_paid_' + id).setLabel('Christmas Beta').setStyle(ButtonStyle.Secondary)
         ),
         new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId('premium_preview_' + id).setLabel('Preview Features').setStyle(ButtonStyle.Secondary),
@@ -77,8 +77,8 @@ module.exports = {
                 '**Your supporter account**\n' +
                 '**Selected server:** ' + (selectedGuild ? selectedGuild.name : 'Not selected') + '\n' +
                 '**Active entitlements:** ' + (activeSources.length ? activeSources.map(source => TIER_LABELS[source.tier] || source.tier).join(', ') : 'None yet') + '\n\n' +
-                'Kona Premium has two independent unlock paths: boost rewards in the official support server, or a paid subscription. Benefits apply to **one selected server per supporter account**.\n\n' +
-                'Explore the tiers, preview planned features or select the server that should receive your benefits. Previewing never activates or consumes Premium.'
+                'Christmas Premium Beta is limited to **3 selected servers** and is activated manually. Each winning server receives up to **50 saved embed templates** instead of the free limit of 3.\n\n' +
+                'Paid checkout and automatic boost rewards are not available yet. Previewing never activates Premium.'
             ), ...dashboardButtons(id)],
             flags: MessageFlags.IsComponentsV2,
             allowedMentions: { parse: [] }
@@ -131,7 +131,7 @@ module.exports = {
                     return updatePanel(interaction, panel('Premium Overview',
                         '**Selected server:** ' + (guild ? guild.name : 'Not selected') + '\n' +
                         '**Active entitlements:** ' + (currentSources.length ? currentSources.map(source => TIER_LABELS[source.tier] || source.tier).join(', ') : 'None yet') + '\n\n' +
-                        'Boost rewards and paid subscriptions are tracked separately. One supporter account can assign its benefits to one server at a time.'
+                        'Christmas Beta access is manually granted to up to 3 servers. One server owner account can assign its benefits to one server at a time.'
                     ));
                 }
                 if (action === 'premium_boost') {
@@ -140,7 +140,7 @@ module.exports = {
                     ));
                 }
                 if (action === 'premium_paid') {
-                    return updatePanel(interaction, panel('Paid Premium', tierText(PAID_TIERS) +
+                    return updatePanel(interaction, panel('Christmas Premium Beta', tierText(PAID_TIERS) +
                         '\n\n-# Subscription checkout is not open yet. No payment will be taken from this dashboard.'
                     ));
                 }
