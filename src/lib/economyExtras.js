@@ -165,6 +165,16 @@ async function syncAchievements(userId) {
     return owned.map(row => ({ ...byId.get(row.achievementId), unlockedAt: row.unlockedAt })).filter(item => item.id);
 }
 
+
+async function safeSyncAchievements(userId) {
+    try {
+        return await syncAchievements(userId);
+    } catch (error) {
+        console.error('[ECONOMY] Achievement sync failed:', error.message);
+        return [];
+    }
+}
+
 module.exports = {
     CATALOG,
     ACHIEVEMENTS,
@@ -174,5 +184,6 @@ module.exports = {
     sellItem,
     useItem,
     getInventory,
-    syncAchievements
+    syncAchievements,
+    safeSyncAchievements
 };
