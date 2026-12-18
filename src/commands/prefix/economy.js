@@ -41,7 +41,12 @@ module.exports = {
                 '**.economy bank withdraw <amount>** — Move bank Kredits into your wallet.\n' +
                 '**.economy pay send @user <amount>** — Send Kredits to another user.\n' +
                 '**.economy history view [@user]** — View recent account transactions.\n' +
-                '**.economy info view** — Learn about global Kredits.\n\n' +
+                '**.economy info view** — Learn about global Kredits.\n' +
+                '**.economy admin add @user <amount> <reason>** — Owner-only wallet credit.\n' +
+                '**.economy admin remove @user <amount> <reason>** — Owner-only wallet debit.\n\n' +
+                '**.daily claim / streak** — Global daily reward and streak.\n' +
+                '**.weekly claim** — Global weekly reward.\n' +
+                '**.work start / jobs** — Earn Kredits through work.\n\n' +
                 '-# Balances are shared across every server. Server administrators cannot edit user balances.'
             ));
         }
