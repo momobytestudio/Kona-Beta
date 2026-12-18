@@ -141,7 +141,15 @@ async function claimReward({ userId, action }) {
             throw new Error('Cooldown active. Try again <t:' + Math.ceil(nextAt / 1000) + ':R>.');
         }
 
-        let streak = Number(account.dailyStreak || 0);\n        if (action === 'daily') {\n            const previousDaily = account.lastDailyAt ? new Date(account.lastDailyAt).getTime() : 0;\n            streak = previousDaily && now - previousDaily <= 48 * 60 * 60 * 1000 ? streak + 1 : 1;\n            account.dailyStreak = streak;\n            account.lastDailyAt = new Date(now);\n        }\n\n        const nextBalance = asBigInt(account.wallet) + reward.amount;
+        let streak = Number(account.dailyStreak || 0);
+        if (action === 'daily') {
+            const previousDaily = account.lastDailyAt ? new Date(account.lastDailyAt).getTime() : 0;
+            streak = previousDaily && now - previousDaily <= 48 * 60 * 60 * 1000 ? streak + 1 : 1;
+            account.dailyStreak = streak;
+            account.lastDailyAt = new Date(now);
+        }
+
+        const nextBalance = asBigInt(account.wallet) + reward.amount;
         account.wallet = nextBalance.toString();
         await account.save({ transaction });
         lockedCooldown.nextAvailableAt = new Date(now + reward.cooldownMs);
