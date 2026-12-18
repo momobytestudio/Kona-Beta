@@ -45,7 +45,7 @@ async function readBounded(response) {
 function detectImageType(buffer, declaredType = '') {
     if (buffer.subarray(0, 6).toString('ascii').match(/^GIF8[79]a$/)) return 'image/gif';
     if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
-        return buffer.indexOf(Buffer.from('acTL')) !== -1 || declaredType === 'image/apng' ? 'image/apng' : 'image/png';
+        return buffer.indexOf(Buffer.from('acTL')) !== -1 ? 'image/apng' : 'image/png';
     }
     return declaredType;
 }
