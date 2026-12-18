@@ -90,7 +90,8 @@ module.exports = {
         if (sub === 'remove' || sub === 'delete') {
             const identifier = args[1];
             if (!identifier) return message.reply(card('Remove Sticker', '> Usage: `sticker remove <name-or-id>`.'));
-            const sticker = message.guild.stickers.cache.find(s => s.id === identifier || s.name.toLowerCase() === identifier.toLowerCase());
+            const stickers = await message.guild.stickers.fetch().catch(() => message.guild.stickers.cache);
+            const sticker = stickers.find(s => s.id === identifier || s.name.toLowerCase() === identifier.toLowerCase());
             if (!sticker) return message.reply(card('Remove Sticker', '> I could not find that sticker in this server.'));
             try {
                 await sticker.delete(`Removed by ${message.author.tag}`);
