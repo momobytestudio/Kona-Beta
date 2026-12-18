@@ -1,5 +1,4 @@
-const { RPGCharacter, RPGItem, RPGInventory, RPGQuest, sequelize } = require('../data/models');
-const { getAccount, adjustWallet } = require('./economy');
+const { RPGCharacter, RPGItem, RPGInventory, RPGQuest, EconomyAccount, EconomyLedger, sequelize } = require('../data/models');
 const rpg = require('./rpg');
 
 const MAX_TEST_WALLET = 9000000000000000000n;
@@ -11,20 +10,39 @@ function validUserId(value) {
 async function setKredits(userId, actorId, mode) {
     validUserId(userId);
     if (!['max', 'reset'].includes(mode)) throw new Error('Unknown Kredits test mode.');
-    const account = await getAccount(userId);
-    const current = BigInt(account.wallet || 0);
     const target = mode === 'max' ? MAX_TEST_WALLET : 0n;
-    const difference = target - current;
-    if (difference !== 0n) {
-        await adjustWallet({
-            userId,
-            amount: difference > 0n ? difference.toString() : (-difference).toString(),
-            direction: difference > 0n ? 'add' : 'remove',
-            reason: mode === 'max' ? 'Owner RPG test toolkit: maximum wallet' : 'Owner RPG test toolkit: wallet reset',
-            actorId
+
+    return sequelize.transaction(async transaction => {
+        await EconomyAccount.findOrCreate({
+            where: { userId },
+            defaults: { userId, wallet: '0', bank: '0' },
+            transaction
         });
-    }
-    return target.toString();
+        const account = await EconomyAccount.findByPk(userId, {
+            transaction,
+            lock: transaction.LOCK.UPDATE
+        });
+        if (!account) throw new Error('Could not load the target economy account.');
+
+        const current = BigInt(account.wallet || 0);
+        const difference = target - current;
+        if (difference !== 0n) {
+            account.wallet = target.toString();
+            await account.save({ transaction });
+            await EconomyLedger.create({
+                userId,
+                amount: difference.toString(),
+                balanceType: 'wallet',
+                balanceAfter: target.toString(),
+                type: difference > 0n ? 'owner_add' : 'owner_remove',
+                reason: mode === 'max'
+                    ? 'Owner RPG test toolkit: maximum wallet'
+                    : 'Owner RPG test toolkit: wallet reset',
+                actorId
+            }, { transaction });
+        }
+        return target.toString();
+    });
 }
 
 async function listItems() {
