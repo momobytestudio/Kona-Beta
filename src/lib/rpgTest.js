@@ -41,7 +41,7 @@ async function grantItem(userId, itemId, quantity = 1) {
         throw new Error('Quantity must be between 1 and 10,000.');
     }
     return sequelize.transaction(async transaction => {
-        const [inventory] = await RPGInventory.findOrCreate({
+        await RPGInventory.findOrCreate({
             where: { userId, itemId: item.itemId },
             defaults: { userId, itemId: item.itemId, quantity: 0 },
             transaction
