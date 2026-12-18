@@ -30,7 +30,8 @@ module.exports = {
             const quantity = args[2] || 1;
             if (!itemId) return message.reply(panel('Usage', 'Use `.shop buy <item-id> [quantity]`.'));
             try {
-                const result = await buyItem({ userId: message.author.id, itemId, quantity });\n                await syncAchievements(message.author.id);
+                const result = await buyItem({ userId: message.author.id, itemId, quantity });
+                await syncAchievements(message.author.id);
                 return message.reply(panel('Purchase Complete',
                     'Bought **' + result.quantity + 'x ' + result.item.name + '** for **' + formatKredits(result.total) +
                     '**.\n**Wallet:** ' + formatKredits(result.walletAfter)
