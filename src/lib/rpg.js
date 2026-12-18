@@ -26,10 +26,59 @@ function rollItem(){const total=ITEMS.reduce((s,x)=>s+x.weight,0);let n=crypto.r
 async function grant(id,item,tx){const [r]=await RPGInventory.findOrCreate({where:{userId:id,itemId:item.itemId},defaults:{userId:id,itemId:item.itemId,quantity:0},transaction:tx});r.quantity++;await r.save({transaction:tx});}
 async function adventure(id){return sequelize.transaction(async tx=>{const c=await char(id,tx),now=Date.now();if(c.lastAdventureAt&&now-new Date(c.lastAdventureAt).getTime()<1800000)throw Error('Adventure cooldown active. Try again <t:'+Math.ceil((new Date(c.lastAdventureAt).getTime()+1800000)/1000)+':R>.');if(c.hp<=0)throw Error('Your character is exhausted. Use .battle rest.');const enemy=ENEMIES[c.level<3?0:c.level<7?1:c.level<12?2:3];const dealt=c.attack+crypto.randomInt(0,8),won=dealt>=enemy.hp;const damage=won?Math.max(1,Math.floor(enemy.attack/2)-c.defense):Math.max(1,enemy.attack*2-c.defense);c.hp=Math.max(0,c.hp-damage);c.lastAdventureAt=new Date(now);const levels=await addXP(c,won?enemy.xp:Math.floor(enemy.xp/3));await c.save({transaction:tx});const reward=won?enemy.reward:Math.floor(enemy.reward/4);const balance=await wallet(id,reward,won?'RPG victory':'RPG retreat',tx);await progress(id,'adventure_1',1,tx);if(won)await progress(id,'hunt_5',1,tx);let drop=null;if(won&&crypto.randomInt(1,101)<=28){drop=rollItem();await grant(id,drop,tx);}return{enemy,won,reward,xp:won?enemy.xp:Math.floor(enemy.xp/3),levels,hp:c.hp,maxHp:c.maxHp,balance,drop};});}
 async function rest(id){return sequelize.transaction(async tx=>{const c=await char(id,tx);c.hp=c.maxHp;await c.save({transaction:tx});return c;});}
-async function summon(id){await seed();return sequelize.transaction(async tx=>{const c=await char(id,tx),a=await lockAccount(id,tx);if(BigInt(a.wallet)<250n)throw Error('Summoning costs K250.');a.wallet=(BigInt(a.wallet)-250n).toString();await a.save({transaction:tx});await EconomyLedger.create({userId:id,amount:'-250',balanceType:'wallet',balanceAfter:a.wallet,type:'rpg_summon',reason:'RPG summon'},{transaction:tx});c.pity++;const hardPity=c.pity>=50;let item,wonFeatured=false,lostFiftyFifty=false;if(hardPity){item=ITEMS.find(x=>x.itemId==='starbreaker');wonFeatured=true;c.guaranteedFeatured=false;c.pity=0;}else{item=rollItem();if(item.rarity==='Legendary'){if(c.guaranteedFeatured){item=ITEMS.find(x=>x.itemId==='starbreaker');wonFeatured=true;c.guaranteedFeatured=false;}else if(crypto.randomInt(0,2)===0){item=ITEMS.find(x=>x.itemId==='starbreaker');wonFeatured=true;}else{const standard=ITEMS.filter(x=>x.rarity==='Legendary'&&x.itemId!=='starbreaker');item=standard[crypto.randomInt(0,standard.length)];c.guaranteedFeatured=true;lostFiftyFifty=true;}c.pity=0;}}await c.save({transaction:tx});await grant(id,item,tx);await progress(id,'summon_3',1,tx);return{item,pity:c.pity,hardPity,wonFeatured,lostFiftyFifty,guaranteedFeatured:c.guaranteedFeatured};});}
+async function summonMany(id,count=1){
+ if(!Number.isInteger(count)||count<1||count>10)throw Error('You can summon between 1 and 10 times.');
+ await seed();
+ return sequelize.transaction(async tx=>{
+  const c=await char(id,tx),a=await lockAccount(id,tx);
+  const totalCost=BigInt(count)*250n;
+  if(BigInt(a.wallet)<totalCost)throw Error('This summon costs K'+totalCost.toString()+'. You need enough Kredits for the full pull.');
+  let balance=BigInt(a.wallet);
+  const results=[];
+  for(let i=0;i<count;i++){
+   balance-=250n;
+   await EconomyLedger.create({userId:id,amount:'-250',balanceType:'wallet',balanceAfter:balance.toString(),type:'rpg_summon',reason:'RPG summon '+(i+1)+'/'+count},{transaction:tx});
+   c.pity++;
+   const hardPity=c.pity>=50;
+   let item,wonFeatured=false,lostFiftyFifty=false;
+   if(hardPity){
+    item=ITEMS.find(x=>x.itemId==='starbreaker');
+    wonFeatured=true;
+    c.guaranteedFeatured=false;
+    c.pity=0;
+   }else{
+    item=rollItem();
+    if(item.rarity==='Legendary'){
+     if(c.guaranteedFeatured){
+      item=ITEMS.find(x=>x.itemId==='starbreaker');
+      wonFeatured=true;
+      c.guaranteedFeatured=false;
+     }else if(crypto.randomInt(0,2)===0){
+      item=ITEMS.find(x=>x.itemId==='starbreaker');
+      wonFeatured=true;
+     }else{
+      const standard=ITEMS.filter(x=>x.rarity==='Legendary'&&x.itemId!=='starbreaker');
+      item=standard[crypto.randomInt(0,standard.length)];
+      c.guaranteedFeatured=true;
+      lostFiftyFifty=true;
+     }
+     c.pity=0;
+    }
+   }
+   await grant(id,item,tx);
+   results.push({item,pity:c.pity,hardPity,wonFeatured,lostFiftyFifty,guaranteedFeatured:c.guaranteedFeatured});
+  }
+  a.wallet=balance.toString();
+  await a.save({transaction:tx});
+  await c.save({transaction:tx});
+  await progress(id,'summon_3',count,tx);
+  return{items:results,pity:c.pity,guaranteedFeatured:c.guaranteedFeatured,totalCost:totalCost.toString(),walletAfter:a.wallet};
+ });
+}
+async function summon(id){const result=await summonMany(id,1);return result.items[0];}
 async function collection(id){const rows=await RPGInventory.findAll({where:{userId:id}}),defs=await RPGItem.findAll({where:{itemId:rows.map(x=>x.itemId)}}),map=new Map(defs.map(x=>[x.itemId,x]));return rows.map(x=>({item:map.get(x.itemId),quantity:x.quantity,equipped:x.equipped})).filter(x=>x.item);}
 async function equip(id,itemId){return sequelize.transaction(async tx=>{const c=await char(id,tx);const owned=await RPGInventory.findOne({where:{userId:id,itemId},transaction:tx,lock:tx.LOCK.UPDATE});if(!owned)throw Error('You do not own that item.');const item=await RPGItem.findByPk(itemId,{transaction:tx});if(!item||!['weapon','armor'].includes(item.category))throw Error('That item cannot be equipped.');const all=await RPGInventory.findAll({where:{userId:id},transaction:tx,lock:tx.LOCK.UPDATE});for(const x of all){const d=await RPGItem.findByPk(x.itemId,{transaction:tx});if(d&&d.category===item.category&&x.equipped){x.equipped=false;await x.save({transaction:tx});}}owned.equipped=true;await owned.save({transaction:tx});const eq=await RPGInventory.findAll({where:{userId:id,equipped:true},transaction:tx}),defs=await RPGItem.findAll({where:{itemId:eq.map(x=>x.itemId)},transaction:tx});c.attack=10+(c.level-1)*2+defs.reduce((s,x)=>s+x.attack,0);c.defense=5+c.level-1+defs.reduce((s,x)=>s+x.defense,0);await c.save({transaction:tx});return{item,character:c};});}
 async function quests(id){const rows=await RPGQuest.findAll({where:{userId:id}}),map=new Map(rows.map(x=>[x.questId,x]));return QUESTS.map(q=>({...q,progress:map.get(q.id)?.progress||0,claimed:map.get(q.id)?.claimed||false}));}
 async function claimQuest(id,questId){const q=QUESTS.find(x=>x.id===questId);if(!q)throw Error('Unknown quest ID.');return sequelize.transaction(async tx=>{await lockAccount(id,tx);const r=await RPGQuest.findOne({where:{userId:id,questId},transaction:tx,lock:tx.LOCK.UPDATE});if(!r||r.progress<q.goal||r.claimed)throw Error('Quest is not ready to claim.');r.claimed=true;await r.save({transaction:tx});const balance=await wallet(id,q.reward,'RPG quest: '+q.name,tx);return{reward:q.reward,balance};});}
 async function status(id){return char(id);}
-module.exports={seed,adventure,rest,summon,collection,equip,quests,claimQuest,status};
+module.exports={seed,adventure,rest,summon,summonMany,collection,equip,quests,claimQuest,status};
