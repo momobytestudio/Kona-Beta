@@ -5,7 +5,7 @@ const rpg = require('./rpg');
 const MAX_TEST_WALLET = 9000000000000000000n;
 
 function validUserId(value) {
-    if (!/^\\d{17,20}$/.test(String(value))) throw new Error('Invalid Discord user ID.');
+    if (!/^\d{17,20}$/.test(String(value))) throw new Error('Invalid Discord user ID.');
 }
 
 async function setKredits(userId, actorId, mode) {
