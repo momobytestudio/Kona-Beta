@@ -218,6 +218,7 @@ process.on('uncaughtException', async (error) => {
       printSuccess(`Command synchronization complete (${client.commands.size} commands)`);
     } catch (error) {
       printError(`Failed to register commands: ${error.message}`);
+      errorLogStore.record(error, 'Slash command registration').catch(() => {});
     }
 
     printInfo(`Connected to ${client.guilds.cache.size} guilds`);
@@ -246,6 +247,7 @@ process.on('uncaughtException', async (error) => {
     printSuccess('Database initialized and all tables synced');
   } catch (err) {
     printError('Database initialization failed: ' + err.message);
+    errorLogStore.record(err, 'Database initialization').catch(() => {});
     process.exit(1);
   }
 
@@ -257,6 +259,7 @@ process.on('uncaughtException', async (error) => {
     await client.login(discordToken);
   } catch (error) {
     printError(`Startup failed: ${error.message}`);
+    errorLogStore.record(error, 'Discord login').catch(() => {});
     process.exit(1);
   }
 })();
