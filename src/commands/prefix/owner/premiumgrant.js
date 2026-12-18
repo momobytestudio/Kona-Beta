@@ -1,7 +1,7 @@
 const { ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, MessageFlags } = require('discord.js');
 const config = require('../../../config');
 const { PremiumHistory } = require('../../../data/models');
-const { selectServer, recordSourceChange, setSourceStatus } = require('../../../lib/premium/entitlements');
+const { getAccount, selectServer, recordSourceChange, setSourceStatus } = require('../../../lib/premium/entitlements');
 
 const SOURCE_PREFIX = 'kona-christmas-beta:';
 const MAX_WINNERS = 3;
@@ -61,6 +61,12 @@ module.exports = {
 
         const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
         const ownerId = guild.ownerId;
+        const account = await getAccount(ownerId);
+        if (account && account.selectedGuildId && account.selectedGuildId !== guildId) {
+            return message.reply(response('Server Slot Already Used',
+                'The owner of **' + guild.name + '** already has a Premium server assignment. The beta grant was not applied because each supporter account can assign benefits to only one server. Review that existing assignment before transferring it.'
+            ));
+        }
         await selectServer(ownerId, guildId);
         await recordSourceChange({
             sourceId,
