@@ -10,7 +10,7 @@ class StockCompany extends BaseModel {
             currentPrice: { type: DataTypes.BIGINT, allowNull: false },
             previousPrice: { type: DataTypes.BIGINT, allowNull: false },
             minPrice: { type: DataTypes.BIGINT, allowNull: false, defaultValue: '1' },
-            maxPrice: { type: DataTypes.BIGINT, allowNull: false, defaultValue: '1000000' },
+            maxPrice: { type: DataTypes.BIGINT, allowNull: false, defaultValue: '10000' },
             lastUpdatedAt: { type: DataTypes.DATE, allowNull: true }
         }, {
             sequelize,
