@@ -6,7 +6,8 @@ const {
     MessageFlags
 } = require('discord.js');
 const config = require('../../config');
-const { getAccount, moveFunds, transferKredits, claimReward, adjustWallet, getHistory, formatKredits } = require('../../lib/economy');
+const { getAccount, moveFunds, transferKredits, adjustWallet, getHistory, formatKredits } = require('../../lib/economy');
+const { syncAchievements } = require('../../lib/economyExtras');
 
 const COLOR = 0x2B2D31;
 
@@ -106,6 +107,8 @@ module.exports = {
             }
             try {
                 await transferKredits({ senderId: userId, recipientId: recipient.id, amount });
+                await syncAchievements(userId);
+                await syncAchievements(recipient.id);
             } catch (error) {
                 return message.reply(panel('Transfer Rejected', error.message));
             }
