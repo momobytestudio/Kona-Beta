@@ -33,7 +33,9 @@ function getPullCount(message, args) {
     const first = String(args[0] || '').toLowerCase();
     if (/^(?:[1-9]|10)$/.test(first)) return Number(first);
     if (first === 'roll' && /^(?:[1-9]|10)$/.test(String(args[1] || ''))) return Number(args[1]);
-    return first === 'roll' ? 1 : 0;
+    if (first === 'roll') return 1;
+    if (!first && /\\broll\\b/i.test(message.content)) return 1;
+    return 0;
 }
 
 function getAnimationKey(results) {
