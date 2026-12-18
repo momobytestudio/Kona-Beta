@@ -4,7 +4,7 @@ const { ErrorLog } = require('../../../data/models');
 const { createPaginationSession } = require('../../../lib/pagination');
 const { sanitize } = require('../../../lib/errorLogStore');
 
-const LOGS_PER_PAGE = 10;
+const LOGS_PER_PAGE = 5;
 const MAX_DISPLAY = 1000;
 
 function container(title, body) {
@@ -44,8 +44,8 @@ module.exports = {
             const body = pageLogs.map((log, index) => {
                 const number = pageIndex * LOGS_PER_PAGE + index + 1;
                 const time = new Date(log.createdAt).toLocaleString();
-                const stack = log.stack ? `\n\\`\\`\\`\n${sanitize(log.stack).slice(0, 900)}\n\\`\\`\\`` : '';
-                return `**${number}. [${sanitize(log.level).toUpperCase()}] ${sanitize(log.context)}** — \`${time}\`\n${sanitize(log.errorName)}: ${sanitize(log.message).slice(0, 700)}${stack}`;
+                const stack = log.stack ? `\n\\`\\`\\`\n${sanitize(log.stack).slice(0, 180)}\n\\`\\`\\`` : '';
+                return `**${number}. [${sanitize(log.level).toUpperCase()}] ${sanitize(log.context)}** — \`${time}\`\n${sanitize(log.errorName)}: ${sanitize(log.message).slice(0, 260)}${stack}`;
             }).join('\n\n');
             const view = container('**Error Logs**', body);
             view.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# Page ${pageIndex + 1}/${pages.length} · ${logs.length} stored errors`));
