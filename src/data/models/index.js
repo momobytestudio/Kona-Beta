@@ -47,6 +47,9 @@ const StockCompany = require('./StockCompany');
 const StockHolding = require('./StockHolding');
 const StockPriceHistory = require('./StockPriceHistory');
 const StockMarketMaker = require('./StockMarketMaker');
+const EconomyItem = require('./EconomyItem');
+const EconomyInventory = require('./EconomyInventory');
+const EconomyAchievement = require('./EconomyAchievement');
 
 // Initialize all models
 NoPrefix.init(sequelize);
@@ -86,6 +89,9 @@ StockCompany.init(sequelize);
 StockHolding.init(sequelize);
 StockPriceHistory.init(sequelize);
 StockMarketMaker.init(sequelize);
+EconomyItem.init(sequelize);
+EconomyInventory.init(sequelize);
+EconomyAchievement.init(sequelize);
 
 const models = {
     NoPrefix,
@@ -128,6 +134,9 @@ const models = {
     StockHolding,
     StockPriceHistory,
     StockMarketMaker,
+    EconomyItem,
+    EconomyInventory,
+    EconomyAchievement,
     sequelize
 };
 
