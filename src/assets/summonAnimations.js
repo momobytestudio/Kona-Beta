@@ -4,7 +4,7 @@ const SUMMON_ANIMATIONS = Object.freeze({
     gold: 'https://cdn.discordapp.com/attachments/1552829756926333118/1583518789037858926/summon_gold.gif?ex=6b26ae4b&is=6b255ccb&hm=2126aa418d879e2de4cef184134a7ad2ba9ab175953913261282ed4fd94c6fc4&'
 });
 
-const SUMMON_ANIMATION_DURATION_MS = 3600;
+const SUMMON_ANIMATION_EXPIRES_AT = Object.freeze({\n    blue: 1797697058000,\n    purple: 1797697083000,\n    gold: 1797697099000\n});\n\nconst SUMMON_ANIMATION_DURATION_MS = 3600;
 const SUMMON_ANIMATION_BUFFER_MS = 400;
 
 module.exports = {
