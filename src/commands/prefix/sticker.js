@@ -3,6 +3,8 @@ const {
     MessageFlags, PermissionFlagsBits
 } = require('discord.js');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
+const dns = require('node:dns/promises');
+const net = require('node:net');
 
 const MAX_STICKER_BYTES = 512 * 1024;
 const IMAGE_TYPES = new Set(['image/png', 'image/apng', 'image/gif']);
@@ -49,7 +51,7 @@ function detectImageType(buffer, declaredType = '') {
 }
 
 async function normalizeImage(buffer, type) {
-    if (type !== 'image/gif') return { buffer, type, filename: type === 'image/apng' ? 'sticker.apng' : 'sticker.png' };
+    if (type === 'image/apng') return { buffer, type, filename: 'sticker.apng' };
     const image = await loadImage(buffer);
     if (!image.width || !image.height) throw new Error('The GIF could not be decoded.');
     const canvas = createCanvas(320, 320);
@@ -58,23 +60,38 @@ async function normalizeImage(buffer, type) {
     const width = Math.round(image.width * scale);
     const height = Math.round(image.height * scale);
     context.drawImage(image, Math.round((320 - width) / 2), Math.round((320 - height) / 2), width, height);
-    return { buffer: canvas.toBuffer('image/png'), type: 'image/png', filename: 'sticker.png' };
+    return { buffer: canvas.toBuffer('image/png'), type: 'image/png', filename: 'sticker.png', convertedFromGif: type === 'image/gif' };
 }
 
-function validPublicUrl(raw) {
+function isPrivateAddress(address) {
+    if (net.isIPv4(address)) {
+        const p = address.split('.').map(Number);
+        return p[0] === 0 || p[0] === 10 || p[0] === 127 || (p[0] === 169 && p[1] === 254) ||
+            (p[0] === 172 && p[1] >= 16 && p[1] <= 31) || (p[0] === 192 && p[1] === 168) ||
+            (p[0] === 100 && p[1] >= 64 && p[1] <= 127) || p[0] >= 224;
+    }
+    const ip = address.toLowerCase();
+    return ip === '::' || ip === '::1' || ip.startsWith('fc') || ip.startsWith('fd') ||
+        ip.startsWith('fe8') || ip.startsWith('fe9') || ip.startsWith('fea') || ip.startsWith('feb') ||
+        ip.startsWith('ff') || ip.startsWith('::ffff:127.') || ip.startsWith('::ffff:10.') ||
+        ip.startsWith('::ffff:192.168.');
+}
+
+async function validPublicUrl(raw) {
     if (!URL_RE.test(raw)) return false;
     try {
         const url = new URL(raw);
+        if (url.username || url.password || (url.port && url.port !== '443')) return false;
         const host = url.hostname.toLowerCase();
-        if (['localhost', '127.0.0.1', '::1'].includes(host) || host.endsWith('.local')) return false;
-        if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return false;
-        return true;
+        if (host === 'localhost' || host.endsWith('.local')) return false;
+        const addresses = net.isIP(host) ? [{ address: host }] : await dns.lookup(host, { all: true, verbatim: true });
+        return addresses.length > 0 && addresses.every(item => !isPrivateAddress(item.address));
     } catch { return false; }
 }
 
 async function getSource(message, suppliedUrl) {
     if (suppliedUrl) {
-        if (!validPublicUrl(suppliedUrl)) throw new Error('Use a valid public HTTPS image URL.');
+        if (!await validPublicUrl(suppliedUrl)) throw new Error('Use a valid public HTTPS image URL.');
         const response = await fetch(suppliedUrl, { redirect: 'error', signal: AbortSignal.timeout(12000) });
         if (!response.ok) throw new Error(`Image download failed (HTTP ${response.status}).`);
         const type = (response.headers.get('content-type') || '').split(';')[0].toLowerCase();
