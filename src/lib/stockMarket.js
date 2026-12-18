@@ -39,7 +39,8 @@ async function initializeMarket() {
                 currentPrice: String(company.price),
                 previousPrice: String(company.price),
                 minPrice: '1',
-                maxPrice: '10000'
+                maxPrice: '10000',
+                lastUpdatedAt: hourBucket()
             }
         });
     }
