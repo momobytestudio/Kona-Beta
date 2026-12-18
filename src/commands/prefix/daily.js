@@ -4,7 +4,7 @@ const { claimReward, formatKredits } = require('../../lib/economy');
 
 function panel(title, body) {
     const box = new ContainerBuilder().setAccentColor(0x2B2D31)
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Daily Rewards\\n### ' + title))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Daily Rewards\n### ' + title))
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
     return { components: [box], flags: MessageFlags.IsComponentsV2 };
@@ -18,11 +18,11 @@ module.exports = {
         const action = String(args[0] || '').toLowerCase();
         if (action === 'claim') {
             const result = await claimReward({ userId: message.author.id, action: 'daily' });
-            return message.reply(panel('Daily Claimed', 'You received **' + formatKredits(result.amount) + '**.\\n**Daily streak:** ' + result.streak + ' day(s).\\n**Wallet:** ' + formatKredits(result.walletAfter)));
+            return message.reply(panel('Daily Claimed', 'You received **' + formatKredits(result.amount) + '**.\n**Daily streak:** ' + result.streak + ' day(s).\n**Wallet:** ' + formatKredits(result.walletAfter)));
         }
         if (action === 'streak') {
             const account = await EconomyAccount.findByPk(message.author.id);
-            return message.reply(panel('Daily Streak', '**Current streak:** ' + (account?.dailyStreak || 0) + ' day(s).\\nClaim once every 24 hours to keep it going.'));
+            return message.reply(panel('Daily Streak', '**Current streak:** ' + (account?.dailyStreak || 0) + ' day(s).\nClaim once every 24 hours to keep it going.'));
         }
         return message.reply(panel('Usage', 'Use `.daily claim` or `.daily streak`.'));
     }
