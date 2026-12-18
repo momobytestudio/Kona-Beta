@@ -1,6 +1,6 @@
 const { ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, MessageFlags } = require('discord.js');
 const { claimReward, formatKredits } = require('../../lib/economy');
-const { safeSyncAchievements: safeSyncAchievements: syncAchievements } = require('../../lib/economyExtras');
+const { safeSyncAchievements: syncAchievements } = require('../../lib/economyExtras');
 
 function panel(title, body) {
     const box = new ContainerBuilder().setAccentColor(0x2B2D31)
