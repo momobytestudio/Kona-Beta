@@ -52,7 +52,12 @@ module.exports = {
             if (!symbol || !/^\d{1,7}$/.test(shares) || BigInt(shares) <= 0n) {
                 return message.reply(panel('Usage', 'Use `.stocks ' + section + ' <symbol> <shares>`.'));
             }
-            let result;\n            try {\n                result = await tradeStock({ userId: message.author.id, symbol, shares, side: section });\n            } catch (error) {\n                return message.reply(panel('Trade Rejected', error.message));\n            }
+            let result;
+            try {
+                result = await tradeStock({ userId: message.author.id, symbol, shares, side: section });
+            } catch (error) {
+                return message.reply(panel('Trade Rejected', error.message));
+            }
             return message.reply(panel(section === 'buy' ? 'Shares Purchased' : 'Shares Sold',
                 '**Company:** ' + result.symbol + '\n' +
                 '**Shares:** ' + BigInt(result.shares).toLocaleString('en-US') + '\n' +
