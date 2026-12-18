@@ -169,7 +169,7 @@ module.exports = {
                 description: `Added by ${message.author.username}`.slice(0, 100),
                 tags: '✨'
             }, `Added by ${message.author.tag}`);
-            return message.reply(card('Sticker Added', `> Successfully added **${created.name}** to this server.\n> ID: \`${created.id}\``));
+            return message.reply(card('Sticker Added', `> Successfully added **${created.name}** to this server.\n> ID: \`${created.id}\`${source.convertedFromGif ? '\n> GIF converted to a static sticker using its first frame.' : ''}`));
         } catch (error) {
             const reason = error.code === 30039 ? 'This server has reached its sticker limit.'
                 : error.code === 50013 ? 'I am missing permission to manage stickers.'
