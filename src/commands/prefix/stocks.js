@@ -11,7 +11,7 @@ const { tradeStock, PORTFOLIO_CAP } = require('../../lib/stockTrading');
 
 function panel(title, body) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Stock Exchange\\n### ' + title))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Stock Exchange\n### ' + title))
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
     return { components: [container], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
@@ -36,12 +36,12 @@ module.exports = {
 
         if (!section) {
             return message.reply(panel('Exchange Commands',
-                '**.stocks market view** — View all 10 listed companies.\\n' +
-                '**.stocks stock view <symbol>** — View a company’s current price.\\n' +
-                '**.stocks history view <symbol>** — View recent hourly prices.\\n' +
-                '**.stocks portfolio view** — View your stock holdings.\\n' +
-                '**.stocks buy <symbol> <shares>** — Buy shares from the virtual market maker.\\n' +
-                '**.stocks sell <symbol> <shares>** — Sell shares to the virtual market maker.\\n\\n' +
+                '**.stocks market view** — View all 10 listed companies.\n' +
+                '**.stocks stock view <symbol>** — View a company’s current price.\n' +
+                '**.stocks history view <symbol>** — View recent hourly prices.\n' +
+                '**.stocks portfolio view** — View your stock holdings.\n' +
+                '**.stocks buy <symbol> <shares>** — Buy shares from the virtual market maker.\n' +
+                '**.stocks sell <symbol> <shares>** — Sell shares to the virtual market maker.\n\n' +
                 '-# Global market · Prices update hourly · Maximum portfolio value: K300,000.'
             ));
         }
@@ -49,16 +49,16 @@ module.exports = {
         if (section === 'buy' || section === 'sell') {
             const symbol = String(args[1] || '').toUpperCase();
             const shares = String(args[2] || '');
-            if (!symbol || !/^\\d{1,7}$/.test(shares) || BigInt(shares) <= 0n) {
+            if (!symbol || !/^\d{1,7}$/.test(shares) || BigInt(shares) <= 0n) {
                 return message.reply(panel('Usage', 'Use `.stocks ' + section + ' <symbol> <shares>`.'));
             }
             const result = await tradeStock({ userId: message.author.id, symbol, shares, side: section });
             return message.reply(panel(section === 'buy' ? 'Shares Purchased' : 'Shares Sold',
-                '**Company:** ' + result.symbol + '\\n' +
-                '**Shares:** ' + BigInt(result.shares).toLocaleString('en-US') + '\\n' +
-                '**Price per share:** ' + formatKredits(result.unitPrice) + '\\n' +
-                '**Trade total:** ' + formatKredits(result.total) + '\\n' +
-                '**Wallet after trade:** ' + formatKredits(result.walletAfter) + '\\n\\n' +
+                '**Company:** ' + result.symbol + '\n' +
+                '**Shares:** ' + BigInt(result.shares).toLocaleString('en-US') + '\n' +
+                '**Price per share:** ' + formatKredits(result.unitPrice) + '\n' +
+                '**Trade total:** ' + formatKredits(result.total) + '\n' +
+                '**Wallet after trade:** ' + formatKredits(result.walletAfter) + '\n\n' +
                 '-# Total portfolio value is capped at ' + formatKredits(PORTFOLIO_CAP) + '.'
             ));
         }
@@ -70,8 +70,8 @@ module.exports = {
                 '**' + company.symbol + '** · ' + company.name + ' — **' +
                 formatKredits(company.currentPrice) + '** ' + movement(company.currentPrice, company.previousPrice)
             );
-            return message.reply(panel('Global Market', lines.join('\\n') +
-                '\\n\\n-# Hourly updates · All servers share the same prices.'
+            return message.reply(panel('Global Market', lines.join('\n') +
+                '\n\n-# Hourly updates · All servers share the same prices.'
             ));
         }
 
@@ -82,12 +82,12 @@ module.exports = {
             if (!company) return message.reply(panel('Unknown Stock', 'That ticker is not listed. Run `.stocks market view`.'));
             const latest = await StockPriceHistory.findOne({ where: { symbol }, order: [['marketHour', 'DESC']] });
             return message.reply(panel(company.name,
-                '**Ticker:** ' + company.symbol + '\\n' +
-                '**Sector:** ' + company.sector + '\\n' +
-                '**Current price:** ' + formatKredits(company.currentPrice) + '\\n' +
-                '**Last hourly movement:** ' + movement(company.currentPrice, company.previousPrice) + '\\n' +
+                '**Ticker:** ' + company.symbol + '\n' +
+                '**Sector:** ' + company.sector + '\n' +
+                '**Current price:** ' + formatKredits(company.currentPrice) + '\n' +
+                '**Last hourly movement:** ' + movement(company.currentPrice, company.previousPrice) + '\n' +
                 '**Last market update:** ' + (company.lastUpdatedAt ? '<t:' + Math.floor(new Date(company.lastUpdatedAt).getTime() / 1000) + ':R>' : 'Pending') +
-                (latest ? '\\n**Recorded hourly price:** ' + formatKredits(latest.price) : '')
+                (latest ? '\n**Recorded hourly price:** ' + formatKredits(latest.price) : '')
             ));
         }
 
@@ -105,7 +105,7 @@ module.exports = {
                 '`' + new Date(point.marketHour).toISOString().slice(0, 16).replace('T', ' ') + ' UTC` — ' +
                 formatKredits(point.price) + ' (' + Number(point.changePercent).toFixed(2) + '%)'
             ) : ['No hourly history has been recorded yet.'];
-            return message.reply(panel(company.name + ' · Hourly History', lines.join('\\n')));
+            return message.reply(panel(company.name + ' · Hourly History', lines.join('\n')));
         }
 
         if (section === 'portfolio' && action === 'view') {
@@ -124,8 +124,8 @@ module.exports = {
                     ' shares · ' + formatKredits(value) + ' current value';
             });
             return message.reply(panel('Your Portfolio',
-                lines.join('\\n') + '\\n\\n**Total market value:** ' + formatKredits(total) +
-                '\\n**Portfolio cap:** K300,000'
+                lines.join('\n') + '\n\n**Total market value:** ' + formatKredits(total) +
+                '\n**Portfolio cap:** K300,000'
             ));
         }
 
