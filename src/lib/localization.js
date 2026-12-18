@@ -26,6 +26,9 @@ const STRINGS = {
     id: { languageSet: 'Bahasa server ini sekarang **{language}**.', languageCurrent: 'Server ini saat ini menggunakan **{language}**.', languageInvalid: 'Bahasa tidak didukung. Gunakan `{prefix}language list`.', languageList: '**Bahasa yang didukung**\n{languages}', languageUsage: 'Gunakan `{prefix}language set <code>` atau `{prefix}language list`.' }
 };
 
+const languageCache = new Map();
+const CACHE_TTL = 30000;
+
 function translate(language, key, vars = {}) {
     const template = STRINGS[language]?.[key] || STRINGS.en[key] || key;
     return template.replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? ''));
@@ -33,12 +36,21 @@ function translate(language, key, vars = {}) {
 
 async function getGuildLanguage(guildId) {
     if (!guildId) return 'en';
+    const cached = languageCache.get(guildId);
+    if (cached && Date.now() - cached.at < CACHE_TTL) return cached.language;
     try {
         const row = await GuildLanguage.findOne({ where: { guildId }, attributes: ['language'], raw: true });
-        return LANGUAGES[row?.language] ? row.language : 'en';
+        const language = LANGUAGES[row?.language] ? row.language : 'en';
+        languageCache.set(guildId, { language, at: Date.now() });
+        return language;
     } catch {
         return 'en';
     }
 }
 
-module.exports = { LANGUAGES, STRINGS, translate, getGuildLanguage };
+function clearGuildLanguageCache(guildId) {
+    if (guildId) languageCache.delete(guildId);
+    else languageCache.clear();
+}
+
+module.exports = { LANGUAGES, STRINGS, translate, getGuildLanguage, clearGuildLanguageCache };
