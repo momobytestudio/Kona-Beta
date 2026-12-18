@@ -187,6 +187,11 @@ async function getGuildLanguage(guildId) {
     try {
         const row = await GuildLanguage.findOne({ where: { guildId }, attributes: ['language'], raw: true });
         const language = LANGUAGES[row?.language] ? row.language : 'en';
+        if (languageCache.size >= 2000) {
+            const now = Date.now();
+            for (const [key, entry] of languageCache) if (now - entry.at >= CACHE_TTL) languageCache.delete(key);
+            if (languageCache.size >= 2000) languageCache.delete(languageCache.keys().next().value);
+        }
         languageCache.set(guildId, { language, at: Date.now() });
         return language;
     } catch {
