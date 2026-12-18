@@ -8,7 +8,7 @@ const {
 const { StockCompany, StockHolding, StockPriceHistory } = require('../../data/models');
 const { formatKredits } = require('../../lib/economy');
 const { tradeStock, PORTFOLIO_CAP } = require('../../lib/stockTrading');
-const { safeSyncAchievements: safeSyncAchievements: syncAchievements } = require('../../lib/economyExtras');
+const { safeSyncAchievements: syncAchievements } = require('../../lib/economyExtras');
 
 function panel(title, body) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
