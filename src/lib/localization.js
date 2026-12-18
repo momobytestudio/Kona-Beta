@@ -26,6 +26,18 @@ const STRINGS = {
     id: { languageSet: 'Bahasa server ini sekarang **{language}**.', languageCurrent: 'Server ini saat ini menggunakan **{language}**.', languageInvalid: 'Bahasa tidak didukung. Gunakan `{prefix}language list`.', languageList: '**Bahasa yang didukung**\n{languages}', languageUsage: 'Gunakan `{prefix}language set <code>` atau `{prefix}language list`.' }
 };
 
+
+Object.assign(STRINGS.en, { commandError: 'Something went wrong while running this command.' });
+Object.assign(STRINGS.fil, { commandError: 'Nagkaroon ng problema habang pinapatakbo ang command na ito.' });
+Object.assign(STRINGS.es, { commandError: 'Ocurrió un error al ejecutar este comando.' });
+Object.assign(STRINGS.pt, { commandError: 'Ocorreu um erro ao executar este comando.' });
+Object.assign(STRINGS.fr, { commandError: 'Une erreur est survenue lors de l’exécution de cette commande.' });
+Object.assign(STRINGS.de, { commandError: 'Beim Ausführen dieses Befehls ist ein Fehler aufgetreten.' });
+Object.assign(STRINGS.ja, { commandError: 'このコマンドの実行中にエラーが発生しました。' });
+Object.assign(STRINGS.ko, { commandError: '이 명령어를 실행하는 중 오류가 발생했습니다.' });
+Object.assign(STRINGS.zh, { commandError: '执行此命令时发生错误。' });
+Object.assign(STRINGS.id, { commandError: 'Terjadi kesalahan saat menjalankan perintah ini.' });
+
 const languageCache = new Map();
 const CACHE_TTL = 30000;
 
