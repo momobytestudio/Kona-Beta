@@ -4,7 +4,7 @@ const { formatKredits } = require('../../lib/economy');
 
 function panel(title, body) {
     const box = new ContainerBuilder().setAccentColor(0x2B2D31)
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Inventory\\n### ' + title))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Inventory\n### ' + title))
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
     return { components: [box], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
@@ -21,9 +21,9 @@ module.exports = {
             if (!items.length) return message.reply(panel('Your Inventory', 'Your inventory is empty. Visit `.shop browse` to see what is available.'));
             const lines = items.map(({ item, quantity }) =>
                 '**' + item.name + '** · `' + item.itemId + '` · x' + quantity +
-                '\\nResale value: ' + formatKredits(item.sellPrice) + ' each'
+                '\nResale value: ' + formatKredits(item.sellPrice) + ' each'
             );
-            return message.reply(panel('Your Inventory', lines.join('\\n\\n')));
+            return message.reply(panel('Your Inventory', lines.join('\n\n')));
         }
         if (action === 'sell') {
             const itemId = String(args[1] || '').toLowerCase();
@@ -34,7 +34,7 @@ module.exports = {
                 await syncAchievements(message.author.id);
                 return message.reply(panel('Items Sold',
                     'Sold **' + result.quantity + 'x ' + result.item.name + '** for **' + formatKredits(result.total) +
-                    '**.\\n**Wallet:** ' + formatKredits(result.walletAfter)
+                    '**.\n**Wallet:** ' + formatKredits(result.walletAfter)
                 ));
             } catch (error) {
                 return message.reply(panel('Sale Rejected', error.message));
