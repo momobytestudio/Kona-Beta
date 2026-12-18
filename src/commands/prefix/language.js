@@ -19,7 +19,7 @@ module.exports = {
     description: 'Set this server’s language',
     category: 'general',
     async execute(message, args = []) {
-        if (!message.guild) return reply(message, 'This command can only be used in a server.');
+        if (!message.guild) return reply(message, message.t?.('languageGuildOnly') || 'This command can only be used in a server.');
         const prefix = await require('../../data/models').GuildPrefix.getPrefix(message.guildId) || config.PREFIX;
         const sub = (args[0] || '').toLowerCase();
         if (sub === 'list') {
@@ -28,7 +28,7 @@ module.exports = {
             return reply(message, translate(lang, 'languageList', { languages: rows }));
         }
         if (sub === 'set') {
-            if (!message.member.permissions.has(PermissionFlagsBits.ManageGuild)) return reply(message, 'You need **Manage Server** permission to change the server language.');
+            if (!message.member.permissions.has(PermissionFlagsBits.ManageGuild)) return reply(message, translate(await getGuildLanguage(message.guildId), 'languagePermission'));
             const code = (args[1] || '').toLowerCase();
             if (!LANGUAGES[code]) {
                 const lang = await getGuildLanguage(message.guildId);
