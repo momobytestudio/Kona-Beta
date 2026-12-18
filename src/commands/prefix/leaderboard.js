@@ -19,7 +19,7 @@ module.exports = {
         if (String(args[0] || '').toLowerCase() !== 'global') {
             return message.reply(panel('Usage', 'Use `.leaderboard global wallet`, `.leaderboard global networth`, or `.leaderboard global stocks`.'));
         }
-        const type = String(args[1] || 'networth').toLowerCase();
+        const type = String(args[1] || '').toLowerCase();
         if (!['wallet', 'networth', 'stocks'].includes(type)) {
             return message.reply(panel('Usage', 'Choose `wallet`, `networth`, or `stocks`.'));
         }
