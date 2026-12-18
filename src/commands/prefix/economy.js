@@ -166,9 +166,9 @@ module.exports = {
                 return message.reply(panel('Adjustment Rejected', error.message));
             }
             return message.reply(panel('Wallet Adjustment Recorded',
-                '**Action:** ' + action + '\\n**User:** ' + target.username + '\\n**Amount:** ' + formatKredits(amount) +
-                '\\n**New wallet:** ' + formatKredits(result.balanceAfter) + '\\n**Reason:** ' + reason +
-                '\\n\\n-# Recorded in the append-only ledger with your owner ID.'
+                '**Action:** ' + action + '\n**User:** ' + target.username + '\n**Amount:** ' + formatKredits(amount) +
+                '\n**New wallet:** ' + formatKredits(result.balanceAfter) + '\n**Reason:** ' + reason +
+                '\n\n-# Recorded in the append-only ledger with your owner ID.'
             ));
         }
 
