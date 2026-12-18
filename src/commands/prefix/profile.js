@@ -5,7 +5,7 @@ const { StockHolding, StockCompany } = require('../../data/models');
 
 function panel(title, body) {
     const box = new ContainerBuilder().setAccentColor(0x2B2D31)
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Economy Profile\\n### ' + title))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Economy Profile\n### ' + title))
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
     return { components: [box], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
@@ -33,18 +33,18 @@ module.exports = {
             const stockValue = holdings.reduce((sum, item) => sum + BigInt(item.shares) * (prices.get(item.symbol) || 0n), 0n);
             const netWorth = BigInt(account.wallet) + BigInt(account.bank) + stockValue;
             return message.reply(panel(target.username,
-                '**Wallet:** ' + formatKredits(account.wallet) + '\\n' +
-                '**Bank:** ' + formatKredits(account.bank) + '\\n' +
-                '**Stocks:** ' + formatKredits(stockValue) + '\\n' +
-                '**Net worth:** ' + formatKredits(netWorth) + '\\n' +
-                '**Item types:** ' + inventory.length + '\\n' +
+                '**Wallet:** ' + formatKredits(account.wallet) + '\n' +
+                '**Bank:** ' + formatKredits(account.bank) + '\n' +
+                '**Stocks:** ' + formatKredits(stockValue) + '\n' +
+                '**Net worth:** ' + formatKredits(netWorth) + '\n' +
+                '**Item types:** ' + inventory.length + '\n' +
                 '**Achievements:** ' + achievements.length
             ));
         }
         if (action === 'achievements') {
             const owned = await syncAchievements(target.id);
             return message.reply(panel(target.username + ' · Achievements',
-                owned.length ? owned.map(item => '🏆 **' + item.name + '**').join('\\n') : 'No achievements unlocked yet.'
+                owned.length ? owned.map(item => '🏆 **' + item.name + '**').join('\n') : 'No achievements unlocked yet.'
             ));
         }
         return message.reply(panel('Usage', 'Use `.profile view [@user]` or `.profile achievements [@user]`.'));
