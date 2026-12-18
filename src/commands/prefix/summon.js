@@ -27,7 +27,7 @@ function panel(title, body, color = 0x2B2D31) {
 }
 
 function getPullCount(message, args) {
-    const invokedAlias = message.content.match(/\\bsummon(10|[1-9])\\b/i);
+    const invokedAlias = message.content.match(/\bsummon(10|[1-9])\b/i);
     if (invokedAlias) return Number(invokedAlias[1]);
     const first = String(args[0] || '').toLowerCase();
     if (/^(?:[1-9]|10)$/.test(first)) return Number(first);
