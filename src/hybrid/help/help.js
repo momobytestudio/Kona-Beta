@@ -172,6 +172,19 @@ const extraCategories = {
         catEmoji: 'cat_automation',
         commands: ['autoreact add', 'autoreact remove', 'autoreact list', 'autoreact reset', 'autopost add', 'autopost remove', 'autopost reset']
     },
+    rpg: {
+        name: 'RPG & Adventure',
+        description: 'Explore, battle, summon loot & complete quests',
+        catEmoji: 'cat_fun',
+        commands: [
+            'adventure start', 'adventure locations view',
+            'battle fight', 'battle status view', 'battle rest',
+            'equipment view', 'equipment equip <item-id>',
+            'summon roll', 'summon pity view',
+            'collection view', 'collection inspect <item-id>',
+            'quests view', 'quests claim <quest-id>'
+        ]
+    },
     profiles: {
         name: 'Profiles',
         description: 'User & bot profile customization',
