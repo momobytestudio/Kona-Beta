@@ -3,7 +3,7 @@ const { ACHIEVEMENTS, safeSyncAchievements: syncAchievements } = require('../../
 
 function panel(title, body) {
     const box = new ContainerBuilder().setAccentColor(0x2B2D31)
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Achievements\\n### ' + title))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Achievements\n### ' + title))
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
     return { components: [box], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
@@ -22,6 +22,6 @@ module.exports = {
         const lines = ACHIEVEMENTS.map(item =>
             (unlocked.has(item.id) ? '🏆' : '🔒') + ' **' + item.name + '** — ' + item.description
         );
-        return message.reply(panel('Your Achievements · ' + owned.length + '/' + ACHIEVEMENTS.length, lines.join('\\n')));
+        return message.reply(panel('Your Achievements · ' + owned.length + '/' + ACHIEVEMENTS.length, lines.join('\n')));
     }
 };
