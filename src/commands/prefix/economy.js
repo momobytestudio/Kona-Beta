@@ -47,7 +47,13 @@ module.exports = {
                 '**.economy admin remove @user <amount> <reason>** — Owner-only wallet debit.\n\n' +
                 '**.daily claim / streak** — Global daily reward and streak.\n' +
                 '**.weekly claim** — Global weekly reward.\n' +
-                '**.work start / jobs** — Earn Kredits through work.\n\n' +
+                '**.work start / jobs** — Earn Kredits through work.\n' +
+                '**.shop browse / buy <item-id> [quantity]** — Buy global shop items.\n' +
+                '**.inventory view / use / sell** — Manage your items.\n' +
+                '**.stocks market view / buy / sell / history** — Trade global stocks.\n' +
+                '**.profile view [@user]** — View an economy profile.\n' +
+                '**.achievements view** — View unlocked milestones.\n' +
+                '**.leaderboard global wallet / networth / stocks** — View global rankings.\n\n' +
                 '-# Balances are shared across every server. Server administrators cannot edit user balances.'
             ));
         }
