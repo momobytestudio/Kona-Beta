@@ -209,3 +209,20 @@ const dbReady = sequelize.sync()
 models.dbReady = dbReady;
 
 module.exports = models;
+
+/*
+: ! Aegis !
+    + Discord: itsfizys
+    + Portfolio: https://itsfiizys.com
+    + Community: https://discord.gg/8wfT8SfB5Z  (Melon )
+    + for any queries reach out Community or DM me.
+*/
+
+/**
+ * Project: Melon
+ * Author: itsfizys (Aegis)
+ * Organization: AeroX Development
+ * GitHub: https://github.com/itsfizys
+ * License: Custom
+ * © 2026 AeroX Development. All rights reserved.
+ */
