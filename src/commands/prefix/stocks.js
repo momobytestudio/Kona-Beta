@@ -5,7 +5,9 @@ const {
     SeparatorSpacingSize,
     MessageFlags
 } = require('discord.js');
-const { StockCompany, StockHolding, StockPriceHistory } = require('../../data/models');
+const { Op } = require('sequelize');
+const config = require('../../../config');
+const { StockCompany, StockHolding, StockPriceHistory, StockMarketMaker, EconomyLedger } = require('../../data/models');
 const { formatKredits } = require('../../lib/economy');
 const { tradeStock, PORTFOLIO_CAP } = require('../../lib/stockTrading');
 const { safeSyncAchievements: syncAchievements } = require('../../lib/economyExtras');
@@ -34,6 +36,60 @@ module.exports = {
     async execute(message, args = []) {
         const section = String(args[0] || '').toLowerCase();
         const action = String(args[1] || '').toLowerCase();
+
+        // Short owner-only KMA inspection commands.
+        const kmaAction = ({ view: 'view', inv: 'inventory', hi: 'history' })[section];
+        if (kmaAction) {
+            if (message.author.id !== String(config.OWNER_ID)) {
+                return message.reply(panel('Restricted', 'KMA inspection commands are reserved for the bot owner.'));
+            }
+            const maker = await StockMarketMaker.findByPk('KMA');
+            if (!maker) return message.reply(panel('KMA Offline', 'The Kona Market Authority has not initialized yet.'));
+            const cash = BigInt(maker.cashBalance || '0');
+            const inventory = maker.inventory || {};
+            const companies = await StockCompany.findAll({ order: [['symbol', 'ASC']] });
+
+            if (kmaAction === 'view') {
+                const totalShares = Object.values(inventory).reduce((sum, value) => sum + BigInt(value || '0'), 0n);
+                return message.reply(panel('Kona Market Authority', 
+                    '**Status:** Operational\n' +
+                    '**Cash liquidity:** ' + formatKredits(cash) + '\n' +
+                    '**Reserve shares:** ' + totalShares.toLocaleString('en-US') + '\n' +
+                    '**Last rebalance:** ' + (maker.lastRebalancedAt ? '<t:' + Math.floor(new Date(maker.lastRebalancedAt).getTime() / 1000) + ':R>' : 'Not recorded') +
+                    '\n\n-# KMA executes trades when users buy from or sell to the exchange.'
+                ));
+            }
+
+            if (kmaAction === 'inventory') {
+                const lines = companies.map(company => '**' + company.symbol + '** · ' +
+                    BigInt(inventory[company.symbol] || '0').toLocaleString('en-US') + ' shares');
+                return message.reply(panel('KMA Reserve Inventory', lines.join('\n') || 'No listed inventory.'));
+            }
+
+            const trades = await EconomyLedger.findAll({
+                where: {
+                    type: { [Op.in]: ['stock_buy', 'stock_sell'] },
+                    reason: { [Op.like]: 'Bought % shares of %' }
+                },
+                order: [['createdAt', 'DESC']],
+                limit: 10
+            });
+            const sells = await EconomyLedger.findAll({
+                where: {
+                    type: 'stock_sell',
+                    reason: { [Op.like]: 'Sold % shares to %' }
+                },
+                order: [['createdAt', 'DESC']],
+                limit: 10
+            });
+            const activity = [...trades, ...sells].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 10);
+            const lines = activity.map(entry =>
+                '<t:' + Math.floor(new Date(entry.createdAt).getTime() / 1000) + ':R> · ' +
+                (entry.type === 'stock_buy' ? 'KMA sold' : 'KMA bought') + ' · ' +
+                entry.reason + ' · ' + formatKredits(BigInt(entry.amount) < 0n ? -BigInt(entry.amount) : BigInt(entry.amount))
+            );
+            return message.reply(panel('KMA Recent Trade Activity', lines.join('\n') || 'No KMA trades have been recorded yet.'));
+        }
 
         if (!section) {
             return message.reply(panel('Exchange Commands',
