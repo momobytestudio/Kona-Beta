@@ -494,8 +494,8 @@ module.exports = {
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(
           'I couldn’t find **' + typedCommand.replace(/\\*/g, '') + '**.' +
-          (suggestions.length ? '\\n\\n**Did you mean?**\\n' + suggestions.map(item => '`' + prefixForHelp + item.name + '`').join(' · ') : '') +
-          '\\n\\nUse **' + prefixForHelp + 'help** to browse available commands.'
+          (suggestions.length ? '\n\n**Did you mean?**\n' + suggestions.map(item => '`' + prefixForHelp + item.name + '`').join(' · ') : '') +
+          '\n\nUse **' + prefixForHelp + 'help** to browse available commands.'
         ));
       return message.reply({ components: [container], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
     }
