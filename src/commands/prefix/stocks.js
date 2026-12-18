@@ -9,6 +9,7 @@ const {
 } = require('discord.js');
 const { Op } = require('sequelize');
 const config = require('../../config');
+const { createPaginationSession } = require('../../lib/pagination');
 const { StockCompany, StockHolding, StockPriceHistory, StockMarketMaker, EconomyLedger } = require('../../data/models');
 const { formatKredits } = require('../../lib/economy');
 const { tradeStock, PORTFOLIO_CAP } = require('../../lib/stockTrading');
@@ -126,18 +127,29 @@ module.exports = {
         if (section === 'market' && action === 'view') {
             const companies = await StockCompany.findAll({ order: [['symbol', 'ASC']] });
             if (!companies.length) return message.reply(panel('Market Starting', 'The exchange is initializing. Try again shortly.'));
-            const lines = companies.map(company =>
-                '**' + company.symbol + '** · ' + company.name + ' — **' +
-                formatKredits(company.currentPrice) + '** ' + movement(company.currentPrice, company.previousPrice)
-            );
+
             const marketDirection = companies.reduce((sum, company) =>
                 sum + (BigInt(company.currentPrice) - BigInt(company.previousPrice)), 0n
             );
             const marketChart = marketDirection >= 0n ? 'https://cdn.discordapp.com/attachments/1522091808543342643/1583493010111463547/Untitled8_20261218215923.png?ex=6b269649&is=6b2544c9&hm=6617a9f048f2b18ac137f06ba3d121d05acedeb376b4fafaeb3ffb89a19d716f&' : 'https://cdn.discordapp.com/attachments/1522091808543342643/1583493082748297346/Untitled8_20261218220034.png?ex=6b26965a&is=6b2544da&hm=0d37c87b74ebcb81c316571f316131fae6b267a157b804d01efa87db743a1017&';
-            return message.reply(panel('Global Market', lines.join('\n') +
-                '\n\n-# Hourly updates · KMA provides virtual market liquidity · Prices stay within company-specific bands.',
-                marketChart
-            ));
+
+            return createPaginationSession({
+                interactionOrMessage: message,
+                pages: companies,
+                totalPages: companies.length,
+                userId: message.author.id,
+                timeout: 120000,
+                renderPage: async (pageIndex, company) => {
+                    const body =
+                        '**Ticker:** ' + company.symbol + '\n' +
+                        '**Sector:** ' + company.sector + '\n' +
+                        '**Current price:** ' + formatKredits(company.currentPrice) + '\n' +
+                        '**Hourly movement:** ' + movement(company.currentPrice, company.previousPrice) + '\n' +
+                        '**Last market update:** ' + (company.lastUpdatedAt ? '<t:' + Math.floor(new Date(company.lastUpdatedAt).getTime() / 1000) + ':R>' : 'Pending') +
+                        '\n\n-# Hourly updates · KMA provides virtual market liquidity · Stock ' + (pageIndex + 1) + '/' + companies.length + '.';
+                    return panel(company.name + ' · ' + company.symbol, body, marketChart).components[0];
+                },
+            }).renderInitial();
         }
         if (section === 'stock' && action === 'view') {
             const symbol = String(args[2] || '').toUpperCase();
