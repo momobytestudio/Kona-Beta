@@ -395,6 +395,24 @@ const registry = {
       { name: 'invites',  description: 'View the invite leaderboard' },
     ]
   },
+  rpg: {
+    title: 'RPG & Adventure Commands',
+    commands: [
+      { name: 'adventure start', description: 'Explore and encounter enemies for XP, Kredits and loot' },
+      { name: 'adventure locations view', description: 'View expedition areas and level ranges' },
+      { name: 'battle fight', description: 'Fight an enemy encounter' },
+      { name: 'battle status view', description: 'View your character level, XP and stats' },
+      { name: 'battle rest', description: 'Restore your character HP' },
+      { name: 'equipment view', description: 'View currently equipped gear' },
+      { name: 'equipment equip <item-id>', description: 'Equip a weapon or armor piece' },
+      { name: 'summon roll', description: 'Spend K250 for a random equipment summon' },
+      { name: 'summon pity view', description: 'Check your 30-summon Epic-or-better pity' },
+      { name: 'collection view', description: 'View your RPG item collection' },
+      { name: 'collection inspect <item-id>', description: 'Inspect a collected item' },
+      { name: 'quests view', description: 'View your global RPG quests' },
+      { name: 'quests claim <quest-id>', description: 'Claim a completed quest reward' },
+    ]
+  },
   userprofile: {
     title: 'User Profile Commands',
     commands: [
