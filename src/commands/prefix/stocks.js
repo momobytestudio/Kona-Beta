@@ -3,7 +3,9 @@ const {
     TextDisplayBuilder,
     SeparatorBuilder,
     SeparatorSpacingSize,
-    MessageFlags
+    MessageFlags,
+    MediaGalleryBuilder,
+    MediaGalleryItemBuilder
 } = require('discord.js');
 const { Op } = require('sequelize');
 const config = require('../../../config');
@@ -12,11 +14,16 @@ const { formatKredits } = require('../../lib/economy');
 const { tradeStock, PORTFOLIO_CAP } = require('../../lib/stockTrading');
 const { safeSyncAchievements: syncAchievements } = require('../../lib/economyExtras');
 
-function panel(title, body) {
+function panel(title, body, chartImage = null) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Stock Exchange\n### ' + title))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Stock Exchange\\n### ' + title))
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
+    if (chartImage) {
+        container.addMediaGalleryComponents(
+            new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(chartImage))
+        );
+    }
     return { components: [container], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
 }
 
@@ -123,11 +130,15 @@ module.exports = {
                 '**' + company.symbol + '** · ' + company.name + ' — **' +
                 formatKredits(company.currentPrice) + '** ' + movement(company.currentPrice, company.previousPrice)
             );
-            return message.reply(panel('Global Market', lines.join('\n') +
-                '\n\n-# Hourly updates · KMA provides virtual market liquidity · Prices stay within company-specific bands.'
+            const marketDirection = companies.reduce((sum, company) =>
+                sum + (BigInt(company.currentPrice) - BigInt(company.previousPrice)), 0n
+            );
+            const marketChart = marketDirection >= 0n ? 'https://cdn.discordapp.com/attachments/1522091808543342643/1583493010111463547/Untitled8_20261218215923.png?ex=6b269649&is=6b2544c9&hm=6617a9f048f2b18ac137f06ba3d121d05acedeb376b4fafaeb3ffb89a19d716f&' : 'https://cdn.discordapp.com/attachments/1522091808543342643/1583493082748297346/Untitled8_20261218220034.png?ex=6b26965a&is=6b2544da&hm=0d37c87b74ebcb81c316571f316131fae6b267a157b804d01efa87db743a1017&';
+            return message.reply(panel('Global Market', lines.join('\\n') +
+                '\\n\\n-# Hourly updates · KMA provides virtual market liquidity · Prices stay within company-specific bands.',
+                marketChart
             ));
         }
-
         if (section === 'stock' && action === 'view') {
             const symbol = String(args[2] || '').toUpperCase();
             if (!symbol) return message.reply(panel('Usage', 'Use `.stocks stock view <symbol>`.'));
