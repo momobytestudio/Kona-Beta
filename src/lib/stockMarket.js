@@ -19,8 +19,8 @@ const COMPANIES = [
 ];
 
 const MARKET_MAKER_ID = 'KMA';
-const INITIAL_MARKET_MAKER_CASH = '5000000';
-const INITIAL_INVENTORY_PER_STOCK = '10000';
+const INITIAL_MARKET_MAKER_CASH = '50000000';
+const INITIAL_INVENTORY_PER_STOCK = '100000';
 let timer = null;
 let tickInProgress = false;
 
