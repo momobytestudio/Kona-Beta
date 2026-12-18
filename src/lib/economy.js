@@ -117,7 +117,7 @@ async function claimReward({ userId, action }) {
     const rewards = {
         daily: { amount: 500n, cooldownMs: 24 * 60 * 60 * 1000, reason: 'Daily reward' },
         weekly: { amount: 2500n, cooldownMs: 7 * 24 * 60 * 60 * 1000, reason: 'Weekly reward' },
-        work: { amount: BigInt(100 + require('crypto').randomInt(0, 201)), cooldownMs: 30 * 60 * 1000, reason: 'Work earnings' }
+        work: { amount: BigInt(100 + require('crypto').randomInt(0, 101)), cooldownMs: 4 * 60 * 60 * 1000, reason: 'Work earnings' }
     };
     const reward = rewards[action];
     if (!reward) throw new Error('Unknown reward action.');
