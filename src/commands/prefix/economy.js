@@ -6,7 +6,7 @@ const {
     MessageFlags
 } = require('discord.js');
 const config = require('../../config');
-const { getAccount, moveFunds, transferKredits, getHistory, formatKredits } = require('../../lib/economy');
+const { getAccount, moveFunds, transferKredits, claimReward, adjustWallet, getHistory, formatKredits } = require('../../lib/economy');
 
 const COLOR = 0x2B2D31;
 
@@ -118,6 +118,31 @@ module.exports = {
                     sign + formatKredits(amount).replace('K', 'K') + '** · ' + entry.type + ' (' + entry.balanceType + ')';
             }) : ['No transactions recorded yet.'];
             return message.reply(panel('Transaction History', lines.join('\n')));
+        }
+
+        if (sub === 'admin') {
+            if (userId !== config.OWNER_ID) {
+                return message.reply(panel('Owner Only', 'Only the Kona bot owner can make audited economy adjustments. Server owners and server administrators cannot add or remove Kredits.'));
+            }
+            const action = String(args[1] || '').toLowerCase();
+            const target = message.mentions.users.first();
+            const amount = parseAmount(args[3]);
+            const reason = args.slice(4).join(' ').trim();
+            if (!['add', 'remove'].includes(action) || !target || target.bot || !amount || reason.length < 3) {
+                return message.reply(panel('Usage', 'Use `.economy admin add @user <amount> <reason>` or `.economy admin remove @user <amount> <reason>`.'));
+            }
+            const result = await adjustWallet({
+                userId: target.id,
+                amount,
+                direction: action,
+                reason,
+                actorId: userId
+            });
+            return message.reply(panel('Wallet Adjustment Recorded',
+                '**Action:** ' + action + '\\n**User:** ' + target.username + '\\n**Amount:** ' + formatKredits(amount) +
+                '\\n**New wallet:** ' + formatKredits(result.balanceAfter) + '\\n**Reason:** ' + reason +
+                '\\n\\n-# Recorded in the append-only ledger with your owner ID.'
+            ));
         }
 
         if (sub === 'info') {
