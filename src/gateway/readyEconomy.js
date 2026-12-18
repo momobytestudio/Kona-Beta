@@ -5,8 +5,10 @@ module.exports = {
     async execute() {
         try {
             const { seedShop } = require('../lib/economyExtras');
+            const { seed: seedRPG } = require('../lib/rpg');
             await seedShop();
-            console.log('[ECONOMY] Global Kredits shop initialized.');
+            await seedRPG();
+            console.log('[ECONOMY] Global Kredits shop and RPG item catalog initialized.');
         } catch (error) {
             console.error('[ECONOMY] Shop initialization failed:', error.message);
         }

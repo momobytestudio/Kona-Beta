@@ -50,6 +50,10 @@ const StockMarketMaker = require('./StockMarketMaker');
 const EconomyItem = require('./EconomyItem');
 const EconomyInventory = require('./EconomyInventory');
 const EconomyAchievement = require('./EconomyAchievement');
+const RPGCharacter = require('./RPGCharacter');
+const RPGItem = require('./RPGItem');
+const RPGInventory = require('./RPGInventory');
+const RPGQuest = require('./RPGQuest');
 
 // Initialize all models
 NoPrefix.init(sequelize);
@@ -92,6 +96,10 @@ StockMarketMaker.init(sequelize);
 EconomyItem.init(sequelize);
 EconomyInventory.init(sequelize);
 EconomyAchievement.init(sequelize);
+RPGCharacter.init(sequelize);
+RPGItem.init(sequelize);
+RPGInventory.init(sequelize);
+RPGQuest.init(sequelize);
 
 const models = {
     NoPrefix,
@@ -137,6 +145,10 @@ const models = {
     EconomyItem,
     EconomyInventory,
     EconomyAchievement,
+    RPGCharacter,
+    RPGItem,
+    RPGInventory,
+    RPGQuest,
     sequelize
 };
 

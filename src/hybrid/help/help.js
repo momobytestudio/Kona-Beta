@@ -172,6 +172,35 @@ const extraCategories = {
         catEmoji: 'cat_automation',
         commands: ['autoreact add', 'autoreact remove', 'autoreact list', 'autoreact reset', 'autopost add', 'autopost remove', 'autopost reset']
     },
+    economy: {
+        name: 'Kredits Economy',
+        description: 'Global wallet, bank, rewards, shop & stock market',
+        catEmoji: 'cat_social',
+        commands: [
+            'economy balance view [@user]', 'economy bank view',
+            'economy bank deposit <amount>', 'economy bank withdraw <amount>',
+            'economy pay send @user <amount>', 'economy history view [@user]',
+            'economy info view', 'daily claim', 'daily streak', 'weekly claim',
+            'work start', 'work jobs', 'shop browse', 'shop buy <item-id> [quantity]',
+            'inventory view', 'inventory use', 'inventory sell',
+            'stocks market view', 'stocks buy', 'stocks sell', 'stocks history',
+            'profile view [@user]', 'achievements view',
+            'leaderboard global wallet', 'leaderboard global networth', 'leaderboard global stocks'
+        ]
+    },
+    rpg: {
+        name: 'RPG & Adventure',
+        description: 'Explore, battle, summon loot & complete quests',
+        catEmoji: 'cat_fun',
+        commands: [
+            'adventure start', 'adventure locations view',
+            'battle fight', 'battle status view', 'battle rest',
+            'equipment view', 'equipment equip <item-id>',
+            'summon1 through summon10', 'summon pity view',
+            'collection view', 'collection inspect <item-id>',
+            'quests view', 'quests claim <quest-id>'
+        ]
+    },
     profiles: {
         name: 'Profiles',
         description: 'User & bot profile customization',

@@ -395,6 +395,45 @@ const registry = {
       { name: 'invites',  description: 'View the invite leaderboard' },
     ]
   },
+  economy: {
+    title: 'Kredits Economy Commands',
+    commands: [
+      { name: 'economy balance view [@user]', description: 'View a global wallet, bank and total balance' },
+      { name: 'economy bank view', description: 'View your bank balance' },
+      { name: 'economy bank deposit <amount>', description: 'Deposit wallet Kredits into your bank' },
+      { name: 'economy bank withdraw <amount>', description: 'Withdraw bank Kredits into your wallet' },
+      { name: 'economy pay send @user <amount>', description: 'Transfer Kredits to another user' },
+      { name: 'economy history view [@user]', description: 'View recent account transactions' },
+      { name: 'economy info view', description: 'Learn how the global Kredits economy works' },
+      { name: 'daily claim / daily streak', description: 'Claim your daily reward and check your streak' },
+      { name: 'weekly claim', description: 'Claim your weekly Kredits reward' },
+      { name: 'work start / work jobs', description: 'Earn Kredits through work' },
+      { name: 'shop browse / shop buy <item-id>', description: 'Browse and purchase shop items' },
+      { name: 'inventory view / use / sell', description: 'Manage your economy inventory' },
+      { name: 'stocks market view / buy / sell / history', description: 'Trade shares on the global stock market' },
+      { name: 'profile view [@user]', description: 'View an economy profile' },
+      { name: 'achievements view', description: 'View unlocked economy milestones' },
+      { name: 'leaderboard global wallet / networth / stocks', description: 'View global economy rankings' },
+    ]
+  },
+  rpg: {
+    title: 'RPG & Adventure Commands',
+    commands: [
+      { name: 'adventure start', description: 'Explore and encounter enemies for XP, Kredits and loot' },
+      { name: 'adventure locations view', description: 'View expedition areas and level ranges' },
+      { name: 'battle fight', description: 'Fight an enemy encounter' },
+      { name: 'battle status view', description: 'View your character level, XP and stats' },
+      { name: 'battle rest', description: 'Restore your character HP' },
+      { name: 'equipment view', description: 'View currently equipped gear' },
+      { name: 'equipment equip <item-id>', description: 'Equip a weapon or armor piece' },
+      { name: 'summon1 through summon10', description: 'Perform 1–10 animated equipment pulls; each pull costs K250' },
+      { name: 'summon pity view', description: 'Check your 50-summon Starbreaker guarantee' },
+      { name: 'collection view', description: 'View your RPG item collection' },
+      { name: 'collection inspect <item-id>', description: 'Inspect a collected item' },
+      { name: 'quests view', description: 'View your global RPG quests' },
+      { name: 'quests claim <quest-id>', description: 'Claim a completed quest reward' },
+    ]
+  },
   userprofile: {
     title: 'User Profile Commands',
     commands: [
