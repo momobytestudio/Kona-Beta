@@ -485,7 +485,7 @@ module.exports = {
       };
       const suggestions = knownCommands
         .map(name => ({ name, score: distance(typedCommand, name) }))
-        .filter(item => item.score <= Math.max(1, Math.floor(typedCommand.length * 0.0 + 1)))
+        .filter(item => item.score <= 1)
         .sort((a, b) => a.score - b.score || a.name.localeCompare(b.name))
         .slice(0, 3);
       const prefixForHelp = serverPrefix || config.PREFIX;
