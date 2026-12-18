@@ -9,6 +9,7 @@ const {
 const rpg = require('../../lib/rpg');
 const {
     SUMMON_ANIMATIONS,
+    SUMMON_ANIMATION_EXPIRES_AT,
     SUMMON_ANIMATION_DURATION_MS,
     SUMMON_ANIMATION_BUFFER_MS
 } = require('../../assets/summonAnimations');
@@ -63,7 +64,7 @@ function formatResults(results) {
 async function playAnimation(message, rarity) {
     const key = RARITY_ANIMATION[rarity] || 'blue';
     const url = SUMMON_ANIMATIONS[key];
-    if (!url) return false;
+    if (!url || Date.now() >= (SUMMON_ANIMATION_EXPIRES_AT[key] || 0)) return false;
     try {
         const animation = new EmbedBuilder()
             .setColor(RARITY_COLORS[rarity] || 0x2B2D31)
