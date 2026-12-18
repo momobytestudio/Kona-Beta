@@ -55,7 +55,8 @@ module.exports = {
             }
             let result;
             try {
-                result = await tradeStock({ userId: message.author.id, symbol, shares, side: section });\n                await syncAchievements(message.author.id);
+                result = await tradeStock({ userId: message.author.id, symbol, shares, side: section });
+                await syncAchievements(message.author.id);
             } catch (error) {
                 return message.reply(panel('Trade Rejected', error.message));
             }
