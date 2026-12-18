@@ -8,6 +8,7 @@ const {
 const { StockCompany, StockHolding, StockPriceHistory } = require('../../data/models');
 const { formatKredits } = require('../../lib/economy');
 const { tradeStock, PORTFOLIO_CAP } = require('../../lib/stockTrading');
+const { syncAchievements } = require('../../lib/economyExtras');
 
 function panel(title, body) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -54,7 +55,7 @@ module.exports = {
             }
             let result;
             try {
-                result = await tradeStock({ userId: message.author.id, symbol, shares, side: section });
+                result = await tradeStock({ userId: message.author.id, symbol, shares, side: section });\n                await syncAchievements(message.author.id);
             } catch (error) {
                 return message.reply(panel('Trade Rejected', error.message));
             }
