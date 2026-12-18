@@ -107,7 +107,7 @@ module.exports = {
                 return message.reply(panel('Usage', 'Use `.economy pay send @user <amount>`.'));
             }
             const recipient = message.mentions.users.first();
-            const amount = parseAmount(args[2]);
+            const amount = parseAmount(args[3]);
             if (!recipient || recipient.bot || !amount) {
                 return message.reply(panel('Invalid Transfer', 'Mention a real user and provide a whole-number amount. Example: `.economy pay send @user 500`.'));
             }
