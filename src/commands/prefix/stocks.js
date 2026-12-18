@@ -78,7 +78,7 @@ module.exports = {
                 formatKredits(company.currentPrice) + '** ' + movement(company.currentPrice, company.previousPrice)
             );
             return message.reply(panel('Global Market', lines.join('\n') +
-                '\n\n-# Hourly updates · All servers share the same prices.'
+                '\n\n-# Hourly updates · KMA provides virtual market liquidity · Prices stay within company-specific bands.'
             ));
         }
 
