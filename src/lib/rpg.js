@@ -10,7 +10,10 @@ const ITEMS=[
  ['dawnkeeper','Dawnkeeper','A standard legendary blade blessed by dawn.','Legendary','weapon',36,0,30],
  ['cloth_armor','Cloth Armor','Simple starter protection.','Common','armor',0,2,3000],
  ['iron_armor','Iron Armor','Reinforced protection.','Uncommon','armor',0,8,1500],
- ['astral_mail','Astral Mail','Armor woven from starlight.','Epic','armor',0,22,160]
+ ['astral_mail','Astral Mail','Armor woven from starlight.','Epic','armor',0,22,160],
+ ['enhancement_stone','Enhancement Stone','A material used for future equipment upgrades.','Common','material',0,0,1200],
+ ['rift_core','Rift Core','A condensed core recovered from rift enemies.','Rare','material',0,0,500],
+ ['star_fragment','Star Fragment','A fragment of concentrated star energy.','Epic','material',0,0,180]
 ].map(([itemId,name,description,rarity,category,attack,defense,weight])=>({itemId,name,description,rarity,category,attack,defense,weight}));
 const QUESTS=[{id:'adventure_1',name:'First Steps',description:'Complete 1 adventure',goal:1,reward:300},{id:'hunt_5',name:'Monster Hunter',description:'Win 5 battles',goal:5,reward:900},{id:'summon_3',name:'Call of Fortune',description:'Summon 3 times',goal:3,reward:500}];
 const ENEMIES=[{name:'Mossling',hp:14,attack:7,xp:25,reward:90},{name:'Cave Wolf',hp:18,attack:11,xp:38,reward:140},{name:'Ash Golem',hp:25,attack:15,xp:55,reward:210},{name:'Rift Stalker',hp:35,attack:20,xp:80,reward:300}];
@@ -24,20 +27,23 @@ async function addXP(c,n){let xp=BigInt(c.xp)+BigInt(n),levels=0;while(xp>=BigIn
 async function progress(id,questId,n,tx){const q=QUESTS.find(x=>x.id===questId);if(!q)return;const [r]=await RPGQuest.findOrCreate({where:{userId:id,questId},defaults:{userId:id,questId},transaction:tx});if(!r.claimed){r.progress=Math.min(q.goal,r.progress+n);await r.save({transaction:tx});}}
 function rollItem(){const total=ITEMS.reduce((s,x)=>s+x.weight,0);let n=crypto.randomInt(1,total+1);for(const x of ITEMS){n-=x.weight;if(n<=0)return x;}return ITEMS[0];}
 async function grant(id,item,tx){const [r]=await RPGInventory.findOrCreate({where:{userId:id,itemId:item.itemId},defaults:{userId:id,itemId:item.itemId,quantity:0},transaction:tx});r.quantity++;await r.save({transaction:tx});}
-async function adventure(id){return sequelize.transaction(async tx=>{const c=await char(id,tx),now=Date.now();if(c.lastAdventureAt&&now-new Date(c.lastAdventureAt).getTime()<1800000)throw Error('Adventure cooldown active. Try again <t:'+Math.ceil((new Date(c.lastAdventureAt).getTime()+1800000)/1000)+':R>.');if(c.hp<=0)throw Error('Your character is exhausted. Use .battle rest.');const enemy=ENEMIES[c.level<3?0:c.level<7?1:c.level<12?2:3];const dealt=c.attack+crypto.randomInt(0,8),won=dealt>=enemy.hp;const damage=won?Math.max(1,Math.floor(enemy.attack/2)-c.defense):Math.max(1,enemy.attack*2-c.defense);c.hp=Math.max(0,c.hp-damage);c.lastAdventureAt=new Date(now);const levels=await addXP(c,won?enemy.xp:Math.floor(enemy.xp/3));await c.save({transaction:tx});const reward=won?enemy.reward:Math.floor(enemy.reward/4);const balance=await wallet(id,reward,won?'RPG victory':'RPG retreat',tx);await progress(id,'adventure_1',1,tx);if(won)await progress(id,'hunt_5',1,tx);let drop=null;if(won&&crypto.randomInt(1,101)<=28){drop=rollItem();await grant(id,drop,tx);}return{enemy,won,reward,xp:won?enemy.xp:Math.floor(enemy.xp/3),levels,hp:c.hp,maxHp:c.maxHp,balance,drop};});}
+async function adventure(id,options={}){return sequelize.transaction(async tx=>{const c=await char(id,tx),now=Date.now();if(!options.ignoreCooldown&&c.lastAdventureAt&&now-new Date(c.lastAdventureAt).getTime()<1800000)throw Error('Adventure cooldown active. Try again <t:'+Math.ceil((new Date(c.lastAdventureAt).getTime()+1800000)/1000)+':R>.');if(c.hp<=0)throw Error('Your character is exhausted. Use .battle rest.');const enemy=options.enemy||ENEMIES[c.level<3?0:c.level<7?1:c.level<12?2:3];const dealt=c.attack+crypto.randomInt(0,8),won=dealt>=enemy.hp;const damage=won?Math.max(1,Math.floor(enemy.attack/2)-c.defense):Math.max(1,enemy.attack*2-c.defense);c.hp=Math.max(0,c.hp-damage);c.lastAdventureAt=new Date(now);const levels=await addXP(c,won?enemy.xp:Math.floor(enemy.xp/3));await c.save({transaction:tx});const reward=won?enemy.reward:Math.floor(enemy.reward/4);const balance=await wallet(id,reward,won?'RPG victory':'RPG retreat',tx);await progress(id,'adventure_1',1,tx);if(won)await progress(id,'hunt_5',1,tx);let drop=null;if(won&&crypto.randomInt(1,101)<=28){drop=rollItem();await grant(id,drop,tx);}return{enemy,won,reward,xp:won?enemy.xp:Math.floor(enemy.xp/3),levels,hp:c.hp,maxHp:c.maxHp,balance,drop};});}
 async function rest(id){return sequelize.transaction(async tx=>{const c=await char(id,tx);c.hp=c.maxHp;await c.save({transaction:tx});return c;});}
-async function summonMany(id,count=1){
+async function summonMany(id,count=1,options={}){
+ const free=options.free===true;
  if(!Number.isInteger(count)||count<1||count>10)throw Error('You can summon between 1 and 10 times.');
  await seed();
  return sequelize.transaction(async tx=>{
   const c=await char(id,tx),a=await lockAccount(id,tx);
   const totalCost=BigInt(count)*250n;
-  if(BigInt(a.wallet)<totalCost)throw Error('This summon costs K'+totalCost.toString()+'. You need enough Kredits for the full pull.');
+  if(!free&&BigInt(a.wallet)<totalCost)throw Error('This summon costs K'+totalCost.toString()+'. You need enough Kredits for the full pull.');
   let balance=BigInt(a.wallet);
   const results=[];
   for(let i=0;i<count;i++){
-   balance-=250n;
-   await EconomyLedger.create({userId:id,amount:'-250',balanceType:'wallet',balanceAfter:balance.toString(),type:'rpg_summon',reason:'RPG summon '+(i+1)+'/'+count},{transaction:tx});
+   if(!free){
+    balance-=250n;
+    await EconomyLedger.create({userId:id,amount:'-250',balanceType:'wallet',balanceAfter:balance.toString(),type:'rpg_summon',reason:'RPG summon '+(i+1)+'/'+count},{transaction:tx});
+   }
    c.pity++;
    const hardPity=c.pity>=50;
    let item,wonFeatured=false,lostFiftyFifty=false;
@@ -68,11 +74,10 @@ async function summonMany(id,count=1){
    await grant(id,item,tx);
    results.push({item,pity:c.pity,hardPity,wonFeatured,lostFiftyFifty,guaranteedFeatured:c.guaranteedFeatured});
   }
-  a.wallet=balance.toString();
-  await a.save({transaction:tx});
+  if(!free){a.wallet=balance.toString();await a.save({transaction:tx});}
   await c.save({transaction:tx});
   await progress(id,'summon_3',count,tx);
-  return{items:results,pity:c.pity,guaranteedFeatured:c.guaranteedFeatured,totalCost:totalCost.toString(),walletAfter:a.wallet};
+  return{items:results,pity:c.pity,guaranteedFeatured:c.guaranteedFeatured,totalCost:free?'0':totalCost.toString(),walletAfter:a.wallet,free};
  });
 }
 async function summon(id){const result=await summonMany(id,1);return result.items[0];}
