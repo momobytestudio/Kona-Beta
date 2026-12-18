@@ -462,6 +462,44 @@ module.exports = {
       }
     }
 
+    // Give feedback for mistyped prefix commands without treating ordinary chat as a command.
+    if (!resolvedCmd && messageContent && usedPrefixStr) {
+      const typedCommand = messageContent.split(/\\s+/)[0].toLowerCase();
+      const knownCommands = [...new Set(
+        [...client.prefixCommands.values()].flatMap(command => [command.name, ...(command.aliases || [])])
+          .filter(name => typeof name === 'string' && name.length > 0)
+          .map(name => name.toLowerCase())
+      )];
+      const distance = (a, b) => {
+        const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+        for (let i = 1; i <= a.length; i++) {
+          let diagonal = row[0];
+          row[0] = i;
+          for (let j = 1; j <= b.length; j++) {
+            const above = row[j];
+            row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+            diagonal = above;
+          }
+        }
+        return row[b.length];
+      };
+      const suggestions = knownCommands
+        .map(name => ({ name, score: distance(typedCommand, name) }))
+        .filter(item => item.score <= Math.max(1, Math.floor(typedCommand.length * 0.0 + 1)))
+        .sort((a, b) => a.score - b.score || a.name.localeCompare(b.name))
+        .slice(0, 3);
+      const prefixForHelp = serverPrefix || config.PREFIX;
+      const container = new ContainerBuilder().setAccentColor(0x2B2D31)
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Unknown Command'))
+        .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent(
+          'I couldn’t find **' + typedCommand.replace(/\\*/g, '') + '**.' +
+          (suggestions.length ? '\\n\\n**Did you mean?**\\n' + suggestions.map(item => '`' + prefixForHelp + item.name + '`').join(' · ') : '') +
+          '\\n\\nUse **' + prefixForHelp + 'help** to browse available commands.'
+        ));
+      return message.reply({ components: [container], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
+    }
+
     if (inAiChannel) {
       if (!hasApiKey()) {
         return;
