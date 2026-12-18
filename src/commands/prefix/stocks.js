@@ -7,6 +7,7 @@ const {
 } = require('discord.js');
 const { StockCompany, StockHolding, StockPriceHistory } = require('../../data/models');
 const { formatKredits } = require('../../lib/economy');
+const { tradeStock, PORTFOLIO_CAP } = require('../../lib/stockTrading');
 
 function panel(title, body) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -38,8 +39,27 @@ module.exports = {
                 '**.stocks market view** — View all 10 listed companies.\\n' +
                 '**.stocks stock view <symbol>** — View a company’s current price.\\n' +
                 '**.stocks history view <symbol>** — View recent hourly prices.\\n' +
-                '**.stocks portfolio view** — View your stock holdings.\\n\\n' +
+                '**.stocks portfolio view** — View your stock holdings.\\n' +
+                '**.stocks buy <symbol> <shares>** — Buy shares from the virtual market maker.\\n' +
+                '**.stocks sell <symbol> <shares>** — Sell shares to the virtual market maker.\\n\\n' +
                 '-# Global market · Prices update hourly · Maximum portfolio value: K300,000.'
+            ));
+        }
+
+        if (section === 'buy' || section === 'sell') {
+            const symbol = String(args[1] || '').toUpperCase();
+            const shares = String(args[2] || '');
+            if (!symbol || !/^\\d{1,7}$/.test(shares) || BigInt(shares) <= 0n) {
+                return message.reply(panel('Usage', 'Use `.stocks ' + section + ' <symbol> <shares>`.'));
+            }
+            const result = await tradeStock({ userId: message.author.id, symbol, shares, side: section });
+            return message.reply(panel(section === 'buy' ? 'Shares Purchased' : 'Shares Sold',
+                '**Company:** ' + result.symbol + '\\n' +
+                '**Shares:** ' + BigInt(result.shares).toLocaleString('en-US') + '\\n' +
+                '**Price per share:** ' + formatKredits(result.unitPrice) + '\\n' +
+                '**Trade total:** ' + formatKredits(result.total) + '\\n' +
+                '**Wallet after trade:** ' + formatKredits(result.walletAfter) + '\\n\\n' +
+                '-# Total portfolio value is capped at ' + formatKredits(PORTFOLIO_CAP) + '.'
             ));
         }
 
