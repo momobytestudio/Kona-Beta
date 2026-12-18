@@ -18,7 +18,10 @@ module.exports = {
         if (String(args[0] || '').toLowerCase() !== 'claim') {
             return message.reply(panel('Usage', 'Use `.weekly claim`.'));
         }
-        let result;\n        try { result = await claimReward({ userId: message.author.id, action: 'weekly' }); }\n        catch (error) { return message.reply(panel('Weekly Not Available', error.message)); }\n        await syncAchievements(message.author.id);
+        let result;
+        try { result = await claimReward({ userId: message.author.id, action: 'weekly' }); }
+        catch (error) { return message.reply(panel('Weekly Not Available', error.message)); }
+        await syncAchievements(message.author.id);
         return message.reply(panel('Weekly Claimed', 'You received **' + formatKredits(result.amount) + '**.\n**Wallet:** ' + formatKredits(result.walletAfter)));
     }
 };
