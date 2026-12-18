@@ -40,7 +40,16 @@ const UpdateNotice = require('./UpdateNotice');
 const PremiumAccount = require('./PremiumAccount');
 const PremiumSource = require('./PremiumSource');
 const PremiumHistory = require('./PremiumHistory');
-
+const EconomyAccount = require('./EconomyAccount');
+const EconomyLedger = require('./EconomyLedger');
+const EconomyCooldown = require('./EconomyCooldown');
+const StockCompany = require('./StockCompany');
+const StockHolding = require('./StockHolding');
+const StockPriceHistory = require('./StockPriceHistory');
+const StockMarketMaker = require('./StockMarketMaker');
+const EconomyItem = require('./EconomyItem');
+const EconomyInventory = require('./EconomyInventory');
+const EconomyAchievement = require('./EconomyAchievement');
 
 // Initialize all models
 NoPrefix.init(sequelize);
@@ -73,6 +82,16 @@ EmbedTemplate.init(sequelize);
 PremiumAccount.init(sequelize);
 PremiumSource.init(sequelize);
 PremiumHistory.init(sequelize);
+EconomyAccount.init(sequelize);
+EconomyLedger.init(sequelize);
+EconomyCooldown.init(sequelize);
+StockCompany.init(sequelize);
+StockHolding.init(sequelize);
+StockPriceHistory.init(sequelize);
+StockMarketMaker.init(sequelize);
+EconomyItem.init(sequelize);
+EconomyInventory.init(sequelize);
+EconomyAchievement.init(sequelize);
 
 const models = {
     NoPrefix,
@@ -108,6 +127,16 @@ const models = {
     PremiumAccount,
     PremiumSource,
     PremiumHistory,
+    EconomyAccount,
+    EconomyLedger,
+    EconomyCooldown,
+    StockCompany,
+    StockHolding,
+    StockPriceHistory,
+    StockMarketMaker,
+    EconomyItem,
+    EconomyInventory,
+    EconomyAchievement,
     sequelize
 };
 

@@ -194,7 +194,7 @@ const extraCategories = {
         name: 'Tracking',
         description: 'Message & invite leaderboards',
         catEmoji: 'cat_tracking',
-        commands: ['leaderboard messages', 'leaderboard invites', 'messages', 'invites']
+        commands: ['leaderboard messages', 'leaderboard invites', 'leaderboard global', 'messages', 'invites']
     },
     voice: {
         name: 'Voice',

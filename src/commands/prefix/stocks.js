@@ -1,0 +1,141 @@
+const {
+    ContainerBuilder,
+    TextDisplayBuilder,
+    SeparatorBuilder,
+    SeparatorSpacingSize,
+    MessageFlags
+} = require('discord.js');
+const { StockCompany, StockHolding, StockPriceHistory } = require('../../data/models');
+const { formatKredits } = require('../../lib/economy');
+const { tradeStock, PORTFOLIO_CAP } = require('../../lib/stockTrading');
+const { safeSyncAchievements: syncAchievements } = require('../../lib/economyExtras');
+
+function panel(title, body) {
+    const container = new ContainerBuilder().setAccentColor(0x2B2D31)
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Stock Exchange\n### ' + title))
+        .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
+    return { components: [container], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
+}
+
+function movement(current, previous) {
+    const now = BigInt(current);
+    const before = BigInt(previous);
+    const difference = now - before;
+    const percent = before === 0n ? 0 : Number(difference) / Number(before) * 100;
+    const arrow = difference > 0n ? '↗' : difference < 0n ? '↘' : '→';
+    return arrow + ' ' + (difference > 0n ? '+' : '') + percent.toFixed(2) + '%';
+}
+
+module.exports = {
+    name: 'stocks',
+    aliases: ['stock', 'exchange'],
+    description: 'View Kona’s global stock exchange.',
+    async execute(message, args = []) {
+        const section = String(args[0] || '').toLowerCase();
+        const action = String(args[1] || '').toLowerCase();
+
+        if (!section) {
+            return message.reply(panel('Exchange Commands',
+                '**.stocks market view** — View all 10 listed companies.\n' +
+                '**.stocks stock view <symbol>** — View a company’s current price.\n' +
+                '**.stocks history view <symbol>** — View recent hourly prices.\n' +
+                '**.stocks portfolio view** — View your stock holdings.\n' +
+                '**.stocks buy <symbol> <shares>** — Buy shares from the virtual market maker.\n' +
+                '**.stocks sell <symbol> <shares>** — Sell shares to the virtual market maker.\n\n' +
+                '-# Global market · Prices update hourly · Maximum purchase value: K300,000 at the time of buying.'
+            ));
+        }
+
+        if (section === 'buy' || section === 'sell') {
+            const symbol = String(args[1] || '').toUpperCase();
+            const shares = String(args[2] || '');
+            if (!symbol || !/^\d{1,7}$/.test(shares) || BigInt(shares) <= 0n) {
+                return message.reply(panel('Usage', 'Use `.stocks ' + section + ' <symbol> <shares>`.'));
+            }
+            let result;
+            try {
+                result = await tradeStock({ userId: message.author.id, symbol, shares, side: section });
+                await syncAchievements(message.author.id);
+            } catch (error) {
+                return message.reply(panel('Trade Rejected', error.message));
+            }
+            return message.reply(panel(section === 'buy' ? 'Shares Purchased' : 'Shares Sold',
+                '**Company:** ' + result.symbol + '\n' +
+                '**Shares:** ' + BigInt(result.shares).toLocaleString('en-US') + '\n' +
+                '**Price per share:** ' + formatKredits(result.unitPrice) + '\n' +
+                '**Trade total:** ' + formatKredits(result.total) + '\n' +
+                '**Wallet after trade:** ' + formatKredits(result.walletAfter) + '\n\n' +
+                '-# New purchases are limited to a K300,000 portfolio value at trade time (market gains can exceed it): ' + formatKredits(PORTFOLIO_CAP) + '.'
+            ));
+        }
+
+        if (section === 'market' && action === 'view') {
+            const companies = await StockCompany.findAll({ order: [['symbol', 'ASC']] });
+            if (!companies.length) return message.reply(panel('Market Starting', 'The exchange is initializing. Try again shortly.'));
+            const lines = companies.map(company =>
+                '**' + company.symbol + '** · ' + company.name + ' — **' +
+                formatKredits(company.currentPrice) + '** ' + movement(company.currentPrice, company.previousPrice)
+            );
+            return message.reply(panel('Global Market', lines.join('\n') +
+                '\n\n-# Hourly updates · KMA provides virtual market liquidity · Prices stay within company-specific bands.'
+            ));
+        }
+
+        if (section === 'stock' && action === 'view') {
+            const symbol = String(args[2] || '').toUpperCase();
+            if (!symbol) return message.reply(panel('Usage', 'Use `.stocks stock view <symbol>`.'));
+            const company = await StockCompany.findByPk(symbol);
+            if (!company) return message.reply(panel('Unknown Stock', 'That ticker is not listed. Run `.stocks market view`.'));
+            const latest = await StockPriceHistory.findOne({ where: { symbol }, order: [['marketHour', 'DESC']] });
+            return message.reply(panel(company.name,
+                '**Ticker:** ' + company.symbol + '\n' +
+                '**Sector:** ' + company.sector + '\n' +
+                '**Current price:** ' + formatKredits(company.currentPrice) + '\n' +
+                '**Last hourly movement:** ' + movement(company.currentPrice, company.previousPrice) + '\n' +
+                '**Last market update:** ' + (company.lastUpdatedAt ? '<t:' + Math.floor(new Date(company.lastUpdatedAt).getTime() / 1000) + ':R>' : 'Pending') +
+                (latest ? '\n**Recorded hourly price:** ' + formatKredits(latest.price) : '')
+            ));
+        }
+
+        if (section === 'history' && action === 'view') {
+            const symbol = String(args[2] || '').toUpperCase();
+            if (!symbol) return message.reply(panel('Usage', 'Use `.stocks history view <symbol>`.'));
+            const company = await StockCompany.findByPk(symbol);
+            if (!company) return message.reply(panel('Unknown Stock', 'That ticker is not listed.'));
+            const history = await StockPriceHistory.findAll({
+                where: { symbol },
+                order: [['marketHour', 'DESC']],
+                limit: 12
+            });
+            const lines = history.length ? history.reverse().map(point =>
+                '`' + new Date(point.marketHour).toISOString().slice(0, 16).replace('T', ' ') + ' UTC` — ' +
+                formatKredits(point.price) + ' (' + Number(point.changePercent).toFixed(2) + '%)'
+            ) : ['No hourly history has been recorded yet.'];
+            return message.reply(panel(company.name + ' · Hourly History', lines.join('\n')));
+        }
+
+        if (section === 'portfolio' && action === 'view') {
+            const holdings = await StockHolding.findAll({ where: { userId: message.author.id } });
+            if (!holdings.length) return message.reply(panel('Your Portfolio', 'You do not own any shares yet.'));
+            const companies = await StockCompany.findAll();
+            const bySymbol = new Map(companies.map(company => [company.symbol, company]));
+            let total = 0n;
+            const lines = holdings.map(holding => {
+                const company = bySymbol.get(holding.symbol);
+                const price = BigInt(company?.currentPrice || 0);
+                const shares = BigInt(holding.shares);
+                const value = price * shares;
+                total += value;
+                return '**' + holding.symbol + '** · ' + shares.toLocaleString('en-US') +
+                    ' shares · ' + formatKredits(value) + ' current value';
+            });
+            return message.reply(panel('Your Portfolio',
+                lines.join('\n') + '\n\n**Total market value:** ' + formatKredits(total) +
+                '\n**Portfolio cap:** K300,000'
+            ));
+        }
+
+        return message.reply(panel('Unknown Subcommand', 'Run `.stocks` to see available subcommands.'));
+    }
+};
