@@ -1,4 +1,4 @@
-const { Transaction } = require('sequelize');
+const { Transaction, Op } = require('sequelize');
 const {
     EconomyAccount,
     EconomyLedger,
@@ -10,7 +10,6 @@ const {
     StockCompany,
     sequelize
 } = require('../data/models');
-const { formatKredits } = require('./economy');
 
 const CATALOG = [
     { itemId: 'energy_drink', name: 'Energy Drink', description: 'Cuts up to 10 minutes from an active work cooldown.', category: 'consumable', price: '1200', sellPrice: '600', maxStack: 20 },
@@ -137,7 +136,7 @@ async function syncAchievements(userId) {
     const account = await EconomyAccount.findByPk(userId);
     if (!account) return [];
     const [income, transfers, stockBuys, inventory, holdings, companies] = await Promise.all([
-        EconomyLedger.count({ where: { userId, amount: { [require('sequelize').Op.gt]: '0' } } }),
+        EconomyLedger.count({ where: { userId, type: { [Op.in]: ['daily_reward', 'weekly_reward', 'work_reward'] } } }),
         EconomyLedger.count({ where: { userId, type: 'transfer_out' } }),
         EconomyLedger.count({ where: { userId, type: 'stock_buy' } }),
         EconomyInventory.findAll({ where: { userId } }),
@@ -154,14 +153,12 @@ async function syncAchievements(userId) {
         netWorth: BigInt(account.wallet) + BigInt(account.bank),
         stockValue
     };
-    const unlocked = [];
     for (const achievement of ACHIEVEMENTS) {
         if (!achievement.check(stats)) continue;
-        const [row, created] = await EconomyAchievement.findOrCreate({
+        await EconomyAchievement.findOrCreate({
             where: { userId, achievementId: achievement.id },
             defaults: { userId, achievementId: achievement.id }
         });
-        if (created) unlocked.push(achievement);
     }
     const owned = await EconomyAchievement.findAll({ where: { userId }, order: [['unlockedAt', 'ASC']] });
     const byId = new Map(ACHIEVEMENTS.map(item => [item.id, item]));
