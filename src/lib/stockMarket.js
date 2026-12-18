@@ -38,11 +38,15 @@ async function initializeMarket() {
                 sector: company.sector,
                 currentPrice: String(company.price),
                 previousPrice: String(company.price),
-                minPrice: '1',
-                maxPrice: '10000',
+                minPrice: String(Math.max(1, Math.floor(company.price / 4))),
+                maxPrice: String(company.price * 5),
                 lastUpdatedAt: hourBucket()
             }
         });
+        await StockCompany.update({
+            minPrice: String(Math.max(1, Math.floor(company.price / 4))),
+            maxPrice: String(company.price * 5)
+        }, { where: { symbol: company.symbol } });
     }
 
     const inventory = Object.fromEntries(COMPANIES.map(company => [company.symbol, INITIAL_INVENTORY_PER_STOCK]));
@@ -81,7 +85,10 @@ async function tickMarket(now = new Date()) {
             for (const company of companies) {
                 if (company.lastUpdatedAt && new Date(company.lastUpdatedAt) >= bucket) continue;
                 const previous = BigInt(company.currentPrice);
-                const basisPoints = Math.floor(Math.random() * 501) - 250;
+                const baseline = BigInt(COMPANIES.find(item => item.symbol === company.symbol)?.price || Number(previous));
+                const randomBasisPoints = Math.floor(Math.random() * 501) - 250;
+                const reversionBasisPoints = Number(((baseline - previous) * 10000n / baseline) / 100n);
+                const basisPoints = randomBasisPoints + reversionBasisPoints;
                 let next = previous + (previous * BigInt(basisPoints) / 10000n);
                 if (next < BigInt(company.minPrice)) next = BigInt(company.minPrice);
                 if (next > BigInt(company.maxPrice)) next = BigInt(company.maxPrice);
