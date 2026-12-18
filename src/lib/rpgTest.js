@@ -141,6 +141,25 @@ async function setCharacter(userId, level, xp = 0) {
 async function resetProgress(userId) {
     validUserId(userId);
     return sequelize.transaction(async transaction => {
+        await RPGCharacter.findOrCreate({
+            where: { userId },
+            defaults: { userId },
+            transaction
+        });
+        await RPGCharacter.findByPk(userId, {
+            transaction,
+            lock: transaction.LOCK.UPDATE
+        });
+        await RPGInventory.findAll({
+            where: { userId },
+            transaction,
+            lock: transaction.LOCK.UPDATE
+        });
+        await RPGQuest.findAll({
+            where: { userId },
+            transaction,
+            lock: transaction.LOCK.UPDATE
+        });
         await RPGInventory.destroy({ where: { userId }, transaction });
         await RPGQuest.destroy({ where: { userId }, transaction });
         await RPGCharacter.destroy({ where: { userId }, transaction });
