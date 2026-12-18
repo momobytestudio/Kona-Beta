@@ -23,7 +23,7 @@ module.exports = {
         const prefix = await require('../../data/models').GuildPrefix.getPrefix(message.guildId) || config.PREFIX;
         const sub = (args[0] || '').toLowerCase();
         if (sub === 'list') {
-            const rows = Object.entries(LANGUAGES).map(([code, name]) => `• \`\`\`${code}\`\`\` — ${name}`).join('\n');
+            const rows = Object.entries(LANGUAGES).map(([code, name]) => `• \`${code}\` — ${name}`).join('\n');
             const lang = await getGuildLanguage(message.guildId);
             return reply(message, translate(lang, 'languageList', { languages: rows }));
         }
