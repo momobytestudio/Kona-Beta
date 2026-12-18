@@ -182,7 +182,7 @@ module.exports = {
                 '**Wallet and bank:** Separate balances.\n' +
                 '**Transfers:** Global user-to-user transfers.\n' +
                 '**Administration:** Only the Kona bot owner may receive audited economy-management permissions. Server admins have no balance-editing privileges.\n\n' +
-                '-# More activities, rewards, inventory, shop and the stock exchange are being built in later stages.'
+                '-# Available systems: rewards, work, shop, inventory, stocks, profiles, achievements and leaderboards.'
             ));
         }
 
