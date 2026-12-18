@@ -2,9 +2,10 @@ const {
     ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize,
     MessageFlags, PermissionFlagsBits
 } = require('discord.js');
+const { createCanvas, loadImage } = require('@napi-rs/canvas');
 
 const MAX_STICKER_BYTES = 512 * 1024;
-const IMAGE_TYPES = new Set(['image/png', 'image/apng']);
+const IMAGE_TYPES = new Set(['image/png', 'image/apng', 'image/gif']);
 const URL_RE = /^https:\/\//i;
 
 function card(title, body) {
@@ -39,6 +40,27 @@ async function readBounded(response) {
     return Buffer.concat(chunks, total);
 }
 
+function detectImageType(buffer, declaredType = '') {
+    if (buffer.subarray(0, 6).toString('ascii').match(/^GIF8[79]a$/)) return 'image/gif';
+    if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
+        return declaredType === 'image/apng' ? 'image/apng' : 'image/png';
+    }
+    return declaredType;
+}
+
+async function normalizeImage(buffer, type) {
+    if (type !== 'image/gif') return { buffer, type, filename: type === 'image/apng' ? 'sticker.apng' : 'sticker.png' };
+    const image = await loadImage(buffer);
+    if (!image.width || !image.height) throw new Error('The GIF could not be decoded.');
+    const canvas = createCanvas(320, 320);
+    const context = canvas.getContext('2d');
+    const scale = Math.min(320 / image.width, 320 / image.height);
+    const width = Math.round(image.width * scale);
+    const height = Math.round(image.height * scale);
+    context.drawImage(image, Math.round((320 - width) / 2), Math.round((320 - height) / 2), width, height);
+    return { buffer: canvas.toBuffer('image/png'), type: 'image/png', filename: 'sticker.png' };
+}
+
 function validPublicUrl(raw) {
     if (!URL_RE.test(raw)) return false;
     try {
@@ -58,13 +80,12 @@ async function getSource(message, suppliedUrl) {
         const type = (response.headers.get('content-type') || '').split(';')[0].toLowerCase();
         const length = Number(response.headers.get('content-length') || 0);
         if (length > MAX_STICKER_BYTES) throw new Error('Discord stickers must be 512 KB or smaller.');
-        if (!IMAGE_TYPES.has(type)) {
-            if (type === 'image/gif') throw new Error('Discord server stickers do not accept GIF files. Upload an APNG version for animation, or a PNG for a static sticker.');
-            throw new Error('Use a PNG or APNG image. GIF, JPEG and other formats are not accepted as native server stickers.');
-        }
+        if (!IMAGE_TYPES.has(type)) throw new Error('Use a PNG, APNG or GIF image.');
         const buffer = await readBounded(response);
         if (!buffer.length || buffer.length > MAX_STICKER_BYTES) throw new Error('The image is empty or exceeds Discord’s 512 KB sticker limit.');
-        return { buffer, type, filename: type === 'image/apng' ? 'sticker.apng' : 'sticker.png' };
+        const actualType = detectImageType(buffer, type);
+        if (!IMAGE_TYPES.has(actualType)) throw new Error('The downloaded file is not a valid PNG, APNG or GIF image.');
+        return normalizeImage(buffer, actualType);
     }
 
     let sourceMessage = message;
@@ -72,14 +93,14 @@ async function getSource(message, suppliedUrl) {
         sourceMessage = await message.channel.messages.fetch(message.reference.messageId).catch(() => null) || message;
     }
     const attachment = sourceMessage.attachments.find(a => IMAGE_TYPES.has((a.contentType || '').toLowerCase()) || /\.(png|apng|gif)$/i.test(a.name || ''));
-    if (!attachment) throw new Error('Attach a PNG/APNG, reply to a message containing one, or provide a public HTTPS image link.');
+    if (!attachment) throw new Error('Attach a PNG/APNG/GIF, reply to a message containing one, or provide a public HTTPS image link.');
     if ((attachment.size || 0) > MAX_STICKER_BYTES) throw new Error('Discord stickers must be 512 KB or smaller.');
     const type = (attachment.contentType || '').toLowerCase();
     if (type === 'image/gif' || /\.gif$/i.test(attachment.name || '')) {
-        throw new Error('Discord server stickers do not accept GIF files. Upload an APNG version for animation, or a PNG for a static sticker.');
+        throw new Error('GIFs are converted to a static sticker using their first frame. APNG files retain animation.');
     }
     if (type && !IMAGE_TYPES.has(type) && !/\.(png|apng)$/i.test(attachment.name || '')) {
-        throw new Error('Use a PNG or APNG image for server stickers.');
+        throw new Error('Use a PNG, APNG or GIF image for server stickers.');
     }
     const response = await fetch(attachment.url, { redirect: 'error', signal: AbortSignal.timeout(12000) });
     if (!response.ok) throw new Error('Could not download the attached image.');
