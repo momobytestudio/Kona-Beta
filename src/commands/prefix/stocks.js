@@ -43,7 +43,7 @@ module.exports = {
                 '**.stocks portfolio view** — View your stock holdings.\n' +
                 '**.stocks buy <symbol> <shares>** — Buy shares from the virtual market maker.\n' +
                 '**.stocks sell <symbol> <shares>** — Sell shares to the virtual market maker.\n\n' +
-                '-# Global market · Prices update hourly · Maximum portfolio value: K300,000.'
+                '-# Global market · Prices update hourly · Maximum purchase value: K300,000 at the time of buying.'
             ));
         }
 
@@ -66,7 +66,7 @@ module.exports = {
                 '**Price per share:** ' + formatKredits(result.unitPrice) + '\n' +
                 '**Trade total:** ' + formatKredits(result.total) + '\n' +
                 '**Wallet after trade:** ' + formatKredits(result.walletAfter) + '\n\n' +
-                '-# Total portfolio value is capped at ' + formatKredits(PORTFOLIO_CAP) + '.'
+                '-# New purchases are limited to a K300,000 portfolio value at trade time (market gains can exceed it): ' + formatKredits(PORTFOLIO_CAP) + '.'
             ));
         }
 
