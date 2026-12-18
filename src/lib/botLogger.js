@@ -253,7 +253,7 @@ module.exports = {
             const botAvatar = client?.user?.displayAvatarURL({ size: 256 }) ?? null;
             const now       = Math.floor(Date.now() / 1000);
 
-            const rawStack  = error.stack ?? String(error);
+            const rawStack  = errorLogStore.sanitize(error.stack ?? String(error));
             const stack     = rawStack.split('\n').slice(0, 6).join('\n');
             const stackText = stack.length > 950 ? stack.slice(0, 950) + '...' : stack;
 
@@ -264,8 +264,8 @@ module.exports = {
                 .addTextDisplayComponents(
                     new TextDisplayBuilder().setContent(
                         `**Type:** \`${error.name ?? 'Error'}\`\n` +
-                        `**Message:** ${error.message ?? 'No message'}\n` +
-                        `**Context:** ${context}`
+                        `**Message:** ${errorLogStore.sanitize(error.message ?? 'No message').slice(0, 700)}\n` +
+                        `**Context:** ${errorLogStore.sanitize(context).slice(0, 300)}`
                     )
                 )
                 .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
