@@ -1,5 +1,5 @@
-const { Op, Transaction } = require('sequelize');
-const { EconomyAccount, EconomyLedger } = require('../data/models');
+const { Transaction } = require('sequelize');
+const { EconomyAccount, EconomyLedger, EconomyCooldown } = require('../data/models');
 
 const ZERO = 0n;
 
@@ -112,6 +112,53 @@ async function transferKredits({ senderId, recipientId, amount }) {
     });
 }
 
+
+async function claimReward({ userId, action }) {
+    const rewards = {
+        daily: { amount: 500n, cooldownMs: 24 * 60 * 60 * 1000, reason: 'Daily reward' },
+        weekly: { amount: 2500n, cooldownMs: 7 * 24 * 60 * 60 * 1000, reason: 'Weekly reward' },
+        work: { amount: BigInt(100 + require('crypto').randomInt(0, 201)), cooldownMs: 30 * 60 * 1000, reason: 'Work earnings' }
+    };
+    const reward = rewards[action];
+    if (!reward) throw new Error('Unknown reward action.');
+
+    return EconomyAccount.sequelize.transaction(async transaction => {
+        const account = await lockAccount(userId, transaction);
+        const [cooldown] = await EconomyCooldown.findOrCreate({
+            where: { userId, action },
+            defaults: { userId, action, nextAvailableAt: new Date(0) },
+            transaction
+        });
+        const lockedCooldown = await EconomyCooldown.findOne({
+            where: { userId, action },
+            transaction,
+            lock: transaction.LOCK.UPDATE
+        });
+        const now = Date.now();
+        const nextAt = new Date(lockedCooldown.nextAvailableAt).getTime();
+        if (nextAt > now) {
+            const remainingMs = nextAt - now;
+            throw new Error('Cooldown active. Try again <t:' + Math.ceil(nextAt / 1000) + ':R>.');
+        }
+
+        const nextBalance = asBigInt(account.wallet) + reward.amount;
+        account.wallet = nextBalance.toString();
+        await account.save({ transaction });
+        lockedCooldown.nextAvailableAt = new Date(now + reward.cooldownMs);
+        await lockedCooldown.save({ transaction });
+        await EconomyLedger.create({
+            userId,
+            amount: reward.amount.toString(),
+            balanceType: 'wallet',
+            balanceAfter: nextBalance.toString(),
+            type: action + '_reward',
+            reason: reward.reason
+        }, { transaction });
+
+        return { amount: reward.amount.toString(), walletAfter: nextBalance.toString() };
+    });
+}
+
 async function getHistory(userId, limit = 10) {
     return EconomyLedger.findAll({
         where: { userId },
@@ -120,4 +167,4 @@ async function getHistory(userId, limit = 10) {
     });
 }
 
-module.exports = { getAccount, moveFunds, transferKredits, getHistory, formatKredits };
+module.exports = { getAccount, moveFunds, transferKredits, claimReward, getHistory, formatKredits };
