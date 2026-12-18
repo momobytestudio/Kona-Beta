@@ -186,7 +186,7 @@ module.exports = {
             const reward = rest[4] === undefined ? 0 : Number(rest[4]);
             try {
                 const result = await testTools.fightCustomEnemy(target.id, { name, hp, attack, xp, reward });
-                return message.reply(panel(result.won ? 'Custom Enemy Defeated' : 'Custom Enemy Won',
+                return message.reply(panel(result.won ? 'Custom Enemy Defeated' : 'Custom Battle · Defeat',
                     '**User:** ' + target.username + '\n**Enemy:** ' + result.enemy.name +
                     '\n**Enemy HP:** ' + result.enemy.hp + '\n**Result:** ' + (result.won ? 'Victory' : 'Defeat') +
                     '\n**XP awarded:** ' + result.xp + '\n**Kredits awarded:** K' + result.reward +
