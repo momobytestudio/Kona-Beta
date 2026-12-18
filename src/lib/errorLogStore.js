@@ -23,10 +23,6 @@ async function record(error, context = 'Unknown', metadata = {}) {
             guildId: metadata.guildId ? String(metadata.guildId) : null,
             commandName: metadata.commandName ? sanitize(metadata.commandName).slice(0, 100) : null
         });
-        await ErrorLog.destroy({
-            where: {},
-            limit: 0
-        }).catch(() => {});
         const excess = await ErrorLog.count() - RETENTION_LIMIT;
         if (excess > 0) {
             const oldest = await ErrorLog.findAll({ attributes: ['id'], order: [['createdAt', 'ASC']], limit: excess, raw: true });
