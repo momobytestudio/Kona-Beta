@@ -464,7 +464,7 @@ module.exports = {
 
     // Give feedback for mistyped prefix commands without treating ordinary chat as a command.
     if (!resolvedCmd && messageContent && usedPrefixStr) {
-      const typedCommand = messageContent.split(/\\s+/)[0].toLowerCase();
+      const typedCommand = messageContent.split(/\s+/)[0].toLowerCase();
       const knownCommands = [...new Set(
         [...client.prefixCommands.values()].flatMap(command => [command.name, ...(command.aliases || [])])
           .filter(name => typeof name === 'string' && name.length > 0)
@@ -493,7 +493,7 @@ module.exports = {
         .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Unknown Command'))
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-          'I couldn’t find **' + typedCommand.replace(/\\*/g, '') + '**.' +
+          'I couldn’t find **' + typedCommand.replace(/\*/g, '') + '**.' +
           (suggestions.length ? '\n\n**Did you mean?**\n' + suggestions.map(item => '`' + prefixForHelp + item.name + '`').join(' · ') : '') +
           '\n\nUse **' + prefixForHelp + 'help** to browse available commands.'
         ));
