@@ -21,6 +21,24 @@ function safeName(value) {
     return String(value || 'kona_sticker').toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) || 'kona_sticker';
 }
 
+async function readBounded(response) {
+    if (!response.body) throw new Error('The image response was empty.');
+    const reader = response.body.getReader();
+    const chunks = [];
+    let total = 0;
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > MAX_STICKER_BYTES) {
+            await reader.cancel().catch(() => {});
+            throw new Error('Discord stickers must be 512 KB or smaller.');
+        }
+        chunks.push(Buffer.from(value));
+    }
+    return Buffer.concat(chunks, total);
+}
+
 function validPublicUrl(raw) {
     if (!URL_RE.test(raw)) return false;
     try {
@@ -44,7 +62,7 @@ async function getSource(message, suppliedUrl) {
             if (type === 'image/gif') throw new Error('Discord server stickers do not accept GIF files. Upload an APNG version for animation, or a PNG for a static sticker.');
             throw new Error('Use a PNG or APNG image. GIF, JPEG and other formats are not accepted as native server stickers.');
         }
-        const buffer = Buffer.from(await response.arrayBuffer());
+        const buffer = await readBounded(response);
         if (!buffer.length || buffer.length > MAX_STICKER_BYTES) throw new Error('The image is empty or exceeds Discord’s 512 KB sticker limit.');
         return { buffer, type, filename: type === 'image/apng' ? 'sticker.apng' : 'sticker.png' };
     }
@@ -65,7 +83,7 @@ async function getSource(message, suppliedUrl) {
     }
     const response = await fetch(attachment.url, { redirect: 'error', signal: AbortSignal.timeout(12000) });
     if (!response.ok) throw new Error('Could not download the attached image.');
-    const buffer = Buffer.from(await response.arrayBuffer());
+    const buffer = await readBounded(response);
     if (!buffer.length || buffer.length > MAX_STICKER_BYTES) throw new Error('Discord stickers must be 512 KB or smaller.');
     return { buffer, type: type || 'image/png', filename: /\.apng$/i.test(attachment.name || '') ? 'sticker.apng' : 'sticker.png' };
 }
