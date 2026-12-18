@@ -406,7 +406,7 @@ const registry = {
       { name: 'equipment view', description: 'View currently equipped gear' },
       { name: 'equipment equip <item-id>', description: 'Equip a weapon or armor piece' },
       { name: 'summon roll', description: 'Spend K250 for a random equipment summon' },
-      { name: 'summon pity view', description: 'Check your 30-summon Epic-or-better pity' },
+      { name: 'summon pity view', description: 'Check your 50-summon Starbreaker guarantee' },
       { name: 'collection view', description: 'View your RPG item collection' },
       { name: 'collection inspect <item-id>', description: 'Inspect a collected item' },
       { name: 'quests view', description: 'View your global RPG quests' },
