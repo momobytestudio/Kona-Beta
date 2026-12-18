@@ -179,7 +179,7 @@ const extraCategories = {
         commands: [
             'economy balance view [@user]', 'economy bank view',
             'economy bank deposit <amount>', 'economy bank withdraw <amount>',
-            'economy pay send @user <amount>', 'economy history view [@user>',
+            'economy pay send @user <amount>', 'economy history view [@user]',
             'economy info view', 'daily claim', 'daily streak', 'weekly claim',
             'work start', 'work jobs', 'shop browse', 'shop buy <item-id> [quantity]',
             'inventory view', 'inventory use', 'inventory sell',
