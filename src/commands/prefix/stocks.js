@@ -52,7 +52,7 @@ module.exports = {
             if (kmaAction === 'view') {
                 const totalShares = Object.values(inventory).reduce((sum, value) => sum + BigInt(value || '0'), 0n);
                 return message.reply(panel('Kona Market Authority', 
-                    '**Status:** Operational\n' +
+                    '**Status:** Initialized\n' +
                     '**Cash liquidity:** ' + formatKredits(cash) + '\n' +
                     '**Reserve shares:** ' + totalShares.toLocaleString('en-US') + '\n' +
                     '**Last rebalance:** ' + (maker.lastRebalancedAt ? '<t:' + Math.floor(new Date(maker.lastRebalancedAt).getTime() / 1000) + ':R>' : 'Not recorded') +
