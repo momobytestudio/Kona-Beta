@@ -3,7 +3,7 @@ const { claimReward, formatKredits } = require('../../lib/economy');
 
 function panel(title, body) {
     const box = new ContainerBuilder().setAccentColor(0x2B2D31)
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Weekly Rewards\\n### ' + title))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona Weekly Rewards\n### ' + title))
         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
         .addTextDisplayComponents(new TextDisplayBuilder().setContent(body));
     return { components: [box], flags: MessageFlags.IsComponentsV2 };
@@ -18,6 +18,6 @@ module.exports = {
             return message.reply(panel('Usage', 'Use `.weekly claim`.'));
         }
         const result = await claimReward({ userId: message.author.id, action: 'weekly' });
-        return message.reply(panel('Weekly Claimed', 'You received **' + formatKredits(result.amount) + '**.\\n**Wallet:** ' + formatKredits(result.walletAfter)));
+        return message.reply(panel('Weekly Claimed', 'You received **' + formatKredits(result.amount) + '**.\n**Wallet:** ' + formatKredits(result.walletAfter)));
     }
 };
