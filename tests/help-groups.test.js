@@ -31,6 +31,7 @@ function loadHelpRegistry() {
 
 const registry = loadHelpRegistry();
 const { GROUPS, resolveHelpTarget } = require('../src/lib/helpGroups');
+const emojis = require('../src/emojis.json');
 
 test('every help registry module belongs to exactly one home group', () => {
   const groupedModules = Object.values(GROUPS).flatMap(group => group.modules);
@@ -50,8 +51,8 @@ test('every help registry module belongs to exactly one home group', () => {
   }
 });
 
-test('legacy help category values keep resolving', () => {
-  for (const key of ['general', 'music', 'j2c', 'economy', 'rpg']) {
+test('legacy help module values keep resolving', () => {
+  for (const key of ['general', 'j2c', 'economy', 'rpg']) {
     assert.deepEqual(resolveHelpTarget(key, registry), { type: 'module', key });
   }
 
@@ -62,7 +63,22 @@ test('legacy help category values keep resolving', () => {
   }
 });
 
+test('J2C has its own category and is not duplicated in utility', () => {
+  assert.deepEqual(GROUPS.j2c.modules, ['j2c']);
+  assert.equal(GROUPS.j2c.emoji, 'cat_join2create');
+  assert.ok(!GROUPS.utility.modules.includes('j2c'));
+  assert.equal(Object.values(GROUPS).flatMap(group => group.modules).filter(key => key === 'j2c').length, 1);
+});
+
 test('missing categories and typos fall back to the help home', () => {
   assert.deepEqual(resolveHelpTarget(null, registry), { type: 'home' });
   assert.deepEqual(resolveHelpTarget('not-a-real-category', registry), { type: 'home' });
+});
+
+test('all help navigation emoji keys resolve to existing custom emoji assets', () => {
+  for (const [groupKey, group] of Object.entries(GROUPS)) {
+    assert.equal(typeof emojis[group.emoji], 'string', groupKey + ' must reference an existing custom emoji');
+    assert.match(emojis[group.emoji], /^<a?:[A-Za-z0-9_]+:\d+>$/, groupKey + ' must use a Discord custom emoji');
+  }
+  assert.match(emojis.cat_home, /^<a?:[A-Za-z0-9_]+:\d+>$/);
 });

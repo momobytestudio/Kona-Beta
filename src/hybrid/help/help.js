@@ -13,6 +13,7 @@ const {
   ButtonStyle,
 } = require('discord.js');
 const config = require('../../config');
+const emojis = require('../../emojis.json');
 
 const { GROUPS, resolveHelpTarget } = require('../../lib/helpGroups');
 function footer(container) {
@@ -42,7 +43,7 @@ function makeHome(client, guildPrefix) {
       row.addComponents(new ButtonBuilder()
         .setCustomId('kona_help_group:' + key)
         .setLabel(group.label)
-        .setEmoji(group.emoji)
+        .setEmoji(emojis[group.emoji])
         .setStyle(ButtonStyle.Secondary));
     }
     container.addActionRowComponents(row);
@@ -66,7 +67,7 @@ function makeGroupPage(groupKey, registry, client) {
     return group.modules.length ? '- **' + label + '** — ' + entry.commands.length + ' commands' : '';
   }).join('\n');
   const section = new SectionBuilder()
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent('## ' + group.emoji + ' ' + group.label))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('## ' + emojis[group.emoji] + ' ' + group.label))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(group.description + '\n\n' + list));
   const avatar = client.user.displayAvatarURL({ extension: 'png', size: 256 });
   if (avatar) section.setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar));
@@ -82,7 +83,7 @@ function makeGroupPage(groupKey, registry, client) {
   }
   container.addActionRowComponents(new ActionRowBuilder().addComponents(menu));
   container.addActionRowComponents(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('kona_help_home').setLabel('Home').setEmoji('🏠').setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId('kona_help_home').setLabel('Home').setEmoji(emojis.cat_home).setStyle(ButtonStyle.Secondary)
   ));
   return footer(container);
 }
