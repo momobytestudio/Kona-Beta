@@ -1,0 +1,71 @@
+name: PR verification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - feature/errorlog-localization-stickers
+
+permissions:
+  contents: read
+
+jobs:
+  javascript-checks:
+    name: JavaScript syntax and local imports
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+
+      - name: Check changed JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --name-only origin/main...HEAD -- '*.js' > /tmp/changed-js.txt
+          if [ ! -s /tmp/changed-js.txt ]; then
+            echo "No changed JavaScript files."
+            exit 0
+          fi
+          while IFS= read -r file; do
+            echo "Checking $file"
+            node --check "$file"
+          done < /tmp/changed-js.txt
+
+      - name: Check changed relative imports
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { execFileSync } = require('node:child_process');
+          const files = execFileSync('git', ['diff', '--name-only', 'origin/main...HEAD', '--', '*.js'], { encoding: 'utf8' })
+            .split(/\r?\n/).filter(Boolean);
+          const failures = [];
+          for (const file of files) {
+            const source = fs.readFileSync(file, 'utf8');
+            const pattern = /require\(\s*['"]([^'"]+)['"]\s*\)/g;
+            for (const match of source.matchAll(pattern)) {
+              const request = match[1];
+              if (!request.startsWith('.')) continue;
+              const target = path.resolve(path.dirname(file), request);
+              const candidates = [target, target + '.js', target + '.json', path.join(target, 'index.js')];
+              if (!candidates.some(candidate => fs.existsSync(candidate))) {
+                failures.push(file + ': missing relative import ' + request);
+              }
+            }
+          }
+          if (failures.length) {
+            console.error(failures.join('\n'));
+            process.exit(1);
+          }
+          console.log('All changed relative imports resolve.');
+          NODE
