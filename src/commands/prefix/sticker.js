@@ -93,7 +93,7 @@ async function resolvePublicUrl(raw) {
     try {
         const url = new URL(raw);
         if (url.username || url.password || (url.port && url.port !== '443')) return null;
-        const host = url.hostname.replace(/^\\[|\\]$/g, '').toLowerCase();
+        const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
         if (host === 'localhost' || host.endsWith('.local')) return null;
         const addresses = net.isIP(host)
             ? [{ address: host, family: net.isIP(host) }]
