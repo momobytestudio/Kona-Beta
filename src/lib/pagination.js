@@ -108,7 +108,7 @@ function createPaginationSession(options) {
       actionRow.addComponents(new ButtonBuilder()
         .setCustomId(`${sessionId}_home`)
         .setLabel('Home')
-        .setEmoji('🏠')
+        .setEmoji(emojis.cat_home)
         .setStyle(ButtonStyle.Secondary));
     }
     return actionRow;
