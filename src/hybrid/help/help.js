@@ -8,30 +8,13 @@ const {
   StringSelectMenuBuilder,
   ActionRowBuilder,
   MessageFlags,
-  ComponentType,
   ThumbnailBuilder,
   ButtonBuilder,
   ButtonStyle,
 } = require('discord.js');
-const emojis = require('../../emojis.json');
 const config = require('../../config');
 
-const GROUPS = {
-  music: { label: 'Music', description: 'Playback, queues and lyrics', emoji: '🎵', modules: ['music'] },
-  moderation: { label: 'Moderation', description: 'Protect and manage your server', emoji: '🛡️', modules: ['moderation', 'automod', 'antinuke', 'logging', 'blacklist'] },
-  economy: { label: 'Economy', description: 'Kredits, rewards and trading', emoji: '💰', modules: ['economy'] },
-  rpg: { label: 'RPG', description: 'Adventure, battles and collections', emoji: '⚔️', modules: ['rpg'] },
-  fun: { label: 'Fun & Social', description: 'Games, social and entertainment', emoji: '🎭', modules: ['fun', 'roleplay', 'animals', 'social', 'crypto', 'ai', 'pfps', 'misc'] },
-  utility: { label: 'Server & Utility', description: 'Setup, information and server tools', emoji: '⚙️', modules: ['general', 'info', 'stats', 'files', 'giveaway', 'vanity', 'j2c', 'feedback', 'ignore', 'media', 'todo', 'voice', 'autoreact', 'welcome', 'farewell', 'leaderboard', 'userprofile', 'botprofile', 'conversion', 'tracking', 'reactionroles', 'autopost', 'tickets'] },
-};
-
-const GROUP_ALIASES = {
-  utility: 'utility',
-  automation: 'utility',
-  profiles: 'utility',
-  information: 'utility',
-};
-
+const { GROUPS, resolveHelpTarget } = require('../../lib/helpGroups');
 function footer(container) {
   return container
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
@@ -175,13 +158,15 @@ module.exports = {
     const guildId = interactionOrMessage.guildId;
     const { sendHelp, registry } = require('../../lib/helpMenu');
     const rawArg = isSlash ? interactionOrMessage.options.getString('category') : (args[0] || null);
-    const key = rawArg && rawArg.toLowerCase();
+    const target = resolveHelpTarget(rawArg, registry);
 
-    if (key && registry[key]) return sendHelp(key, interactionOrMessage, { homeButton: true });
-    if (key && GROUP_ALIASES[key]) {
+    if (target.type === 'module') {
+      return sendHelp(target.key, interactionOrMessage, { homeButton: true });
+    }
+    if (target.type === 'group') {
       const prefix = await getPrefix(guildId);
       const reply = await interactionOrMessage.reply({
-        components: [makeGroupPage(GROUP_ALIASES[key], registry, client)],
+        components: [makeGroupPage(target.key, registry, client)],
         flags: MessageFlags.IsComponentsV2,
         fetchReply: true,
       });
