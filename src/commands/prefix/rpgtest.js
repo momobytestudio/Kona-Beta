@@ -54,7 +54,7 @@ function helpText() {
         '`.rpgtest enemy fight [@user] <name> <hp> <attack> [xp] [reward]` — Spawn and fight a custom enemy, bypassing adventure cooldown.',
         '`.rpgtest reset [@user] confirm` — Delete RPG character, inventory and quest progress.',
         '',
-        '-# Owner-only test tools. RPG reset does not change Kredits. Kredits changes are recorded in the economy ledger.'
+        '-# Approved team test tools. Testers are limited to their own account. RPG reset does not change Kredits; wallet changes are recorded in the economy ledger.'
     ].join('\n');
 }
 
