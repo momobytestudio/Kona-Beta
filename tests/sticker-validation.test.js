@@ -22,6 +22,8 @@ test('sticker URL validation blocks loopback and accepts public literal IPs', as
     const helpers = loadStickerHelpers();
     assert.equal(await helpers.resolvePublicUrl('https://127.0.0.1/image.png'), null);
     assert.equal(await helpers.resolvePublicUrl('https://10.0.0.8/image.png'), null);
+    assert.equal(await helpers.resolvePublicUrl('https://[::1]/image.png'), null);
+    assert.equal(await helpers.resolvePublicUrl('https://[::ffff:127.0.0.1]/image.png'), null);
     assert.ok(await helpers.resolvePublicUrl('https://8.8.8.8/image.png'));
 });
 
@@ -32,6 +34,9 @@ test('sticker private-address detection blocks private IPv4 and IPv6 ranges', ()
     assert.equal(helpers.isPrivateAddress('127.0.0.1'), true);
     assert.equal(helpers.isPrivateAddress('fc00::1'), true);
     assert.equal(helpers.isPrivateAddress('fe80::1'), true);
+    assert.equal(helpers.isPrivateAddress('::ffff:127.0.0.1'), true);
+    assert.equal(helpers.isPrivateAddress('2001:db8::1'), true);
+    assert.equal(helpers.isPrivateAddress('2606:4700:4700::1111'), false);
     assert.equal(helpers.isPrivateAddress('8.8.8.8'), false);
 });
 
