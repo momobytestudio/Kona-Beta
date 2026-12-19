@@ -548,34 +548,28 @@ function buildPage(title, cmds, pageIndex, totalPages) {
   return new ContainerBuilder().setAccentColor(0x2B2D31)
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(header))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(content));
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Powered By MomoByte Studio'));
 }
 
-async function sendHelp(key, interactionOrMessage) {
+async function sendHelp(key, interactionOrMessage, options = {}) {
   const data = registry[key];
   if (!data) return;
-
   const { title, commands } = data;
   const totalPages = Math.ceil(commands.length / ITEMS_PER_PAGE);
   const userId = interactionOrMessage.user?.id ?? interactionOrMessage.author?.id;
 
-  if (totalPages <= 1) {
-    const container = buildPage(title, commands, 0, 1);
-    return interactionOrMessage.reply({
-      components: [container],
-      flags: MessageFlags.IsComponentsV2
-    });
-  }
-
   return createPaginationSession({
     interactionOrMessage,
     totalPages,
-    pages: async (pageIndex) =>
-      commands.slice(pageIndex * ITEMS_PER_PAGE, (pageIndex + 1) * ITEMS_PER_PAGE),
-    renderPage: async (pageIndex, pageCommands) =>
-      buildPage(title, pageCommands, pageIndex, totalPages),
+    pages: async pageIndex => commands.slice(pageIndex * ITEMS_PER_PAGE, (pageIndex + 1) * ITEMS_PER_PAGE),
+    renderPage: async (pageIndex, pageCommands) => buildPage(title, pageCommands, pageIndex, totalPages),
     userId,
-    timeout: 120000,
+    timeout: options.timeout || 120000,
+    homeButton: options.homeButton === true,
+    onHome: options.onHome || null,
+    useUpdate: options.useUpdate === true,
   }).renderInitial();
 }
 

@@ -25,6 +25,9 @@ function createPaginationSession(options) {
     totalPages = null,
     getAttachment = null,
     useEdit = false,
+    homeButton = false,
+    onHome = null,
+    useUpdate = false,
   } = options;
 
   
@@ -101,6 +104,13 @@ function createPaginationSession(options) {
         .setDisabled(currentPage >= totalPages - 1)
     );
 
+    if (homeButton) {
+      actionRow.addComponents(new ButtonBuilder()
+        .setCustomId(`${sessionId}_home`)
+        .setLabel('Home')
+        .setEmoji('🏠')
+        .setStyle(ButtonStyle.Secondary));
+    }
     return actionRow;
   }
 
@@ -109,7 +119,7 @@ function createPaginationSession(options) {
     const container = await renderPage(pageIndex, pageData, state);
 
     
-    if (state.totalPages > 1) {
+    if (state.totalPages > 1 || homeButton) {
       const paginationButtons = createPaginationButtons(pageIndex, state.totalPages);
       container.addActionRowComponents(paginationButtons);
     }
@@ -119,7 +129,7 @@ function createPaginationSession(options) {
   }
 
     function attachCollector(message) {
-    if (!message || state.totalPages <= 1) return;
+    if (!message || (state.totalPages <= 1 && !homeButton)) return;
 
     state.message = message;
 
@@ -161,6 +171,10 @@ function createPaginationSession(options) {
           case 'last':
             newPage = state.totalPages - 1;
             break;
+          case 'home':
+            if (typeof onHome === 'function') await onHome(i, state);
+            state.collector.stop('home');
+            return;
           default:
             return;
         }
@@ -194,7 +208,8 @@ function createPaginationSession(options) {
       }
     });
 
-    state.collector.on('end', async () => {
+    state.collector.on('end', async (_, reason) => {
+      if (reason === 'home') return;
       try {
         const container = state.lastContainer;
         if (!container) return;
@@ -230,7 +245,14 @@ function createPaginationSession(options) {
     let message;
 
     
-    if (useEdit && interactionOrMessage.edit) {
+    if (useUpdate && interactionOrMessage.update) {
+      message = await interactionOrMessage.update({
+        components: [container],
+        files,
+        flags: MessageFlags.IsComponentsV2,
+        allowedMentions: { users: [] },
+      });
+    } else if (useEdit && interactionOrMessage.edit) {
       message = await interactionOrMessage.edit({
         components: [container],
         files: files,
@@ -266,7 +288,7 @@ function createPaginationSession(options) {
     }
 
     
-    if (state.totalPages > 1) {
+    if (state.totalPages > 1 || homeButton) {
       attachCollector(message);
     }
 
