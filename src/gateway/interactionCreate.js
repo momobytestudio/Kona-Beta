@@ -82,7 +82,9 @@ module.exports = {
         return interaction.reply({ content: 'This command is restricted to the bot owner.', flags: MessageFlags.Ephemeral });
       }
 
-      const teamRole = interaction.user.id === config.OWNER_ID ? null : await getTeamRole(interaction.user.id);
+      const needsTeamRole = interaction.user.id !== config.OWNER_ID &&
+        (command.developerOnly || command.testerOnly || interaction.client.maintenanceMode);
+      const teamRole = needsTeamRole ? await getTeamRole(interaction.user.id) : null;
       if (command.developerOnly && interaction.user.id !== config.OWNER_ID && !isDeveloperRole(teamRole)) {
         return interaction.reply({ content: 'This command is restricted to Kona developers.', flags: MessageFlags.Ephemeral });
       }
