@@ -1,10 +1,10 @@
 const GROUPS = {
-  music: { label: 'Music', description: 'Playback, queues and lyrics', emoji: '🎵', modules: ['music'] },
-  moderation: { label: 'Moderation', description: 'Protect and manage your server', emoji: '🛡️', modules: ['moderation', 'automod', 'antinuke', 'logging', 'blacklist'] },
-  economy: { label: 'Economy', description: 'Kredits, rewards and trading', emoji: '💰', modules: ['economy'] },
-  rpg: { label: 'RPG', description: 'Adventure, battles and collections', emoji: '⚔️', modules: ['rpg'] },
-  fun: { label: 'Fun & Social', description: 'Games, social and entertainment', emoji: '🎭', modules: ['fun', 'roleplay', 'animals', 'social', 'crypto', 'ai', 'pfps', 'misc'] },
-  utility: { label: 'Server & Utility', description: 'Setup, information and server tools', emoji: '⚙️', modules: ['general', 'info', 'stats', 'files', 'giveaway', 'vanity', 'j2c', 'feedback', 'ignore', 'media', 'todo', 'voice', 'autoreact', 'welcome', 'farewell', 'leaderboard', 'userprofile', 'botprofile', 'conversion', 'tracking', 'reactionroles', 'autopost', 'tickets'] },
+  music: { label: 'Music', description: 'Playback, queues and lyrics', emoji: 'music', modules: ['music'] },
+  moderation: { label: 'Moderation', description: 'Protect and manage your server', emoji: 'cat_moderation', modules: ['moderation', 'automod', 'antinuke', 'logging', 'blacklist'] },
+  economy: { label: 'Economy', description: 'Kredits, rewards and trading', emoji: 'cat_social', modules: ['economy'] },
+  rpg: { label: 'RPG', description: 'Adventure, battles and collections', emoji: 'cat_roleplay', modules: ['rpg'] },
+  fun: { label: 'Fun & Social', description: 'Games, social and entertainment', emoji: 'cat_fun', modules: ['fun', 'roleplay', 'animals', 'social', 'crypto', 'ai', 'pfps', 'misc'] },
+  utility: { label: 'Server & Utility', description: 'Setup, information and server tools', emoji: 'cat_utility', modules: ['general', 'info', 'stats', 'files', 'giveaway', 'vanity', 'j2c', 'feedback', 'ignore', 'media', 'todo', 'voice', 'autoreact', 'welcome', 'farewell', 'leaderboard', 'userprofile', 'botprofile', 'conversion', 'tracking', 'reactionroles', 'autopost', 'tickets'] },
 };
 
 const LEGACY_ALIASES = {
