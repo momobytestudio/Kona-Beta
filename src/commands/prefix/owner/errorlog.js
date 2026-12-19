@@ -26,7 +26,7 @@ module.exports = {
         if (message.author.id !== config.OWNER_ID) return;
         if (args[0]?.toLowerCase() === 'clear') {
             const deleted = await ErrorLog.destroy({ where: {} });
-            return message.reply({ components: [container('**Error Logs**', `> Cleared **${deleted}** stored error log(s).`)], flags: MessageFlags.IsComponentsV2 });
+            return message.reply({ components: [container('**Error Logs**', `> Cleared **${deleted}** stored error log(s).`)], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
         }
 
         const logs = await ErrorLog.findAll({
@@ -35,7 +35,7 @@ module.exports = {
             raw: true
         });
         if (!logs.length) {
-            return message.reply({ components: [container('**Error Logs**', '> No errors logged.')], flags: MessageFlags.IsComponentsV2 });
+            return message.reply({ components: [container('**Error Logs**', '> No errors logged.')], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
         }
 
         const pages = [];
@@ -44,7 +44,7 @@ module.exports = {
             const body = pageLogs.map((log, index) => {
                 const number = pageIndex * LOGS_PER_PAGE + index + 1;
                 const time = new Date(log.createdAt).toLocaleString();
-                const stack = log.stack ? `\n\\`\\`\\`\n${sanitize(log.stack).slice(0, 180)}\n\\`\\`\\`` : '';
+                const stack = log.stack ? `\nStack: ${sanitize(log.stack).slice(0, 180)}` : '';
                 return `**${number}. [${sanitize(log.level).toUpperCase()}] ${sanitize(log.context)}** — \`${time}\`\n${sanitize(log.errorName)}: ${sanitize(log.message).slice(0, 260)}${stack}`;
             }).join('\n\n');
             const view = container('**Error Logs**', body);
@@ -62,4 +62,4 @@ module.exports = {
         });
         await pagination.renderInitial();
     }
-};
+}
