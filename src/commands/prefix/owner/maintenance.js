@@ -5,11 +5,9 @@ module.exports = {
     name: 'maintenance',
     description: 'Toggle bot maintenance mode',
     aliases: ['maint'],
-    ownerOnly: true,
+    developerOnly: true,
 
     async execute(message, args) {
-        if (message.author.id !== config.OWNER_ID) return;
-
         const enabled = !message.client.maintenanceMode;
         message.client.maintenanceMode = enabled;
 
@@ -20,7 +18,7 @@ module.exports = {
             .addTextDisplayComponents(
                 new TextDisplayBuilder().setContent(
                     enabled
-                        ? '> Kona is now in maintenance mode. Commands are temporarily unavailable to everyone except the owner.'
+                        ? '> Kona is now in maintenance mode. Commands are temporarily unavailable to everyone except the owner and authorized developers.'
                         : '> Maintenance mode has been disabled. Commands are available again.'
                 )
             )
