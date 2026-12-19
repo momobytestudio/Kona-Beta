@@ -1,505 +1,199 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
-
-
-
-const { SlashCommandBuilder, ContainerBuilder, TextDisplayBuilder, SectionBuilder, SeparatorBuilder, SeparatorSpacingSize, StringSelectMenuBuilder, ActionRowBuilder, MessageFlags, ComponentType, ThumbnailBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const {
+  SlashCommandBuilder,
+  ContainerBuilder,
+  TextDisplayBuilder,
+  SectionBuilder,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  StringSelectMenuBuilder,
+  ActionRowBuilder,
+  MessageFlags,
+  ComponentType,
+  ThumbnailBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+} = require('discord.js');
 const emojis = require('../../emojis.json');
 const config = require('../../config');
 
-const categories = {
-    general: {
-        name: 'General',
-        description: 'Server utilities, lists, avatar & more',
-        catEmoji: 'cat_general',
-        commands: ['status', 'avatar', 'banner', 'servericon', 'membercount', 'urban', 'hash', 'snipe', 'editsnipe', 'purge', 'steal', 'language set <code>', 'language list', 'sticker add', 'sticker remove', 'remind', 'list boosters', 'list inrole', 'list emojis', 'list bots', 'list admins', 'list invoice', 'list mods', 'list early', 'list createpos', 'list roles']
-    },
-    information: {
-        name: 'Information',
-        description: 'Bot info, server stats & user details',
-        catEmoji: 'cat_information',
-        commands: ['userinfo', 'serverinfo', 'invite', 'users', 'botinfo', 'ping', 'avgping', 'uptime', 'help', 'stats permissions', 'stats rolecall', 'stats rolecount', 'stats roleinfo', 'stats roleperms', 'stats topic', 'stats channelinfo', 'stats emojiinfo', 'stats emojistats', 'stats emptyroles', 'stats firstjoins', 'stats joined', 'stats joinedatpos', 'stats joinpos', 'stats lastjoins', 'stats listchannels']
-    },
-    music: {
-        name: 'Music',
-        description: 'Music playback, queue controls & synchronized lyrics',
-        catEmoji: 'music',
-        subcategories: {
-            playback: {
-                name: 'Playback Controls',
-                commands: [
-                    'play <song name or URL>',
-                    'pause',
-                    'resume',
-                    'skip',
-                    'previous',
-                    'stop',
-                    'queue',
-                    'volume <1-100>',
-                    'shuffle',
-                    'loop [off|song|queue]'
-                ]
-            },
-            lyrics: {
-                name: 'Live Lyrics',
-                commands: [
-                    'lyrics',
-                    'LiriQo — primary synchronized lyrics (word/line timing when available)',
-                    'LRCLIB — fallback synchronized lyrics (line timing or plain lyrics)'
-                ]
-            }
-        },
-        commands: []
-    },
-    moderation: {
-        name: 'Moderation',
-        description: 'Ban, kick, mute, lock & more',
-        catEmoji: 'cat_moderation',
-        commands: ['kick', 'ban', 'softban', 'unban', 'slowmode', 'lock', 'unlock', 'tempban', 'mute', 'unmute', 'temprole', 'rolegive', 'roleremove', 'nick']
-    },
-    antinuke: {
-        name: 'Antinuke',
-        description: 'Protect your server from raids & nukes',
-        catEmoji: 'cat_antinuke',
-        commands: [
-            'antinuke setup',
-            'antinuke settings',
-            'antinuke enable',
-            'antinuke disable',
-            'antinuke whitelist',
-            'antinuke whitelist add',
-            'antinuke whitelist remove',
-            'antinuke whitelist list'
-        ]
-    },
-    automod: {
-        name: 'AutoMod',
-        description: 'Automatic message moderation filters',
-        catEmoji: 'cat_automod',
-        commands: ['automod setup', 'automod settings', 'automod enable', 'automod disable', 'automod whitelist']
-    },
-    tickets: {
-        name: 'Tickets',
-        description: 'Support ticket system management',
-        catEmoji: 'cat_tickets',
-        commands: [
-            'ticket setup', 'ticket panel', 'ticket addcategory', 'ticket removecategory',
-            'ticket addrole', 'ticket removerole', 'ticket close', 'ticket open',
-            'ticket delete', 'ticket add', 'ticket remove', 'ticket rename',
-            'ticket claim', 'ticket transfer', 'ticket transcript', 'ticket reset'
-        ]
-    },
-    welcome: {
-        name: 'Welcome',
-        description: 'Welcome & farewell message setup',
-        catEmoji: 'cat_welcome',
-        commands: ['welcome setup', 'welcome config', 'welcome test', 'welcome reset', 'farewell setup', 'farewell config', 'farewell test', 'farewell reset']
-    },
-    logging: {
-        name: 'Logging',
-        description: 'Server event logging configuration',
-        catEmoji: 'cat_logging',
-        commands: ['logging setup', 'logging config', 'logging reset']
-    },
-    fun: {
-        name: 'Fun',
-        description: 'Games, memes & fun commands',
-        catEmoji: 'cat_fun',
-        commands: [
-            'howdumb', 'howgay', 'dare', 'truth', 'simprate',
-            'pickup', 'rickroll', 'meme',
-            'nitro', 'token', 'texttoemoji', 'wizz', 'hack', 'ship'
-        ]
-    },
-    roleplay: {
-        name: 'Roleplay',
-        description: 'Hug, kiss, slap & expressive actions',
-        catEmoji: 'cat_roleplay',
-        commands: [
-            'hug', 'kiss', 'lick', 'pat', 'slap', 'tickle', 'poke', 'deathstare',
-            'dance', 'cry', 'laugh', 'smile', 'blush', 'wink', 'thumbsup', 'clap',
-            'bow', 'salute', 'facepalm', 'shrug', 'sleep', 'eat', 'kill', 'run'
-        ]
-    },
-    social: {
-        name: 'Social',
-        description: 'Social media, web search & crypto',
-        catEmoji: 'cat_social',
-        commands: ['youtube', 'github', 'wikipedia', 'news', 'google', 'ping', 'crypto balance', 'crypto price', 'crypto convert', 'crypto transaction', 'crypto news', 'crypto gainers', 'crypto losers']
-    },
-    utility: {
-        name: 'Utility',
-        description: 'Conversions, files, to-do & ignore',
-        catEmoji: 'cat_utility',
-        commands: ['lb', 'kg', 'ft', 'cm', 'hexdec', 'dechex', 'strbin', 'binstr', 'binint', 'intbin', 'encode', 'ascii85', 'rot13', 'base32', 'hex', 'todo add', 'todo list', 'todo remove', 'todo clear', 'dumpsettings', 'dumproles', 'dumpchannels', 'dumpvoicechannels', 'dumpcategories', 'dumpemotes', 'dumpmessages', 'dumphumans', 'dumpbots', 'dumpusers', 'dumpbans', 'dumpwarns', 'ignore command add', 'ignore command remove', 'ignore command show', 'ignore channel add', 'ignore channel remove', 'ignore channel show', 'ignore user add', 'ignore user remove', 'ignore user show', 'ignore bypass add', 'ignore bypass remove', 'ignore bypass show']
-    },
+const GROUPS = {
+  music: { label: 'Music', description: 'Playback, queues and lyrics', emoji: '🎵', modules: ['music'] },
+  moderation: { label: 'Moderation', description: 'Protect and manage your server', emoji: '🛡️', modules: ['moderation', 'automod', 'antinuke', 'logging', 'blacklist'] },
+  economy: { label: 'Economy', description: 'Kredits, rewards and trading', emoji: '💰', modules: ['economy'] },
+  rpg: { label: 'RPG', description: 'Adventure, battles and collections', emoji: '⚔️', modules: ['rpg'] },
+  fun: { label: 'Fun & Social', description: 'Games, social and entertainment', emoji: '🎭', modules: ['fun', 'roleplay', 'animals', 'social', 'crypto', 'ai', 'pfps', 'misc'] },
+  utility: { label: 'Server & Utility', description: 'Setup, information and server tools', emoji: '⚙️', modules: ['general', 'info', 'stats', 'files', 'giveaway', 'vanity', 'j2c', 'automod', 'feedback', 'ignore', 'media', 'todo', 'voice', 'autoreact', 'welcome', 'farewell', 'leaderboard', 'userprofile', 'botprofile', 'conversion', 'tracking', 'reactionroles', 'autopost', 'tickets'] },
 };
 
-const extraCategories = {
-    animals: {
-        name: 'Animals',
-        description: 'Cute animal images & random facts',
-        catEmoji: 'cat_animals',
-        commands: ['cat', 'dog', 'fox', 'duck', 'panda', 'redpanda', 'bird', 'bunny', 'bear', 'pig', 'possum', 'sheep', 'snake', 'squirrel', 'animalfact']
-    },
-    giveaway: {
-        name: 'Giveaway',
-        description: 'Create, end & reroll giveaways',
-        catEmoji: 'cat_giveaway',
-        commands: ['giveaway start', 'giveaway end', 'giveaway reroll']
-    },
-    vanity: {
-        name: 'Vanity Roles',
-        description: 'Automatic vanity URL role rewards',
-        catEmoji: 'cat_vanityroles',
-        commands: ['vanity setup', 'vanity config', 'vanity reset']
-    },
-    feedback: {
-        name: 'Feedback',
-        description: 'Feedback panel & submission system',
-        catEmoji: 'cat_feedback',
-        commands: ['feedback setup', 'feedback panel', 'feedback config', 'feedback reset']
-    },
-    j2c: {
-        name: 'Join2Create',
-        description: 'Dynamic voice channel creation',
-        catEmoji: 'cat_join2create',
-        commands: ['j2c setup', 'j2c config', 'j2c reset']
-    },
-    automation: {
-        name: 'Automation',
-        description: 'Autoreact & autopost triggers',
-        catEmoji: 'cat_automation',
-        commands: ['autoreact add', 'autoreact remove', 'autoreact list', 'autoreact reset', 'autopost add', 'autopost remove', 'autopost reset']
-    },
-    economy: {
-        name: 'Kredits Economy',
-        description: 'Global wallet, bank, rewards, shop & stock market',
-        catEmoji: 'cat_social',
-        commands: [
-            'economy balance view [@user]', 'economy bank view',
-            'economy bank deposit <amount>', 'economy bank withdraw <amount>',
-            'economy pay send @user <amount>', 'economy history view [@user]',
-            'economy info view', 'daily claim', 'daily streak', 'weekly claim',
-            'work start', 'work jobs', 'shop browse', 'shop buy <item-id> [quantity]',
-            'inventory view', 'inventory use', 'inventory sell',
-            'stocks market view', 'stocks buy', 'stocks sell', 'stocks history',
-            'profile view [@user]', 'achievements view',
-            'leaderboard global wallet', 'leaderboard global networth', 'leaderboard global stocks'
-        ]
-    },
-    rpg: {
-        name: 'RPG & Adventure',
-        description: 'Explore, battle, summon loot & complete quests',
-        catEmoji: 'cat_fun',
-        commands: [
-            'adventure start', 'adventure locations view',
-            'battle fight', 'battle status view', 'battle rest',
-            'equipment view', 'equipment equip <item-id>',
-            'summon1 through summon10', 'summon pity view',
-            'collection view', 'collection inspect <item-id>',
-            'quests view', 'quests claim <quest-id>'
-        ]
-    },
-    profiles: {
-        name: 'Profiles',
-        description: 'User & bot profile customization',
-        catEmoji: 'cat_profiles',
-        commands: ['profile view', 'profile description', 'profile social', 'profile background', 'profile reset', 'profile card', 'serveravatar', 'serverbanner', 'serverbio', 'servername', 'serverresetprofile']
-    },
-    media: {
-        name: 'Media',
-        description: 'Media-only channels & profile pics',
-        catEmoji: 'cat_media',
-        commands: ['pfp anime', 'pfp male', 'pfp female', 'media setup', 'media remove', 'media config', 'media bypass add', 'media bypass remove', 'media bypass show']
-    },
-    misc: {
-        name: 'Misc',
-        description: 'Calculator, AFK, matrix & more',
-        catEmoji: 'cat_misc',
-        commands: ['calc', 'define', 'matrix', 'size', 'afk']
-    },
-    tracking: {
-        name: 'Tracking',
-        description: 'Message & invite leaderboards',
-        catEmoji: 'cat_tracking',
-        commands: ['leaderboard messages', 'leaderboard invites', 'leaderboard global', 'messages', 'invites']
-    },
-    voice: {
-        name: 'Voice',
-        description: 'Voice channel moderation tools',
-        catEmoji: 'cat_voice',
-        commands: ['voice kick', 'voice kickall', 'voice mute', 'voice muteall', 'voice unmute', 'voice unmuteall', 'voice deafen', 'voice deafenall', 'voice undeafen', 'voice undeafenall', 'voice move', 'voice moveall', 'voice pull', 'voice pullall', 'voice lock', 'voice unlock', 'voice private', 'voice unprivate']
-    },
-    ai: {
-        name: 'Artificial Intelligence',
-        description: 'AI chat, image analysis & more',
-        catEmoji: 'cat_ai',
-        commands: ['ai enable', 'ai disable', 'ai analyse', 'ai ask']
-    },
-    reactionroles: {
-        name: 'Reaction Roles',
-        description: 'Self-assignable reaction role menus',
-        catEmoji: 'cat_reactionroles',
-        commands: ['reactionroles setup', 'reactionroles remove']
-    },
+const GROUP_ALIASES = {
+  utility: 'utility',
+  automation: 'utility',
+  profiles: 'utility',
+  information: 'utility',
 };
 
-const allCategories = { ...categories, ...extraCategories };
+function footer(container) {
+  return container
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Powered By MomoByte Studio'));
+}
 
-async function createHelpContainer(categoryKey = null, botAvatarURL, userAvatarURL, clientId, guildId = null, botUsername = 'Bot') {
-    const container = new ContainerBuilder().setAccentColor(0x2C2F33);
-
-    if (!categoryKey) {
-        let guildPrefix = config.PREFIX;
-        if (guildId) {
-            const { GuildPrefix } = require('../../data/models');
-            const customPrefix = await GuildPrefix.getPrefix(guildId);
-            if (customPrefix) {
-                guildPrefix = customPrefix;
-            }
-        }
-
-        const allCats = { ...categories, ...extraCategories };
-        const categoryList = Object.values(allCats).map(cat => {
-            const emojiStr = cat.catEmoji && emojis[cat.catEmoji] ? emojis[cat.catEmoji] : '';
-            return `> ${emojiStr} \`»\` **${cat.name}**`;
-        }).join('\n');
-
-        const headerSection = new SectionBuilder()
-            .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent(`### Hello, I'm ${botUsername}`)
-            )
-            .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent(
-                    `- **Prefix for this server:** \`${guildPrefix}\`\n` +
-                    `- **Set prefix with:** **/setprefix**\n` +
-                    `- **Join [Support Server](${config.SUPPORT_SERVER}) For Help**`
-                )
-            );
-        if (botAvatarURL) {
-            headerSection.setThumbnailAccessory(new ThumbnailBuilder().setURL(botAvatarURL));
-        }
-
-        container
-            .addSectionComponents(headerSection)
-            .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent(categoryList)
-            )
-            .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
-    } else {
-        const category = allCategories[categoryKey];
-        if (!category) return container;
-
-        container
-            .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent(`# ${category.name}`)
-            )
-            .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
-
-        if (categoryKey === 'music' && category.subcategories) {
-            const commandsSection = new SectionBuilder();
-            const subcategoryTexts = Object.entries(category.subcategories).map(([subKey, subcategory]) => {
-                const commandList = subcategory.commands.map(cmd => `\`${cmd}\``).join(', ');
-                return `**__${subcategory.name}__**\n${commandList}`;
-            }).join('\n\n');
-            commandsSection.addTextDisplayComponents(
-                new TextDisplayBuilder().setContent(subcategoryTexts)
-            );
-            if (botAvatarURL) {
-                commandsSection.setThumbnailAccessory(
-                    new ThumbnailBuilder().setURL(botAvatarURL)
-                );
-            }
-            container.addSectionComponents(commandsSection);
-        } else {
-            const commandsSection = new SectionBuilder();
-            const commandList = category.commands.map(cmd => `\`${cmd}\``).join(', ');
-            commandsSection.addTextDisplayComponents(
-                new TextDisplayBuilder().setContent(commandList)
-            );
-            if (botAvatarURL) {
-                commandsSection.setThumbnailAccessory(
-                    new ThumbnailBuilder().setURL(botAvatarURL)
-                );
-            }
-            container.addSectionComponents(commandsSection);
-        }
-
-        container.addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
+function makeHome(client, guildPrefix) {
+  const container = new ContainerBuilder().setAccentColor(0x5865F2);
+  const header = new SectionBuilder()
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona • Help Center'))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(
+      'Your server, your tools. Choose a category below to explore commands.\n' +
+      '**Prefix:** `' + guildPrefix + '`  •  **Commands:** `.help <module>`'
+    ));
+  const avatar = client.user.displayAvatarURL({ extension: 'png', size: 256 });
+  if (avatar) header.setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar));
+  container.addSectionComponents(header)
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Explore categories'));
+  const groupKeys = Object.keys(GROUPS);
+  for (let i = 0; i < groupKeys.length; i += 3) {
+    const row = new ActionRowBuilder();
+    for (const key of groupKeys.slice(i, i + 3)) {
+      const group = GROUPS[key];
+      row.addComponents(new ButtonBuilder()
+        .setCustomId('kona_help_group:' + key)
+        .setLabel(group.label)
+        .setEmoji(group.emoji)
+        .setStyle(ButtonStyle.Secondary));
     }
-
-    return container;
+    container.addActionRowComponents(row);
+  }
+  const links = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setLabel('Support Server').setStyle(ButtonStyle.Link).setURL(config.SUPPORT_SERVER),
+    new ButtonBuilder().setLabel('Invite Kona').setStyle(ButtonStyle.Link)
+      .setURL('https://discord.com/oauth2/authorize?client_id=' + client.user.id + '&scope=bot%20applications.commands&permissions=8')
+  );
+  container.addActionRowComponents(links);
+  return footer(container);
 }
 
-function parseEmoji(str) {
-    if (!str) return undefined;
-    const match = str.match(/<(a?):(\w+):(\d+)>/);
-    if (!match) return undefined;
-    return { animated: match[1] === 'a', name: match[2], id: match[3] };
+function makeGroupPage(groupKey, registry, client) {
+  const group = GROUPS[groupKey];
+  const container = new ContainerBuilder().setAccentColor(0x5865F2);
+  const available = group.modules.filter(key => registry[key]);
+  const list = available.map(key => {
+    const entry = registry[key];
+    const label = entry.title.replace(/ Commands?$/i, '');
+    return group.modules.length ? '- **' + label + '** — ' + entry.commands.length + ' commands' : '';
+  }).join('\n');
+  const section = new SectionBuilder()
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('## ' + group.emoji + ' ' + group.label))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(group.description + '\n\n' + list));
+  const avatar = client.user.displayAvatarURL({ extension: 'png', size: 256 });
+  if (avatar) section.setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar));
+  container.addSectionComponents(section)
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true));
+  const menu = new StringSelectMenuBuilder()
+    .setCustomId('kona_help_module:' + groupKey)
+    .setPlaceholder('Choose a module');
+  for (const key of available.slice(0, 25)) {
+    const entry = registry[key];
+    menu.addOptions({ label: entry.title.replace(/ Commands?$/i, '').slice(0, 100), value: key,
+      description: (entry.commands.length + ' commands').slice(0, 100) });
+  }
+  container.addActionRowComponents(new ActionRowBuilder().addComponents(menu));
+  container.addActionRowComponents(new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('kona_help_home').setLabel('Home').setEmoji('🏠').setStyle(ButtonStyle.Secondary)
+  ));
+  return footer(container);
 }
 
-function createSelectMenu(currentCategory = null) {
-    const selectMenu = new StringSelectMenuBuilder()
-        .setCustomId('help_category_select')
-        .setPlaceholder('↘ Select a module to see');
+function getPrefix(guildId) {
+  return (async () => {
+    let prefix = config.PREFIX;
+    if (guildId) {
+      const { GuildPrefix } = require('../../data/models');
+      prefix = await GuildPrefix.getPrefix(guildId) || prefix;
+    }
+    return prefix;
+  })();
+}
 
-    const homeEmoji = parseEmoji(emojis.cat_home);
-    selectMenu.addOptions({
-        label: 'Home',
-        description: 'Return to the main help page',
-        value: 'home',
-        emoji: homeEmoji,
-        default: currentCategory === 'home'
+async function attachHomeCollector(message, ownerId, client, guildId, registry, prefix) {
+  const collector = message.createMessageComponentCollector({
+    time: 240000,
+    filter: i => i.customId === 'kona_help_home' || i.customId.startsWith('kona_help_group:') || i.customId.startsWith('kona_help_module:')
+  });
+  collector.on('collect', async i => {
+    if (i.user.id !== ownerId) {
+      return i.reply({ content: 'Only the person who opened this help menu can use it.', ephemeral: true });
+    }
+    if (i.customId === 'kona_help_home') {
+      await i.update({ components: [makeHome(client, prefix)] });
+      return;
+    }
+    if (i.customId.startsWith('kona_help_group:')) {
+      const key = i.customId.split(':')[1];
+      if (!GROUPS[key]) return i.deferUpdate();
+      return i.update({ components: [makeGroupPage(key, registry, client)] });
+    }
+    const moduleKey = i.values[0];
+    const { sendHelp } = require('../../lib/helpMenu');
+    collector.stop('module-opened');
+    return sendHelp(moduleKey, i, {
+      useUpdate: true,
+      homeButton: true,
+      onHome: async interaction => {
+        const updated = await interaction.update({ components: [makeHome(client, prefix)] });
+        const homeMessage = updated || message;
+        attachHomeCollector(homeMessage, ownerId, client, guildId, registry, prefix);
+      },
     });
-
-    for (const [key, category] of Object.entries(categories)) {
-        const option = {
-            label: category.name,
-            description: category.description || `${category.commands.length} commands`,
-            value: key,
-            default: currentCategory === key
-        };
-        if (category.catEmoji && emojis[category.catEmoji]) {
-            option.emoji = parseEmoji(emojis[category.catEmoji]);
+  });
+  collector.on('end', async (_, reason) => {
+    if (reason === 'module-opened') return;
+    try {
+      const disabled = makeHome(client, prefix);
+      for (const row of disabled.components.filter(c => c.type === 1)) {
+        for (const component of row.components || []) {
+          if (component.data && component.data.style !== ButtonStyle.Link) component.data.disabled = true;
         }
-        selectMenu.addOptions(option);
-    }
-
-    return new ActionRowBuilder().addComponents(selectMenu);
-}
-
-function createExtraSelectMenu(currentCategory = null) {
-    const selectMenu = new StringSelectMenuBuilder()
-        .setCustomId('help_extra_category_select')
-        .setPlaceholder('↘ Select a category to see');
-
-    for (const [key, category] of Object.entries(extraCategories)) {
-        const option = {
-            label: category.name,
-            description: category.description || `${category.commands.length} commands`,
-            value: key,
-            default: currentCategory === key
-        };
-        if (category.catEmoji && emojis[category.catEmoji]) {
-            option.emoji = parseEmoji(emojis[category.catEmoji]);
-        }
-        selectMenu.addOptions(option);
-    }
-
-    return new ActionRowBuilder().addComponents(selectMenu);
+      }
+      await message.edit({ components: [disabled] });
+    } catch {}
+  });
 }
 
 module.exports = {
-    data: new SlashCommandBuilder()
-        .setName('help')
-        .setDescription('Show all available commands')
-        .addStringOption(option =>
-            option.setName('category')
-                .setDescription('Category to view (e.g. general, automod, fun)')
-                .setRequired(false)
-        ),
+  data: new SlashCommandBuilder().setName('help').setDescription('Show all available commands')
+    .addStringOption(option => option.setName('category').setDescription('Category or module to view').setRequired(false)),
+  name: 'help',
+  description: 'Show all available commands',
+  aliases: ['h'],
+  category: 'information',
 
-    name: 'help',
-    description: 'Show all available commands',
-    aliases: ['h'],
-    category: 'information',
+  async execute(interactionOrMessage, args = []) {
+    const isSlash = interactionOrMessage.isChatInputCommand?.();
+    const { client } = interactionOrMessage;
+    const user = isSlash ? interactionOrMessage.user : interactionOrMessage.author;
+    const guildId = interactionOrMessage.guildId;
+    const { sendHelp, registry } = require('../../lib/helpMenu');
+    const rawArg = isSlash ? interactionOrMessage.options.getString('category') : (args[0] || null);
+    const key = rawArg && rawArg.toLowerCase();
 
-    async execute(interactionOrMessage, args = []) {
-        const isSlash = interactionOrMessage.isChatInputCommand?.();
-        const { client } = interactionOrMessage;
-        const user = isSlash ? interactionOrMessage.user : interactionOrMessage.author;
-        const guildId = interactionOrMessage.guildId;
-
-        const { sendHelp, registry } = require('../../lib/helpMenu');
-
-        const rawArg = isSlash
-            ? interactionOrMessage.options.getString('category')
-            : (args[0] || null);
-
-        if (rawArg) {
-            const key = rawArg.toLowerCase();
-            if (registry[key]) {
-                return sendHelp(key, interactionOrMessage);
-            }
-            const matchedKey = Object.keys(allCategories).find(k =>
-                allCategories[k].name.toLowerCase() === key
-            );
-            if (matchedKey && registry[matchedKey]) {
-                return sendHelp(matchedKey, interactionOrMessage);
-            }
-        }
-
-        const botAvatarURL = client.user.displayAvatarURL({ dynamic: true, size: 256 });
-        const userAvatarURL = user.displayAvatarURL({ dynamic: true, size: 128 });
-        const clientId = client.user.id;
-        const botUsername = client.user.username;
-
-        const container = await createHelpContainer(null, botAvatarURL, userAvatarURL, clientId, guildId, botUsername);
-        const selectMenuRow = createSelectMenu();
-        const extraSelectMenuRow = createExtraSelectMenu();
-
-        container.addActionRowComponents(selectMenuRow);
-        container.addActionRowComponents(extraSelectMenuRow);
-        container
-            .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
-            .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent('-# Powered By MomoByte Studio')
-            );
-
-        const reply = await interactionOrMessage.reply({
-            components: [container],
-            flags: MessageFlags.IsPersistent | MessageFlags.IsComponentsV2,
-            fetchReply: true
-        });
-
-        const collector = reply.createMessageComponentCollector({
-            componentType: ComponentType.StringSelect,
-            time: 240000
-        });
-
-        collector.on('collect', async (selectInteraction) => {
-            if (selectInteraction.user.id !== user.id) {
-                const errorContainer = new ContainerBuilder().setAccentColor(0x2C2F33)
-                    .addTextDisplayComponents(
-                        new TextDisplayBuilder().setContent('Only the command user can use this menu!')
-                    );
-                return selectInteraction.reply({
-                    components: [errorContainer],
-                    flags: MessageFlags.IsPersistent | MessageFlags.IsComponentsV2,
-                    ephemeral: true
-                });
-            }
-
-            const selectedCategory = selectInteraction.values[0];
-            const isHome = selectedCategory === 'home';
-            const newContainer = await createHelpContainer(isHome ? null : selectedCategory, botAvatarURL, userAvatarURL, clientId, guildId, botUsername);
-            const newSelectMenu = createSelectMenu(isHome ? null : selectedCategory);
-            const newExtraSelectMenu = createExtraSelectMenu(isHome ? null : selectedCategory);
-
-            newContainer.addActionRowComponents(newSelectMenu);
-            newContainer.addActionRowComponents(newExtraSelectMenu);
-            if (isHome) {
-                newContainer
-                    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
-                    .addTextDisplayComponents(
-                        new TextDisplayBuilder().setContent('-# Powered By AeroX Devs')
-                    );
-            }
-
-            await selectInteraction.update({
-                components: [newContainer],
-                flags: MessageFlags.IsPersistent | MessageFlags.IsComponentsV2
-            });
-        });
+    if (key && registry[key]) return sendHelp(key, interactionOrMessage, { homeButton: true });
+    if (key && GROUP_ALIASES[key]) {
+      const prefix = await getPrefix(guildId);
+      const reply = await interactionOrMessage.reply({
+        components: [makeGroupPage(GROUP_ALIASES[key], registry, client)],
+        flags: MessageFlags.IsComponentsV2,
+        fetchReply: true,
+      });
+      return attachHomeCollector(reply, user.id, client, guildId, registry, prefix);
     }
-};
 
-/**
- * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
- * License: Custom
- * © 2026 AeroX Development. All rights reserved.
- */
+    const prefix = await getPrefix(guildId);
+    const reply = await interactionOrMessage.reply({
+      components: [makeHome(client, prefix)],
+      flags: MessageFlags.IsComponentsV2,
+      fetchReply: true,
+    });
+    return attachHomeCollector(reply, user.id, client, guildId, registry, prefix);
+  },
+};
