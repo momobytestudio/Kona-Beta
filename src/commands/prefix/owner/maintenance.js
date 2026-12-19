@@ -18,7 +18,7 @@ module.exports = {
             .addTextDisplayComponents(
                 new TextDisplayBuilder().setContent(
                     enabled
-                        ? '> Kona is now in maintenance mode. Commands are temporarily unavailable to everyone except the owner and authorized developers.'
+                        ? '> Kona is now in maintenance mode. Commands are temporarily unavailable to everyone except the owner and authorized team members.'
                         : '> Maintenance mode has been disabled. Commands are available again.'
                 )
             )
