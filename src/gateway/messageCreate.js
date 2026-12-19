@@ -27,6 +27,7 @@ const config = require('../config');
 const botLogger = require('../lib/botLogger');
 const { sendDeveloperSignature } = require('../lib/developerSignature');
 const { checkCooldown, storePendingReply, clearPendingReply } = require('../lib/cooldown');
+const { getGuildLanguage, translate } = require('../lib/localization');
 
 const aiCooldowns = new Map();
 const AI_COOLDOWN_MS = 5000;
@@ -435,6 +436,9 @@ module.exports = {
               }
             }
 
+            const serverLanguage = await getGuildLanguage(message.guildId);
+            message.language = serverLanguage;
+            message.t = (key, vars = {}) => translate(serverLanguage, key, vars);
             await command.execute(message, args);
             await sendDeveloperSignature(message.channel);
 
@@ -454,8 +458,12 @@ module.exports = {
             botLogger.logPrefixCommand(message, command.name, usedPrefixStr);
           } catch (error) {
             console.error('Command execution error:', error);
-            botLogger.logError(error, `Prefix command: ${usedPrefixStr}${command.name}`, message.client).catch(() => {});
-            return message.reply('❌ Something went wrong while running this command.');
+            botLogger.logError(error, `Prefix command: ${usedPrefixStr}${command.name}`, message.client, { guildId: message.guildId, commandName: command.name }).catch(() => {});
+            const errorContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
+              .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Command Error'))
+              .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+              .addTextDisplayComponents(new TextDisplayBuilder().setContent(message.t?.('commandError') || 'Something went wrong while running this command.'));
+            return message.reply({ components: [errorContainer], flags: MessageFlags.IsComponentsV2 });
           }
           return;
         } catch (error) {

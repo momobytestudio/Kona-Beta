@@ -1,119 +1,55 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
-
-
-
 const { ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, MessageFlags } = require('discord.js');
 const config = require('../../../config');
+const { ErrorLog } = require('../../../data/models');
 const { createPaginationSession } = require('../../../lib/pagination');
+const { sanitize } = require('../../../lib/errorLogStore');
 
-const LOGS_PER_PAGE = 10;
-const errorLogs = [];
-const MAX_LOGS = 100;
+const LOGS_PER_PAGE = 5;
+const MAX_DISPLAY = 1000;
 
-function addErrorLog(error, context = '') {
-    const timestamp = new Date().toISOString();
-    errorLogs.unshift({
-        timestamp,
-        error: error.message || String(error),
-        stack: error.stack?.split('\n').slice(0, 3).join('\n') || '',
-        context
-    });
-    if (errorLogs.length > MAX_LOGS) errorLogs.pop();
+function container(title, body) {
+    return new ContainerBuilder().setAccentColor(0x2B2D31)
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent(title))
+        .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent(body))
+        .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# Admin restricted access | ${config.BOT_NAME}`));
 }
-
-process.on('uncaughtException', (error) => addErrorLog(error, 'Uncaught Exception'));
-process.on('unhandledRejection', (error) => addErrorLog(error, 'Unhandled Rejection'));
 
 module.exports = {
     name: 'errorlog',
-    description: 'View recent error logs',
+    description: 'View persistent bot error logs',
     aliases: ['errorlogs', 'errors', 'errs'],
     ownerOnly: true,
-    addErrorLog,
 
     async execute(message, args) {
         if (message.author.id !== config.OWNER_ID) return;
-
-        const subcommand = args[0]?.toLowerCase();
-
-        if (subcommand === 'clear') {
-            errorLogs.length = 0;
-            const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent('**Error Logs**')
-                )
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent('> All error logs cleared.')
-                )
-                .addSeparatorComponents(
-                    new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
-                )
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent(`-# Admin restricted access | ${config.BOT_NAME}`)
-                );
-
-            return message.reply({ components: [container], flags: MessageFlags.IsComponentsV2 });
+        if (args[0]?.toLowerCase() === 'clear') {
+            const deleted = await ErrorLog.destroy({ where: {} });
+            return message.reply({ components: [container('**Error Logs**', `> Cleared **${deleted}** stored error log(s).`)], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
         }
 
-        if (errorLogs.length === 0) {
-            const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent('**Error Logs**')
-                )
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent('> No errors logged.')
-                )
-                .addSeparatorComponents(
-                    new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
-                )
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent(`-# Admin restricted access | ${config.BOT_NAME}`)
-                );
-
-            return message.reply({ components: [container], flags: MessageFlags.IsComponentsV2 });
+        const logs = await ErrorLog.findAll({
+            order: [['createdAt', 'DESC']],
+            limit: MAX_DISPLAY,
+            raw: true
+        });
+        if (!logs.length) {
+            return message.reply({ components: [container('**Error Logs**', '> No errors logged.')], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
         }
 
-        const totalPages = Math.ceil(errorLogs.length / LOGS_PER_PAGE);
         const pages = [];
-
-        for (let i = 0; i < totalPages; i++) {
-            const startIndex = i * LOGS_PER_PAGE;
-            pages.push({ logs: errorLogs.slice(startIndex, startIndex + LOGS_PER_PAGE), startIndex });
-        }
-
-        const renderPage = (pageIndex, pageData, state) => {
-            const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent('**Error Logs**')
-                )
-                .addSeparatorComponents(
-                    new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
-                );
-
-            let logsText = '';
-            pageData.logs.forEach((log, index) => {
-                const num = pageData.startIndex + index + 1;
-                const time = new Date(log.timestamp).toLocaleString();
-                logsText += `**${num}. ${log.context}** — \`${time}\`\n`;
-                logsText += `\`\`\`\n${log.error}\n\`\`\`\n`;
-            });
-
-            container.addTextDisplayComponents(
-                new TextDisplayBuilder().setContent(logsText.trim())
-            );
-
-            container
-                .addSeparatorComponents(
-                    new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
-                )
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent(
-                        `-# Page ${pageIndex + 1}/${totalPages} · ${errorLogs.length} errors | ${config.BOT_NAME}`
-                    )
-                );
-
-            return container;
+        for (let i = 0; i < logs.length; i += LOGS_PER_PAGE) pages.push(logs.slice(i, i + LOGS_PER_PAGE));
+        const renderPage = (pageIndex, pageLogs) => {
+            const body = pageLogs.map((log, index) => {
+                const number = pageIndex * LOGS_PER_PAGE + index + 1;
+                const time = new Date(log.createdAt).toLocaleString();
+                const stack = log.stack ? `\nStack: ${sanitize(log.stack).slice(0, 180)}` : '';
+                return `**${number}. [${sanitize(log.level).toUpperCase()}] ${sanitize(log.context)}** — \`${time}\`\n${sanitize(log.errorName)}: ${sanitize(log.message).slice(0, 260)}${stack}`;
+            }).join('\n\n');
+            const view = container('**Error Logs**', body);
+            view.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# Page ${pageIndex + 1}/${pages.length} · ${logs.length} stored errors`));
+            return view;
         };
 
         const pagination = createPaginationSession({
@@ -124,16 +60,6 @@ module.exports = {
             initialPage: 0,
             timeout: 300000
         });
-
         await pagination.renderInitial();
     }
-};
-
-/**
- * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
- * License: Custom
- * © 2026 AeroX Development. All rights reserved.
- */
+}

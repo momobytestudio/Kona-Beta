@@ -6,6 +6,7 @@
 const { Events, MessageFlags, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize } = require('discord.js');
 const botLogger = require('../lib/botLogger');
 const { checkCooldown, storePendingReply, clearPendingReply } = require('../lib/cooldown');
+const { getGuildLanguage, translate } = require('../lib/localization');
 const emojis = require('../emojis.json');
 
 const feedbackHandler = require('./interactions/feedbackHandler');
@@ -195,12 +196,19 @@ module.exports = {
         if (command.deferReply) {
           await interaction.deferReply({ ephemeral: command.deferEphemeral === true });
         }
+        const serverLanguage = await getGuildLanguage(interaction.guildId);
+        interaction.language = serverLanguage;
+        interaction.t = (key, vars = {}) => translate(serverLanguage, key, vars);
         await command.execute(interaction);
         botLogger.logSlashCommand(interaction);
       } catch (error) {
         console.error(`Error executing ${interaction.commandName}:`, error);
-        botLogger.logError(error, `Slash command: /${interaction.commandName}`, interaction.client).catch(() => {});
-        const errorMessage = { content: 'There was an error executing this command!', ephemeral: true };
+        botLogger.logError(error, `Slash command: /${interaction.commandName}`, interaction.client, { guildId: interaction.guildId, commandName: interaction.commandName }).catch(() => {});
+        const errorContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
+          .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Command Error'))
+          .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+          .addTextDisplayComponents(new TextDisplayBuilder().setContent(interaction.t?.('commandError') || 'There was an error executing this command!'));
+        const errorMessage = { components: [errorContainer], flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral };
         try {
           if (!interaction.replied && !interaction.deferred) {
             await interaction.reply(errorMessage);

@@ -12,6 +12,7 @@ const config = require('./config');
 const { loadSlashCommands, loadPrefixCommands, loadHybridCommands, reloadAllCommands } = require('./lib/commandLoader');
 const { colors, printHeader, printLoading, printSuccess, printError, printInfo, printSystemReady } = require('./lib/consoleLogger');
 const botLogger    = require('./lib/botLogger');
+const errorLogStore = require('./lib/errorLogStore');
 const runEmojiSync = require('./lib/emojiSync');
 
 printHeader();
@@ -25,10 +26,12 @@ process.emitWarning = (warning, ...args) => {
 
 process.on('unhandledRejection', (error) => {
   printError(`Unhandled rejection: ${error?.message ?? String(error)}`);
+  errorLogStore.record(error, 'Unhandled rejection').catch(() => {});
 });
 
-process.on('uncaughtException', (error) => {
+process.on('uncaughtException', async (error) => {
   printError(`Uncaught exception: ${error.message}`);
+  try { await errorLogStore.record(error, 'Uncaught exception'); } catch (_) {}
   process.exit(1);
 });
 
@@ -215,6 +218,7 @@ process.on('uncaughtException', (error) => {
       printSuccess(`Command synchronization complete (${client.commands.size} commands)`);
     } catch (error) {
       printError(`Failed to register commands: ${error.message}`);
+      errorLogStore.record(error, 'Slash command registration').catch(() => {});
     }
 
     printInfo(`Connected to ${client.guilds.cache.size} guilds`);
@@ -243,6 +247,7 @@ process.on('uncaughtException', (error) => {
     printSuccess('Database initialized and all tables synced');
   } catch (err) {
     printError('Database initialization failed: ' + err.message);
+    errorLogStore.record(err, 'Database initialization').catch(() => {});
     process.exit(1);
   }
 
@@ -254,6 +259,7 @@ process.on('uncaughtException', (error) => {
     await client.login(discordToken);
   } catch (error) {
     printError(`Startup failed: ${error.message}`);
+    errorLogStore.record(error, 'Discord login').catch(() => {});
     process.exit(1);
   }
 })();

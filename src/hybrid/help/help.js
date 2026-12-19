@@ -12,7 +12,7 @@ const categories = {
         name: 'General',
         description: 'Server utilities, lists, avatar & more',
         catEmoji: 'cat_general',
-        commands: ['status', 'avatar', 'banner', 'servericon', 'membercount', 'urban', 'hash', 'snipe', 'editsnipe', 'purge', 'steal', 'remind', 'list boosters', 'list inrole', 'list emojis', 'list bots', 'list admins', 'list invoice', 'list mods', 'list early', 'list createpos', 'list roles']
+        commands: ['status', 'avatar', 'banner', 'servericon', 'membercount', 'urban', 'hash', 'snipe', 'editsnipe', 'purge', 'steal', 'language set <code>', 'language list', 'sticker add', 'sticker remove', 'remind', 'list boosters', 'list inrole', 'list emojis', 'list bots', 'list admins', 'list invoice', 'list mods', 'list early', 'list createpos', 'list roles']
     },
     information: {
         name: 'Information',
