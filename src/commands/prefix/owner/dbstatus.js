@@ -9,6 +9,7 @@ const {
 const { QueryTypes } = require('sequelize');
 const config = require('../../../config');
 const sequelize = require('../../../data/sequelize');
+const { getTeamRole, isDeveloperRole } = require('../../../lib/teamAccess');
 
 const MAX_TABLES_DISPLAYED = 25;
 
@@ -37,7 +38,7 @@ module.exports = {
     aliases: ['database', 'db'],
     description: 'View database health and table statistics',
     category: 'owner',
-    ownerOnly: true,
+    developerOnly: true,
 
     async execute(interactionOrMessage) {
         const isSlash = interactionOrMessage.isChatInputCommand?.() === true;
@@ -45,10 +46,11 @@ module.exports = {
             ? interactionOrMessage.user.id
             : interactionOrMessage.author.id;
 
-        if (userId !== config.OWNER_ID) {
+        const teamRole = userId === config.OWNER_ID ? null : await getTeamRole(userId);
+        if (userId !== config.OWNER_ID && !isDeveloperRole(teamRole)) {
             if (isSlash) {
                 return interactionOrMessage.reply({
-                    content: 'This command is restricted to the bot owner.',
+                    content: 'This command is restricted to Kona developers.',
                     flags: MessageFlags.Ephemeral
                 });
             }
