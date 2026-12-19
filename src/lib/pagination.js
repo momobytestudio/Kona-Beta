@@ -24,7 +24,10 @@ function createPaginationSession(options) {
     onPageChange = null,
     totalPages = null,
     getAttachment = null,
-    useEdit = false,\n    homeButton = false,\n    onHome = null,\n    useUpdate = false,
+    useEdit = false,
+    homeButton = false,
+    onHome = null,
+    useUpdate = false,
   } = options;
 
   
@@ -101,6 +104,13 @@ function createPaginationSession(options) {
         .setDisabled(currentPage >= totalPages - 1)
     );
 
+    if (homeButton) {
+      actionRow.addComponents(new ButtonBuilder()
+        .setCustomId(`${sessionId}_home`)
+        .setLabel('Home')
+        .setEmoji('🏠')
+        .setStyle(ButtonStyle.Secondary));
+    }
     return actionRow;
   }
 
@@ -109,7 +119,7 @@ function createPaginationSession(options) {
     const container = await renderPage(pageIndex, pageData, state);
 
     
-    if (state.totalPages > 1) {
+    if (state.totalPages > 1 || homeButton) {
       const paginationButtons = createPaginationButtons(pageIndex, state.totalPages);
       container.addActionRowComponents(paginationButtons);
     }
@@ -161,6 +171,10 @@ function createPaginationSession(options) {
           case 'last':
             newPage = state.totalPages - 1;
             break;
+          case 'home':
+            if (typeof onHome === 'function') await onHome(i, state);
+            state.collector.stop('home');
+            return;
           default:
             return;
         }
@@ -194,7 +208,8 @@ function createPaginationSession(options) {
       }
     });
 
-    state.collector.on('end', async (_, reason) => {\n      if (reason === 'home') return;
+    state.collector.on('end', async (_, reason) => {
+      if (reason === 'home') return;
       try {
         const container = state.lastContainer;
         if (!container) return;
@@ -273,7 +288,7 @@ function createPaginationSession(options) {
     }
 
     
-    if (state.totalPages > 1) {
+    if (state.totalPages > 1 || homeButton) {
       attachCollector(message);
     }
 
