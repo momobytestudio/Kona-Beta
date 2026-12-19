@@ -24,7 +24,7 @@ function createPaginationSession(options) {
     onPageChange = null,
     totalPages = null,
     getAttachment = null,
-    useEdit = false,
+    useEdit = false,\n    homeButton = false,\n    onHome = null,\n    useUpdate = false,
   } = options;
 
   
@@ -119,7 +119,7 @@ function createPaginationSession(options) {
   }
 
     function attachCollector(message) {
-    if (!message || state.totalPages <= 1) return;
+    if (!message || (state.totalPages <= 1 && !homeButton)) return;
 
     state.message = message;
 
@@ -230,7 +230,14 @@ function createPaginationSession(options) {
     let message;
 
     
-    if (useEdit && interactionOrMessage.edit) {
+    if (useUpdate && interactionOrMessage.update) {
+      message = await interactionOrMessage.update({
+        components: [container],
+        files,
+        flags: MessageFlags.IsComponentsV2,
+        allowedMentions: { users: [] },
+      });
+    } else if (useEdit && interactionOrMessage.edit) {
       message = await interactionOrMessage.edit({
         components: [container],
         files: files,
