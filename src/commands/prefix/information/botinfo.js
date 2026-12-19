@@ -42,8 +42,8 @@ module.exports = {
         const membersFor = role => {
             const members = teamMembers.filter(member => member.role === role);
             if (!members.length) return 'No team members assigned.';
-            const shown = members.slice(0, 20).map(member => '• <@' + member.userId + '>').join('\\n');
-            return shown + (members.length > 20 ? '\\n• …and ' + (members.length - 20) + ' more' : '');
+            const shown = members.slice(0, 20).map(member => '• <@' + member.userId + '>').join('\n');
+            return shown + (members.length > 20 ? '\n• …and ' + (members.length - 20) + ' more' : '');
         };
         const badgeFiles = [
             { attachment: path.join(__dirname, '../../../assets/badges/active_developer.png'), name: 'active_developer.png' },
@@ -109,21 +109,21 @@ module.exports = {
                 new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
             )
             .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent('### Kona Team\\n**Owner** · <@' + config.OWNER_ID + '>')
+                new TextDisplayBuilder().setContent('### Kona Team\n**Owner** · <@' + config.OWNER_ID + '>')
             )
             .addSectionComponents(
                 new SectionBuilder()
-                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Developers\\n' + membersFor('developer')))
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Developers\n' + membersFor('developer')))
                     .setThumbnailAccessory(new ThumbnailBuilder().setURL('attachment://active_developer.png'))
             )
             .addSectionComponents(
                 new SectionBuilder()
-                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Co-developers\\n' + membersFor('co-developer')))
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Co-developers\n' + membersFor('co-developer')))
                     .setThumbnailAccessory(new ThumbnailBuilder().setURL('attachment://verified_developer.png'))
             )
             .addSectionComponents(
                 new SectionBuilder()
-                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Testers\\n' + membersFor('tester')))
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Testers\n' + membersFor('tester')))
                     .setThumbnailAccessory(new ThumbnailBuilder().setURL('attachment://bughunter1.png'))
             )
             .addSeparatorComponents(
