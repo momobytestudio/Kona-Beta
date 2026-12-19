@@ -39,6 +39,9 @@ jobs:
             node --check "$file"
           done < /tmp/changed-js.txt
 
+      - name: Run isolated unit tests
+        run: node --test tests/*.test.js
+
       - name: Check changed relative imports
         shell: bash
         run: |
