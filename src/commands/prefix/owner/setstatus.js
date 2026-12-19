@@ -10,9 +10,8 @@ function applyStatus(client, status, activity, template) {
 }
 module.exports = {
     name: 'setstatus', description: 'Change Kona presence and activity',
-    aliases: ['statusset'], ownerOnly: true,
+    aliases: ['statusset'], developerOnly: true,
     async execute(message, args) {
-        if (message.author.id !== config.OWNER_ID) return;
         const status = (args[0] || '').toLowerCase();
         const activity = (args[1] || '').toLowerCase();
         const activityText = args.slice(2).join(' ').trim();

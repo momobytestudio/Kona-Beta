@@ -28,6 +28,7 @@ const botLogger = require('../lib/botLogger');
 const { sendDeveloperSignature } = require('../lib/developerSignature');
 const { checkCooldown, storePendingReply, clearPendingReply } = require('../lib/cooldown');
 const { getGuildLanguage, translate } = require('../lib/localization');
+const { getTeamRole, isDeveloperRole, canUseTestTools } = require('../lib/teamAccess');
 
 const aiCooldowns = new Map();
 const AI_COOLDOWN_MS = 5000;
@@ -312,11 +313,31 @@ module.exports = {
           }
 
           if (message.client.maintenanceMode && message.author.id !== config.OWNER_ID) {
-            return message.reply('Kona is currently under maintenance. Please try again later.');
+            const teamRole = await getTeamRole(message.author.id);
+            const allowedDuringMaintenance =
+              (command.developerOnly && isDeveloperRole(teamRole)) ||
+              (command.testerOnly && canUseTestTools(teamRole));
+            if (!allowedDuringMaintenance) {
+              return message.reply('Kona is currently under maintenance. Please try again later.');
+            }
           }
 
           if (command.ownerOnly && message.author.id !== config.OWNER_ID) {
             return message.reply('❌ Owner only');
+          }
+
+          if (command.developerOnly && message.author.id !== config.OWNER_ID) {
+            const teamRole = await getTeamRole(message.author.id);
+            if (!isDeveloperRole(teamRole)) {
+              return message.reply('This command is restricted to Kona developers.');
+            }
+          }
+
+          if (command.testerOnly && message.author.id !== config.OWNER_ID) {
+            const teamRole = await getTeamRole(message.author.id);
+            if (!canUseTestTools(teamRole)) {
+              return message.reply('This command is available to Kona testers and developers.');
+            }
           }
 
           if (isAdminLockEnabled() && message.author.id !== config.OWNER_ID) {

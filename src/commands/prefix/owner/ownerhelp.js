@@ -8,7 +8,7 @@ const config = require('../../../config');
 
 module.exports = {
     name: 'ownerhelp',
-    description: 'List all owner-only commands',
+    description: 'List owner and team management commands',
     aliases: ['ohelp', 'ownerh'],
     ownerOnly: true,
 
@@ -17,11 +17,11 @@ module.exports = {
 
         const container = new ContainerBuilder().setAccentColor(0x2B2D31)
             .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent('**Owner Commands**')
+                new TextDisplayBuilder().setContent('**Owner & Team Commands**')
             )
             .addTextDisplayComponents(
                 new TextDisplayBuilder().setContent(
-                    '> **adminlock**, **commandlock**, **commandunlock**, **dm**, **errorlog**, **eval**, **guildinvite**, **guildleave**, **listservers**, **noprefix**, **reboot**, **maintenance**, **setstatus**, **kona**, **dbstatus**'
+                    '> **team**, **adminlock**, **commandlock**, **commandunlock**, **dm**, **errorlog**, **eval**, **guildinvite**, **guildleave**, **listservers**, **noprefix**, **reboot**, **maintenance**, **setstatus**, **kona**, **dbstatus**'
                 )
             )
             .addSeparatorComponents(

@@ -4,6 +4,9 @@
 const { ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, SectionBuilder, ThumbnailBuilder, MessageFlags } = require('discord.js');
 const os = require('os');
 const fs = require('fs');
+const path = require('path');
+const config = require('../../../config');
+const { TeamMember } = require('../../../data/models');
 
 function pad(key, width = 12) {
     return key + ' '.repeat(Math.max(1, width - key.length));
@@ -35,6 +38,18 @@ module.exports = {
 
     async execute(message) {
         const { client } = message;
+        const teamMembers = await TeamMember.findAll({ order: [['createdAt', 'ASC']], raw: true });
+        const membersFor = role => {
+            const members = teamMembers.filter(member => member.role === role);
+            if (!members.length) return 'No team members assigned.';
+            const shown = members.slice(0, 20).map(member => '• <@' + member.userId + '>').join('\n');
+            return shown + (members.length > 20 ? '\n• …and ' + (members.length - 20) + ' more' : '');
+        };
+        const badgeFiles = [
+            { attachment: path.join(__dirname, '../../../assets/badges/active_developer.png'), name: 'active_developer.png' },
+            { attachment: path.join(__dirname, '../../../assets/badges/verified_developer.png'), name: 'verified_developer.png' },
+            { attachment: path.join(__dirname, '../../../assets/badges/bughunter1.png'), name: 'bughunter1.png' }
+        ].filter(file => fs.existsSync(file.attachment));
 
         const servers  = client.guilds.cache.size;
         const users    = client.guilds.cache.reduce((acc, g) => acc + g.memberCount, 0);
@@ -94,11 +109,34 @@ module.exports = {
                 new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
             )
             .addTextDisplayComponents(
+                new TextDisplayBuilder().setContent('### Kona Team\n**Owner** · <@' + config.OWNER_ID + '>')
+            )
+            .addSectionComponents(
+                new SectionBuilder()
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Developers\n' + membersFor('developer')))
+                    .setThumbnailAccessory(new ThumbnailBuilder().setURL('attachment://active_developer.png'))
+            )
+            .addSectionComponents(
+                new SectionBuilder()
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Co-developers\n' + membersFor('co-developer')))
+                    .setThumbnailAccessory(new ThumbnailBuilder().setURL('attachment://verified_developer.png'))
+            )
+            .addSectionComponents(
+                new SectionBuilder()
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Testers\n' + membersFor('tester')))
+                    .setThumbnailAccessory(new ThumbnailBuilder().setURL('attachment://bughunter1.png'))
+            )
+            .addSeparatorComponents(
+                new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
+            )
+            .addTextDisplayComponents(
                 new TextDisplayBuilder().setContent(sysInfo)
             );
 
         await message.reply({
             components: [container],
+            files: badgeFiles,
+            allowedMentions: { parse: [] },
             flags: MessageFlags.IsComponentsV2
         });
     }

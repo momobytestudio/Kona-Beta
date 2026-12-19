@@ -3,6 +3,7 @@ const config = require('../../../config');
 const { ErrorLog } = require('../../../data/models');
 const { createPaginationSession } = require('../../../lib/pagination');
 const { sanitize } = require('../../../lib/errorLogStore');
+const { getTeamRole, isDeveloperRole } = require('../../../lib/teamAccess');
 
 const LOGS_PER_PAGE = 5;
 const MAX_DISPLAY = 1000;
@@ -20,11 +21,14 @@ module.exports = {
     name: 'errorlog',
     description: 'View persistent bot error logs',
     aliases: ['errorlogs', 'errors', 'errs'],
-    ownerOnly: true,
+    developerOnly: true,
 
     async execute(message, args) {
-        if (message.author.id !== config.OWNER_ID) return;
+        const isOwner = message.author.id === config.OWNER_ID;
+        const teamRole = isOwner ? null : await getTeamRole(message.author.id);
+        if (!isOwner && !isDeveloperRole(teamRole)) return;
         if (args[0]?.toLowerCase() === 'clear') {
+            if (!isOwner) return message.reply({ components: [container('**Owner only**', '> Only the bot owner can clear stored error logs.')], flags: MessageFlags.IsComponentsV2 });
             const deleted = await ErrorLog.destroy({ where: {} });
             return message.reply({ components: [container('**Error Logs**', `> Cleared **${deleted}** stored error log(s).`)], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
         }
