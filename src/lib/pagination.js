@@ -194,7 +194,7 @@ function createPaginationSession(options) {
       }
     });
 
-    state.collector.on('end', async () => {
+    state.collector.on('end', async (_, reason) => {\n      if (reason === 'home') return;
       try {
         const container = state.lastContainer;
         if (!container) return;
