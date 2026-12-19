@@ -222,3 +222,5 @@ module.exports = {
         }
     }
 };
+
+module.exports._internals = { safeName, detectImageType, isPrivateAddress, resolvePublicUrl, normalizeImage };
