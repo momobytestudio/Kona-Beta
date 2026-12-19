@@ -51,8 +51,8 @@ test('every help registry module belongs to exactly one home group', () => {
   }
 });
 
-test('legacy help category values keep resolving', () => {
-  for (const key of ['general', 'music', 'j2c', 'economy', 'rpg']) {
+test('legacy help module values keep resolving', () => {
+  for (const key of ['general', 'j2c', 'economy', 'rpg']) {
     assert.deepEqual(resolveHelpTarget(key, registry), { type: 'module', key });
   }
 
@@ -61,6 +61,13 @@ test('legacy help category values keep resolving', () => {
   for (const key of ['utility', 'automation', 'profiles']) {
     assert.deepEqual(resolveHelpTarget(key, registry), { type: 'group', key: 'utility' });
   }
+});
+
+test('J2C has its own category and is not duplicated in utility', () => {
+  assert.deepEqual(GROUPS.j2c.modules, ['j2c']);
+  assert.equal(GROUPS.j2c.emoji, 'cat_join2create');
+  assert.ok(!GROUPS.utility.modules.includes('j2c'));
+  assert.equal(Object.values(GROUPS).flatMap(group => group.modules).filter(key => key === 'j2c').length, 1);
 });
 
 test('missing categories and typos fall back to the help home', () => {
