@@ -67,7 +67,7 @@ function makeGroupPage(groupKey, registry, client) {
     return group.modules.length ? '- **' + label + '** — ' + entry.commands.length + ' commands' : '';
   }).join('\n');
   const section = new SectionBuilder()
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent('## ' + group.emoji + ' ' + group.label))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('## ' + emojis[group.emoji] + ' ' + group.label))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(group.description + '\n\n' + list));
   const avatar = client.user.displayAvatarURL({ extension: 'png', size: 256 });
   if (avatar) section.setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar));
