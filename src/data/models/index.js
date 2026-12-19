@@ -56,6 +56,7 @@ const RPGInventory = require('./RPGInventory');
 const RPGQuest = require('./RPGQuest');
 const ErrorLog = require('./ErrorLog');
 const GuildLanguage = require('./GuildLanguage');
+const TeamMember = require('./TeamMember');
 
 // Initialize all models
 NoPrefix.init(sequelize);
@@ -104,6 +105,7 @@ RPGInventory.init(sequelize);
 RPGQuest.init(sequelize);
 ErrorLog.init(sequelize);
 GuildLanguage.init(sequelize);
+TeamMember.init(sequelize);
 
 const models = {
     NoPrefix,
@@ -155,6 +157,7 @@ const models = {
     RPGQuest,
     ErrorLog,
     GuildLanguage,
+    TeamMember,
     sequelize
 };
 
