@@ -1,0 +1,25 @@
+const GROUPS = {
+  music: { label: 'Music', description: 'Playback, queues and lyrics', emoji: '🎵', modules: ['music'] },
+  moderation: { label: 'Moderation', description: 'Protect and manage your server', emoji: '🛡️', modules: ['moderation', 'automod', 'antinuke', 'logging', 'blacklist'] },
+  economy: { label: 'Economy', description: 'Kredits, rewards and trading', emoji: '💰', modules: ['economy'] },
+  rpg: { label: 'RPG', description: 'Adventure, battles and collections', emoji: '⚔️', modules: ['rpg'] },
+  fun: { label: 'Fun & Social', description: 'Games, social and entertainment', emoji: '🎭', modules: ['fun', 'roleplay', 'animals', 'social', 'crypto', 'ai', 'pfps', 'misc'] },
+  utility: { label: 'Server & Utility', description: 'Setup, information and server tools', emoji: '⚙️', modules: ['general', 'info', 'stats', 'files', 'giveaway', 'vanity', 'j2c', 'feedback', 'ignore', 'media', 'todo', 'voice', 'autoreact', 'welcome', 'farewell', 'leaderboard', 'userprofile', 'botprofile', 'conversion', 'tracking', 'reactionroles', 'autopost', 'tickets'] },
+};
+
+const LEGACY_ALIASES = {
+  utility: { type: 'group', key: 'utility' },
+  automation: { type: 'group', key: 'utility' },
+  profiles: { type: 'group', key: 'utility' },
+  information: { type: 'module', key: 'info' },
+};
+
+function resolveHelpTarget(rawArg, registry) {
+  const key = typeof rawArg === 'string' ? rawArg.trim().toLowerCase() : '';
+  if (!key) return { type: 'home' };
+  if (registry[key]) return { type: 'module', key };
+  if (LEGACY_ALIASES[key]) return LEGACY_ALIASES[key];
+  return { type: 'home' };
+}
+
+module.exports = { GROUPS, LEGACY_ALIASES, resolveHelpTarget };
