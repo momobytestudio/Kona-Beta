@@ -78,11 +78,14 @@ function isPrivateAddress(address) {
             (p[0] === 172 && p[1] >= 16 && p[1] <= 31) || (p[0] === 192 && p[1] === 168) ||
             (p[0] === 100 && p[1] >= 64 && p[1] <= 127) || p[0] >= 224;
     }
-    const ip = address.toLowerCase();
-    return ip === '::' || ip === '::1' || ip.startsWith('fc') || ip.startsWith('fd') ||
-        ip.startsWith('fe8') || ip.startsWith('fe9') || ip.startsWith('fea') || ip.startsWith('feb') ||
-        ip.startsWith('ff') || ip.startsWith('::ffff:127.') || ip.startsWith('::ffff:10.') ||
-        ip.startsWith('::ffff:192.168.');
+    const ip = address.toLowerCase().split('%')[0];
+    // Only globally-routable IPv6 unicast (2000::/3) is allowed. This also
+    // rejects loopback, link-local, ULA, multicast, IPv4-mapped, and other
+    // special-use ranges instead of trying to enumerate each one.
+    const firstHextet = Number.parseInt(ip.split(':')[0] || '0', 16);
+    if (firstHextet < 0x2000 || firstHextet > 0x3fff) return true;
+    if (ip.startsWith('2001:db8:') || ip.startsWith('2001:0:')) return true;
+    return false;
 }
 
 async function resolvePublicUrl(raw) {
