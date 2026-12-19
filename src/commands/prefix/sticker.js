@@ -5,6 +5,8 @@ const {
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const dns = require('node:dns/promises');
 const net = require('node:net');
+const https = require('node:https');
+const { Readable } = require('node:stream');
 
 const MAX_STICKER_BYTES = 512 * 1024;
 const IMAGE_TYPES = new Set(['image/png', 'image/apng', 'image/gif']);
@@ -51,7 +53,12 @@ function detectImageType(buffer, declaredType = '') {
 }
 
 async function normalizeImage(buffer, type) {
-    if (type === 'image/apng') return { buffer, type, filename: 'sticker.apng' };
+    if (type === 'image/apng') {
+        if (buffer.length < 24 || buffer.readUInt32BE(16) !== 320 || buffer.readUInt32BE(20) !== 320) {
+            throw new Error('Animated APNG stickers must already be exactly 320×320 pixels.');
+        }
+        return { buffer, type, filename: 'sticker.apng' };
+    }
     const image = await loadImage(buffer);
     if (!image.width || !image.height) throw new Error('The image could not be decoded.');
     if (image.width > 4096 || image.height > 4096 || image.width * image.height > 16000000) throw new Error('The image dimensions are too large to process safely.');
@@ -78,22 +85,57 @@ function isPrivateAddress(address) {
         ip.startsWith('::ffff:192.168.');
 }
 
-async function validPublicUrl(raw) {
-    if (!URL_RE.test(raw)) return false;
+async function resolvePublicUrl(raw) {
+    if (!URL_RE.test(raw)) return null;
     try {
         const url = new URL(raw);
-        if (url.username || url.password || (url.port && url.port !== '443')) return false;
-        const host = url.hostname.toLowerCase();
-        if (host === 'localhost' || host.endsWith('.local')) return false;
-        const addresses = net.isIP(host) ? [{ address: host }] : await dns.lookup(host, { all: true, verbatim: true });
-        return addresses.length > 0 && addresses.every(item => !isPrivateAddress(item.address));
-    } catch { return false; }
+        if (url.username || url.password || (url.port && url.port !== '443')) return null;
+        const host = url.hostname.replace(/^\\[|\\]$/g, '').toLowerCase();
+        if (host === 'localhost' || host.endsWith('.local')) return null;
+        const addresses = net.isIP(host)
+            ? [{ address: host, family: net.isIP(host) }]
+            : await dns.lookup(host, { all: true, verbatim: true });
+        if (!addresses.length || addresses.some(item => isPrivateAddress(item.address))) return null;
+        return { url, host, addresses };
+    } catch { return null; }
+}
+
+async function fetchPublicImage(raw) {
+    const resolved = await resolvePublicUrl(raw);
+    if (!resolved) throw new Error('Use a valid public HTTPS image URL.');
+    const { url, host, addresses } = resolved;
+    const response = await new Promise((resolve, reject) => {
+        const request = https.request({
+            protocol: 'https:',
+            hostname: host,
+            port: 443,
+            path: url.pathname + url.search,
+            method: 'GET',
+            headers: { accept: 'image/png,image/apng,image/gif' },
+            servername: net.isIP(host) ? undefined : host,
+            lookup: (_hostname, options, callback) => {
+                if (options?.all) {
+                    callback(null, addresses.map(item => ({ address: item.address, family: item.family || net.isIP(item.address) })));
+                } else {
+                    callback(null, addresses[0].address, addresses[0].family || net.isIP(addresses[0].address));
+                }
+            }
+        }, resolve);
+        request.setTimeout(12000, () => request.destroy(new Error('The image download timed out.')));
+        request.on('error', reject);
+        request.end();
+    });
+    return {
+        ok: response.statusCode >= 200 && response.statusCode < 300,
+        status: response.statusCode,
+        headers: { get: name => response.headers[String(name).toLowerCase()] ?? null },
+        body: Readable.toWeb(response)
+    };
 }
 
 async function getSource(message, suppliedUrl) {
     if (suppliedUrl) {
-        if (!await validPublicUrl(suppliedUrl)) throw new Error('Use a valid public HTTPS image URL.');
-        const response = await fetch(suppliedUrl, { redirect: 'error', signal: AbortSignal.timeout(12000) });
+        const response = await fetchPublicImage(suppliedUrl);
         if (!response.ok) throw new Error(`Image download failed (HTTP ${response.status}).`);
         const type = (response.headers.get('content-type') || '').split(';')[0].toLowerCase();
         const length = Number(response.headers.get('content-length') || 0);
