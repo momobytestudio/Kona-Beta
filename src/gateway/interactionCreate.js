@@ -84,7 +84,18 @@ module.exports = {
 
       const needsTeamRole = interaction.user.id !== config.OWNER_ID &&
         (command.developerOnly || command.testerOnly || interaction.client.maintenanceMode);
-      const teamRole = needsTeamRole ? await getTeamRole(interaction.user.id) : null;
+      let teamRole = null;
+      if (needsTeamRole) {
+        try {
+          teamRole = await getTeamRole(interaction.user.id);
+        } catch (error) {
+          console.error('[TEAM ACCESS] Could not verify team membership:', error.message);
+          return interaction.reply({
+            content: 'Kona could not verify team access right now. Please try again shortly.',
+            flags: MessageFlags.Ephemeral
+          });
+        }
+      }
       if (command.developerOnly && interaction.user.id !== config.OWNER_ID && !isDeveloperRole(teamRole)) {
         return interaction.reply({ content: 'This command is restricted to Kona developers.', flags: MessageFlags.Ephemeral });
       }
