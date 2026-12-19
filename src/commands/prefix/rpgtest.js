@@ -7,6 +7,7 @@ const {
 } = require('discord.js');
 const config = require('../../config');
 const testTools = require('../../lib/rpgTest');
+const { getTeamRole, canUseTestTools, isDeveloperRole } = require('../../lib/teamAccess');
 
 const COLOR = 0x2B2D31;
 
@@ -24,9 +25,10 @@ function panel(title, body) {
     };
 }
 
-function targetAndRest(message, args, startIndex) {
-    const target = message.mentions.users.first() || message.author;
-    const rest = message.mentions.users.size
+function targetAndRest(message, args, startIndex, allowOtherTargets) {
+    const mentioned = message.mentions.users.first();
+    const target = allowOtherTargets ? (mentioned || message.author) : message.author;
+    const rest = allowOtherTargets && mentioned
         ? args.slice(startIndex + 1)
         : args.slice(startIndex);
     return { target, rest };
@@ -59,10 +61,17 @@ function helpText() {
 module.exports = {
     name: 'rpgtest',
     aliases: ['rpg-test', 'rpgt'],
-    description: 'Owner-only RPG testing controls.',
+    description: 'Kona team RPG testing controls.',
+    testerOnly: true,
     async execute(message, args = []) {
-        if (message.author.id !== config.OWNER_ID) {
-            return message.reply(panel('Restricted', 'This test lab is available only to the Kona owner.'));
+        const teamRole = await getTeamRole(message.author.id);
+        const isOwner = message.author.id === config.OWNER_ID;
+        if (!isOwner && !canUseTestTools(teamRole)) {
+            return message.reply(panel('Restricted', 'This test lab is available to approved Kona testers and developers.'));
+        }
+        const canTargetOthers = isOwner || isDeveloperRole(teamRole);
+        if (!canTargetOthers && message.mentions.users.size) {
+            return message.reply(panel('Target restricted', 'Testers can use the RPG test lab on their own account only. Developers can select other test accounts.'));
         }
 
         const section = String(args[0] || '').toLowerCase();
@@ -88,7 +97,7 @@ module.exports = {
             if (!['max', 'reset'].includes(action)) {
                 return message.reply(panel('Usage', 'Use `.rpgtest kredits max [@user]` or `.rpgtest kredits reset [@user]`.'));
             }
-            const { target } = targetAndRest(message, args, 2);
+            const { target } = targetAndRest(message, args, 2, canTargetOthers);
             try {
                 const balance = await testTools.setKredits(target.id, message.author.id, action);
                 return message.reply(panel('Test Wallet Updated',
@@ -199,7 +208,7 @@ module.exports = {
         }
 
         if (section === 'reset') {
-            const { target, rest } = targetAndRest(message, args, 1);
+            const { target, rest } = targetAndRest(message, args, 1, canTargetOthers);
             if (String(rest[0] || '').toLowerCase() !== 'confirm') {
                 return message.reply(panel('Confirmation required',
                     'This deletes the target RPG character, inventory and quest progress. It does not change Kredits.\nUse `.rpgtest reset ' +
