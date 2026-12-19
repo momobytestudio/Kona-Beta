@@ -136,6 +136,7 @@ module.exports = {
         await message.reply({
             components: [container],
             files: badgeFiles,
+            allowedMentions: { parse: [] },
             flags: MessageFlags.IsComponentsV2
         });
     }
