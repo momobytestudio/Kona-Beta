@@ -2,6 +2,7 @@ const { ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacing
 const { EconomyAccount } = require('../../data/models');
 const { claimReward, formatKredits } = require('../../lib/economy');
 const { safeSyncAchievements: syncAchievements } = require('../../lib/economyExtras');
+const { translateCommand: t } = require('../../lib/economyLocalization');
 
 function panel(title, body) {
     const box = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -20,14 +21,20 @@ module.exports = {
         if (action === 'claim') {
             let result;
             try { result = await claimReward({ userId: message.author.id, action: 'daily' }); }
-            catch (error) { return message.reply(panel('Daily Not Available', error.message)); }
+            catch (error) { return message.reply(panel(t(message, 'dailyUnavailable'), error.message)); }
             await syncAchievements(message.author.id);
-            return message.reply(panel('Daily Claimed', 'You received **' + formatKredits(result.amount) + '**.\n**Daily streak:** ' + result.streak + ' day(s).\n**Wallet:** ' + formatKredits(result.walletAfter)));
+            return message.reply(panel(t(message, 'dailyClaimed'), t(message, 'dailyClaimBody', {
+                amount: formatKredits(result.amount),
+                streak: result.streak,
+                wallet: formatKredits(result.walletAfter)
+            })));
         }
         if (action === 'streak') {
             const account = await EconomyAccount.findByPk(message.author.id);
-            return message.reply(panel('Daily Streak', '**Current streak:** ' + (account?.dailyStreak || 0) + ' day(s).\nClaim once every 24 hours to keep it going.'));
+            return message.reply(panel(t(message, 'dailyStreak'), t(message, 'dailyStreakBody', {
+                streak: account?.dailyStreak || 0
+            })));
         }
-        return message.reply(panel('Usage', 'Use `.daily claim` or `.daily streak`.'));
+        return message.reply(panel('Usage', t(message, 'dailyUsage')));
     }
 };

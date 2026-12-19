@@ -1,6 +1,7 @@
 const { ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, MessageFlags } = require('discord.js');
 const { claimReward, formatKredits } = require('../../lib/economy');
 const { safeSyncAchievements: syncAchievements } = require('../../lib/economyExtras');
+const { translateCommand: t } = require('../../lib/economyLocalization');
 
 function panel(title, body) {
     const box = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -17,15 +18,18 @@ module.exports = {
     async execute(message, args = []) {
         const action = String(args[0] || '').toLowerCase();
         if (action === 'jobs') {
-            return message.reply(panel('Available Jobs', 'Kona has a rotating work system planned. For now, `.work start` assigns a random task and pays K100–K200.\n**Cooldown:** 4 hours.'));
+            return message.reply(panel(t(message, 'workJobs'), t(message, 'workJobsBody')));
         }
         if (action === 'start') {
             let result;
             try { result = await claimReward({ userId: message.author.id, action: 'work' }); }
-            catch (error) { return message.reply(panel('Shift Unavailable', error.message)); }
+            catch (error) { return message.reply(panel(t(message, 'workUnavailable'), error.message)); }
             await syncAchievements(message.author.id);
-            return message.reply(panel('Shift Complete', 'You finished your shift and earned **' + formatKredits(result.amount) + '**.\n**Wallet:** ' + formatKredits(result.walletAfter) + '\n**Next shift:** in 4 hours.'));
+            return message.reply(panel(t(message, 'workComplete'), t(message, 'workCompleteBody', {
+                amount: formatKredits(result.amount),
+                wallet: formatKredits(result.walletAfter)
+            })));
         }
-        return message.reply(panel('Usage', 'Use `.work jobs` or `.work start`.'));
+        return message.reply(panel('Usage', t(message, 'workUsage')));
     }
 };
