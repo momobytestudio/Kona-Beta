@@ -110,7 +110,7 @@ module.exports = {
         }
 
         if (section === 'item' && action === 'give') {
-            const { target, rest } = targetAndRest(message, args, 2);
+            const { target, rest } = targetAndRest(message, args, 2, canTargetOthers);
             const itemId = String(rest[0] || '').toLowerCase();
             const quantity = rest[1] === undefined ? 1 : Number(rest[1]);
             if (!itemId) {
@@ -128,7 +128,7 @@ module.exports = {
         }
 
         if (section === 'summon' && action === 'free') {
-            const { target, rest } = targetAndRest(message, args, 2);
+            const { target, rest } = targetAndRest(message, args, 2, canTargetOthers);
             const count = rest[0] === undefined ? 1 : Number(rest[0]);
             try {
                 const result = await testTools.freeSummon(target.id, count);
@@ -149,7 +149,7 @@ module.exports = {
             if (!['set', 'reset'].includes(action)) {
                 return message.reply(panel('Usage', 'Use `.rpgtest pity set [@user] <0-49> [true|false]` or `.rpgtest pity reset [@user]`.'));
             }
-            const { target, rest } = targetAndRest(message, args, 2);
+            const { target, rest } = targetAndRest(message, args, 2, canTargetOthers);
             const pity = action === 'reset' ? 0 : Number(rest[0]);
             let guarantee;
             if (action === 'reset') guarantee = false;
@@ -171,7 +171,7 @@ module.exports = {
         }
 
         if (section === 'character' && action === 'set') {
-            const { target, rest } = targetAndRest(message, args, 2);
+            const { target, rest } = targetAndRest(message, args, 2, canTargetOthers);
             const level = Number(rest[0]);
             const xp = rest[1] === undefined ? 0 : Number(rest[1]);
             try {
@@ -187,7 +187,7 @@ module.exports = {
         }
 
         if (section === 'enemy' && action === 'fight') {
-            const { target, rest } = targetAndRest(message, args, 2);
+            const { target, rest } = targetAndRest(message, args, 2, canTargetOthers);
             const name = String(rest[0] || '');
             const hp = Number(rest[1]);
             const attack = Number(rest[2]);
