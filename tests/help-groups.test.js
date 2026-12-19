@@ -31,6 +31,7 @@ function loadHelpRegistry() {
 
 const registry = loadHelpRegistry();
 const { GROUPS, resolveHelpTarget } = require('../src/lib/helpGroups');
+const emojis = require('../src/emojis.json');
 
 test('every help registry module belongs to exactly one home group', () => {
   const groupedModules = Object.values(GROUPS).flatMap(group => group.modules);
@@ -65,4 +66,12 @@ test('legacy help category values keep resolving', () => {
 test('missing categories and typos fall back to the help home', () => {
   assert.deepEqual(resolveHelpTarget(null, registry), { type: 'home' });
   assert.deepEqual(resolveHelpTarget('not-a-real-category', registry), { type: 'home' });
+});
+
+test('all help navigation emoji keys resolve to existing custom emoji assets', () => {
+  for (const [groupKey, group] of Object.entries(GROUPS)) {
+    assert.equal(typeof emojis[group.emoji], 'string', groupKey + ' must reference an existing custom emoji');
+    assert.match(emojis[group.emoji], /^<a?:[A-Za-z0-9_]+:\d+>$/, groupKey + ' must use a Discord custom emoji');
+  }
+  assert.match(emojis.cat_home, /^<a?:[A-Za-z0-9_]+:\d+>$/);
 });
