@@ -25,6 +25,7 @@ test('sticker URL validation blocks loopback and accepts public literal IPs', as
     assert.equal(await helpers.resolvePublicUrl('https://[::1]/image.png'), null);
     assert.equal(await helpers.resolvePublicUrl('https://[::ffff:127.0.0.1]/image.png'), null);
     assert.ok(await helpers.resolvePublicUrl('https://8.8.8.8/image.png'));
+    assert.ok(await helpers.resolvePublicUrl('https://[2606:4700:4700::1111]/image.png'));
 });
 
 test('sticker private-address detection blocks private IPv4 and IPv6 ranges', () => {
