@@ -7,6 +7,7 @@ const { Events, MessageFlags, ContainerBuilder, TextDisplayBuilder, SeparatorBui
 const botLogger = require('../lib/botLogger');
 const { checkCooldown, storePendingReply, clearPendingReply } = require('../lib/cooldown');
 const { getGuildLanguage, translate } = require('../lib/localization');
+const { getTeamRole, isDeveloperRole, canUseTestTools } = require('../lib/teamAccess');
 const emojis = require('../emojis.json');
 
 const feedbackHandler = require('./interactions/feedbackHandler');
@@ -77,8 +78,25 @@ module.exports = {
         return;
       }
 
+      if (command.ownerOnly && interaction.user.id !== config.OWNER_ID) {
+        return interaction.reply({ content: 'This command is restricted to the bot owner.', flags: MessageFlags.Ephemeral });
+      }
+
+      const teamRole = interaction.user.id === config.OWNER_ID ? null : await getTeamRole(interaction.user.id);
+      if (command.developerOnly && interaction.user.id !== config.OWNER_ID && !isDeveloperRole(teamRole)) {
+        return interaction.reply({ content: 'This command is restricted to Kona developers.', flags: MessageFlags.Ephemeral });
+      }
+      if (command.testerOnly && interaction.user.id !== config.OWNER_ID && !canUseTestTools(teamRole)) {
+        return interaction.reply({ content: 'This command is available to Kona testers and developers.', flags: MessageFlags.Ephemeral });
+      }
+
       if (interaction.client.maintenanceMode && interaction.user.id !== config.OWNER_ID) {
-        return interaction.reply({ content: 'Kona is currently under maintenance. Please try again later.', ephemeral: true });
+        const allowedDuringMaintenance =
+          (command.developerOnly && isDeveloperRole(teamRole)) ||
+          (command.testerOnly && canUseTestTools(teamRole));
+        if (!allowedDuringMaintenance) {
+          return interaction.reply({ content: 'Kona is currently under maintenance. Please try again later.', ephemeral: true });
+        }
       }
 
       const guildId = interaction.guild?.id;
