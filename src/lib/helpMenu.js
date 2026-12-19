@@ -548,7 +548,7 @@ function buildPage(title, cmds, pageIndex, totalPages) {
   return new ContainerBuilder().setAccentColor(0x2B2D31)
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(header))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(content));
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(content))\n    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))\n    .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Powered By MomoByte Studio'));
 }
 
 async function sendHelp(key, interactionOrMessage) {
