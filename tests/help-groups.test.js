@@ -1,7 +1,35 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const Module = require('node:module');
 
-const { registry } = require('../src/lib/helpMenu');
+function loadHelpRegistry() {
+  const target = require.resolve('../src/lib/helpMenu');
+  const originalLoad = Module._load;
+
+  Module._load = function (request, parent, isMain) {
+    if (parent?.filename === target && request === 'discord.js') {
+      return {
+        ContainerBuilder: class {},
+        TextDisplayBuilder: class {},
+        SeparatorBuilder: class {},
+        SeparatorSpacingSize: { Small: 1 },
+        MessageFlags: {},
+      };
+    }
+    if (parent?.filename === target && request === './pagination') {
+      return { createPaginationSession: () => ({}) };
+    }
+    return originalLoad.call(this, request, parent, isMain);
+  };
+
+  try {
+    return require(target).registry;
+  } finally {
+    Module._load = originalLoad;
+  }
+}
+
+const registry = loadHelpRegistry();
 const { GROUPS, resolveHelpTarget } = require('../src/lib/helpGroups');
 
 test('every help registry module belongs to exactly one home group', () => {
