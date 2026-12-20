@@ -38,7 +38,8 @@ function makeHome(client, guildPrefix, registry) {
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona • Help Center'))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(
       'Your server, your tools. Choose a category below to explore commands.\n' +
-      '**Prefix:** `' + guildPrefix + '`  •  **Browse:** `.help <module>` or `.help <command>`'
+      '**Prefix:** `' + guildPrefix + '`\n' +
+      '**Browse:** `.help` opens categories · `.help userinfo` opens a command guide.'
     ));
   const avatar = client.user.displayAvatarURL({ extension: 'png', size: 256 });
   if (avatar) header.setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar));
@@ -46,22 +47,21 @@ function makeHome(client, guildPrefix, registry) {
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(
       '### Kona at a glance\n' +
-      '**' + stats.commandCount.toLocaleString('en-US') + '** command entry points  •  **' +
-      stats.uniqueCommandCount.toLocaleString('en-US') + '** unique command modules\n' +
-      '-# ' + stats.prefixTriggerCount.toLocaleString('en-US') + ' prefix names (aliases included) · ' +
-      stats.helpModuleCount + ' help modules.'
+      '**' + stats.commandCount.toLocaleString('en-US') + '** command entry points\n' +
+      '**' + stats.uniqueCommandCount.toLocaleString('en-US') + '** unique command modules\n' +
+      '**' + stats.prefixTriggerCount.toLocaleString('en-US') + '** prefix names (aliases included)\n' +
+      '**' + stats.helpModuleCount + '** help modules.'
     ))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Explore categories'));
   const groupKeys = Object.keys(GROUPS);
-  for (let i = 0; i < groupKeys.length; i += 3) {
+  for (let i = 0; i < groupKeys.length; i += 4) {
     const row = new ActionRowBuilder();
-    for (const key of groupKeys.slice(i, i + 3)) {
+    for (const key of groupKeys.slice(i, i + 4)) {
       const group = GROUPS[key];
       row.addComponents(new ButtonBuilder()
         .setCustomId('kona_help_group:' + key)
         .setLabel(group.label)
-        .setEmoji(emojis[group.emoji])
         .setStyle(ButtonStyle.Secondary));
     }
     container.addActionRowComponents(row);
@@ -85,7 +85,7 @@ function makeGroupPage(groupKey, registry, client) {
     return group.modules.length ? '- **' + label + '** — ' + entry.commands.length + ' commands' : '';
   }).join('\n');
   const section = new SectionBuilder()
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent('## ' + emojis[group.emoji] + ' ' + group.label))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('## ' + group.label))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(group.description + '\n\n' + list));
   const avatar = client.user.displayAvatarURL({ extension: 'png', size: 256 });
   if (avatar) section.setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar));
