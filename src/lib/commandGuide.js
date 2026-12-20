@@ -53,7 +53,8 @@ function normalizeValues(value) {
 
 function addCommandToCatalog(catalog, command, source) {
   if (!command || typeof command !== 'object' || typeof command.execute !== 'function') return;
-  const names = [getCommandName(command), ...normalizeValues(command.aliases)]
+  const usageName = String(command.usage || '').trim().replace(/^[!?.$]+/, '');
+  const names = [getCommandName(command), ...normalizeValues(command.aliases), ...normalizeValues(command.helpLookupNames), usageName]
     .map(normalizeLookup)
     .filter(Boolean);
   if (!names.length) return;
@@ -154,7 +155,8 @@ function buildCommandGuide(entry, prefix, registry = {}) {
   const command = entry.command;
   const commandName = getCommandName(command);
   const subcommand = entry.subcommand || null;
-  const registryEntry = findRegistryEntry(commandName, registry);
+  const lookupName = entry.lookupName || commandName;
+  const registryEntry = findRegistryEntry(lookupName, registry);
   const description = String(
     subcommand?.description ||
     command.description ||
@@ -183,7 +185,7 @@ function buildCommandGuide(entry, prefix, registry = {}) {
   ].filter(Boolean);
 
   return {
-    name: subcommand ? commandName + ' ' + subcommand.name : commandName,
+    name: subcommand ? commandName + ' ' + subcommand.name : lookupName,
     description,
     usage: String(usage),
     aliases,
@@ -238,7 +240,10 @@ function resolveCommandQuery(query, catalog, registry = {}) {
   const normalized = normalizeLookup(query);
   if (!normalized) return null;
   const exactEntry = catalog.get(normalized);
-  if (exactEntry && !isExcludedCommand(exactEntry.command, registry)) return exactEntry;
+  if (exactEntry && !isExcludedCommand(exactEntry.command, registry)) {
+    const canonicalName = getCommandName(exactEntry.command);
+    return { ...exactEntry, lookupName: normalized.includes(' ') ? normalized : canonicalName };
+  }
   const [root, ...rest] = normalized.split(' ');
   const entry = catalog.get(root);
   if (!entry || isExcludedCommand(entry.command, registry)) return null;
@@ -250,15 +255,18 @@ function resolveCommandQuery(query, catalog, registry = {}) {
         const nested = (subcommand.options || []).find(option =>
           option.type === 1 && normalizeLookup(option.name) === rest[1]
         );
-        if (nested) return { ...entry, subcommand: { ...nested, name: subcommand.name + ' ' + nested.name } };
+        if (nested) {
+          const nestedSubcommand = { ...nested, name: subcommand.name + ' ' + nested.name };
+          return { ...entry, subcommand: nestedSubcommand, lookupName: getCommandName(entry.command) + ' ' + nestedSubcommand.name };
+        }
       }
-      return { ...entry, subcommand };
+      return { ...entry, subcommand, lookupName: getCommandName(entry.command) + ' ' + subcommand.name };
     }
     const nestedEntry = catalog.get(normalized);
-    if (nestedEntry && !isExcludedCommand(nestedEntry.command, registry)) return nestedEntry;
+    if (nestedEntry && !isExcludedCommand(nestedEntry.command, registry)) return { ...nestedEntry, lookupName: normalized };
   }
 
-  return entry;
+  return { ...entry, lookupName: getCommandName(entry.command) };
 }
 
 module.exports = {
