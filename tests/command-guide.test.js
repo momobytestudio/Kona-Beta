@@ -164,3 +164,31 @@ test('slash-only commands use their registered name and slash syntax', () => {
   assert.equal(guide.usage, '/lookup <query>');
   assert.deepEqual(guide.availableAs, ['Slash command']);
 });
+
+test('nested multiword legacy commands resolve to their canonical prefix usage', () => {
+  const listRoles = command('roles', {
+    description: 'List all roles in the server',
+    usage: 'list roles',
+    helpLookupNames: ['general list roles', 'list roles'],
+  });
+  const ignoreAdd = command('add', {
+    description: 'Add a command to the ignore list',
+    helpLookupNames: ['ignore command add', 'command add'],
+  });
+  const catalog = buildCommandCatalog({
+    prefixCommands: new Map(),
+    commands: new Map(),
+  }, [listRoles, ignoreAdd]);
+  const registry = {
+    general: { commands: [{ name: 'list roles', description: 'List all roles in the server' }] },
+    ignore: { commands: [{ name: 'command add', description: 'Add a command to the ignore list' }] },
+  };
+
+  const rolesGuide = buildCommandGuide(resolveCommandQuery('list roles', catalog, registry), '.', registry);
+  const ignoreGuide = buildCommandGuide(resolveCommandQuery('ignore command add', catalog, registry), '.', registry);
+
+  assert.equal(rolesGuide.name, 'list roles');
+  assert.equal(rolesGuide.usage, '.list roles');
+  assert.equal(ignoreGuide.name, 'ignore command add');
+  assert.equal(ignoreGuide.usage, '.ignore command add');
+});
