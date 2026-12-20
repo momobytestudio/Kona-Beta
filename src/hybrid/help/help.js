@@ -22,17 +22,25 @@ function footer(container) {
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Powered By MomoByte Studio'));
 }
 
-function makeHome(client, guildPrefix) {
+function makeHome(client, guildPrefix, registry) {
   const container = new ContainerBuilder().setAccentColor(0x5865F2);
+  const moduleCount = Object.keys(registry).length;
+  const commandCount = Object.values(registry).reduce((total, module) => total + module.commands.length, 0);
   const header = new SectionBuilder()
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona • Help Center'))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(
       'Your server, your tools. Choose a category below to explore commands.\n' +
-      '**Prefix:** `' + guildPrefix + '`  •  **Commands:** `.help <module>`'
+      '**Prefix:** `' + guildPrefix + '`  •  **Browse:** `.help <module>`'
     ));
   const avatar = client.user.displayAvatarURL({ extension: 'png', size: 256 });
   if (avatar) header.setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar));
   container.addSectionComponents(header)
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(
+      '### Kona at a glance\\n' +
+      '**' + commandCount.toLocaleString('en-US') + '** commands  •  **' + moduleCount + '** modules\\n' +
+      '-# Browse the categories below to find the tools you need.'
+    ))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Explore categories'));
   const groupKeys = Object.keys(GROUPS);
@@ -109,7 +117,7 @@ async function attachHomeCollector(message, ownerId, client, guildId, registry, 
       return i.reply({ content: 'Only the person who opened this help menu can use it.', ephemeral: true });
     }
     if (i.customId === 'kona_help_home') {
-      await i.update({ components: [makeHome(client, prefix)] });
+      await i.update({ components: [makeHome(client, prefix, registry)] });
       return;
     }
     if (i.customId.startsWith('kona_help_group:')) {
@@ -124,7 +132,7 @@ async function attachHomeCollector(message, ownerId, client, guildId, registry, 
       useUpdate: true,
       homeButton: true,
       onHome: async interaction => {
-        const updated = await interaction.update({ components: [makeHome(client, prefix)] });
+        const updated = await interaction.update({ components: [makeHome(client, prefix, registry)] });
         const homeMessage = updated || message;
         attachHomeCollector(homeMessage, ownerId, client, guildId, registry, prefix);
       },
