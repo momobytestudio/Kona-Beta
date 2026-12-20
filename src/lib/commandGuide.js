@@ -1,5 +1,11 @@
 'use strict';
 
+const OWNER_COMMAND_NAMES = new Set([
+  'adminlock', 'commandlock', 'commandunlock', 'dbstatus', 'dm', 'errorlog', 'eval',
+  'guildinvite', 'guildleave', 'kona', 'listservers', 'maintenance', 'noprefix',
+  'ownerhelp', 'premiumgrant', 'reboot', 'setstatus', 'team', 'rpgtest',
+]);
+
 const PERMISSION_HINTS = {
   ban: ['Ban Members'],
   softban: ['Ban Members'],
@@ -96,7 +102,7 @@ function findRegistryEntry(commandName, registry = {}) {
 function isExcludedCommand(command, registry = {}) {
   const name = normalizeLookup(command?.name);
   const category = normalizeLookup(command?.category);
-  if (!name || command?.ownerOnly || command?.developerOnly || command?.testerOnly) return true;
+  if (!name || OWNER_COMMAND_NAMES.has(name) || command?.ownerOnly || command?.developerOnly || command?.testerOnly) return true;
   if (category.includes('economy') || category === 'rpg' || category === 'owner') return true;
 
   const excluded = new Set();
@@ -148,7 +154,7 @@ function buildCommandGuide(entry, prefix, registry = {}) {
     : command.usage || command.help?.usage || command.syntax ||
       (registryEntry?.name ? prefix + registryEntry.name : prefix + commandName);
   const examples = normalizeValues(command.examples || command.help?.examples);
-  const subcommands = getSlashOptions(command)
+  const subcommands = subcommand ? [] : getSlashOptions(command)
     .filter(option => option.type === 1)
     .map(option => ({ name: option.name, description: option.description || 'No description provided.' }));
   const availableAs = [
@@ -200,6 +206,7 @@ function resolveCommandQuery(query, catalog, registry = {}) {
 }
 
 module.exports = {
+  OWNER_COMMAND_NAMES,
   PERMISSION_HINTS,
   normalizeLookup,
   normalizeValues,
