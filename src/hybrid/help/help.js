@@ -24,8 +24,8 @@ function footer(container) {
 
 function makeHome(client, guildPrefix, registry) {
   const container = new ContainerBuilder().setAccentColor(0x5865F2);
-  const moduleCount = Object.keys(registry).length;
-  const commandCount = Object.values(registry).reduce((total, module) => total + module.commands.length, 0);
+  const { getCommandStats } = require('../../lib/commandStats');
+  const stats = getCommandStats(client, registry);
   const header = new SectionBuilder()
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona • Help Center'))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(
@@ -38,8 +38,10 @@ function makeHome(client, guildPrefix, registry) {
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(
       '### Kona at a glance\n' +
-      '**' + commandCount.toLocaleString('en-US') + '** commands  •  **' + moduleCount + '** modules\n' +
-      '-# Browse the categories below to find the tools you need.'
+      '**' + stats.commandCount.toLocaleString('en-US') + '** command entry points  •  **' +
+      stats.uniqueCommandCount.toLocaleString('en-US') + '** unique command modules\n' +
+      '-# ' + stats.prefixTriggerCount.toLocaleString('en-US') + ' prefix names (aliases included) · ' +
+      stats.helpModuleCount + ' help modules.'
     ))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Explore categories'));
