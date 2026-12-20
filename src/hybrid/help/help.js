@@ -38,9 +38,10 @@ function makeHome(client, guildPrefix, registry) {
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(
       '### Kona at a glance\n' +
-      '**' + stats.commandCount.toLocaleString('en-US') + '** commands  •  **' +
-      stats.prefixTriggerCount.toLocaleString('en-US') + '** prefix names (aliases included)\n' +
-      '-# ' + stats.helpModuleCount + ' help modules · Counts are based on loaded commands, not the help catalogue.'
+      '**' + stats.commandCount.toLocaleString('en-US') + '** command entry points  •  **' +
+      stats.uniqueCommandCount.toLocaleString('en-US') + '** unique command modules\n' +
+      '-# ' + stats.prefixTriggerCount.toLocaleString('en-US') + ' prefix names (aliases included) · ' +
+      stats.helpModuleCount + ' help modules.'
     ))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Explore categories'));
