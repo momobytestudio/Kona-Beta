@@ -251,10 +251,10 @@ async function attachHomeCollector(message, ownerId, client, guildId, registry, 
 }
 
 module.exports = {
-  data: new SlashCommandBuilder().setName('help').setDescription('Show all available commands')
+  data: new SlashCommandBuilder().setName('help').setDescription('Browse categories or view a command guide')
     .addStringOption(option => option.setName('category').setDescription('Category, module, or command to view').setRequired(false)),
   name: 'help',
-  description: 'Show all available commands',
+  description: 'Browse categories or view a command guide',
   aliases: ['h'],
   category: 'information',
 
@@ -268,7 +268,15 @@ module.exports = {
     const target = resolveHelpTarget(rawArg, registry);
 
     if (target.type === 'module') {
-      return sendHelp(target.key, interactionOrMessage, { homeButton: true });
+      const prefix = await getPrefix(guildId);
+      return sendHelp(target.key, interactionOrMessage, {
+        homeButton: true,
+        onHome: async interaction => {
+          const updated = await interaction.update({ components: [makeHome(client, prefix, registry)] });
+          const homeMessage = updated || interaction.message;
+          attachHomeCollector(homeMessage, user.id, client, guildId, registry, prefix);
+        },
+      });
     }
     if (target.type === 'home' && rawArg) {
       const catalog = buildCommandCatalog(client, loadNestedPrefixCommands());
