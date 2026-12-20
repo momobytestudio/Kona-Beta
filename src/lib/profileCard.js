@@ -164,7 +164,20 @@ async function genBase(options, avatarURL, bannerURL) {
     ctx.globalAlpha = 0.2;
     ctx.fillStyle = '#2a2d33';
     ctx.fillRect(0, 0, 885, 303);
-    
+
+    // Add a left-to-right dark gradient so profile names remain readable
+    // over both bright custom backgrounds and busy Discord banners.
+    ctx.save();
+    ctx.filter = 'none';
+    ctx.globalAlpha = 1;
+    const readabilityGradient = ctx.createLinearGradient(0, 0, 885, 0);
+    readabilityGradient.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
+    readabilityGradient.addColorStop(0.6, 'rgba(0, 0, 0, 0.35)');
+    readabilityGradient.addColorStop(1, 'rgba(0, 0, 0, 0.15)');
+    ctx.fillStyle = readabilityGradient;
+    ctx.fillRect(0, 0, 885, 303);
+    ctx.restore();
+
     return canvas;
 }
 
@@ -255,16 +268,20 @@ async function genTextAndAvatar(user, options, avatarURL) {
     const createdDateString = options?.customDate || getDateString(createdTimestamp, options?.localDateType);
     const tag = options?.customTag || `@${username}`;
     
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+    ctx.shadowBlur = 8;
     ctx.font = `bold ${newSize}px ${regularFont}`;
     ctx.textAlign = 'left';
     ctx.fillStyle = options?.usernameColor ? parseHex(options.usernameColor) : '#FFFFFF';
     ctx.fillText(parsedUsername, 300, 155);
-    
+
     if (!options?.rankData) {
         ctx.font = `60px ${regularFont}`;
         ctx.fillStyle = options?.tagColor ? parseHex(options.tagColor) : '#dadada';
         ctx.fillText(tag, 300, 215);
     }
+    ctx.restore();
     
     ctx.font = `23px ${regularFont}`;
     ctx.textAlign = 'center';
