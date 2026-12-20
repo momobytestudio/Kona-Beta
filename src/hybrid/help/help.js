@@ -138,7 +138,16 @@ function loadNestedPrefixCommands() {
     visitedFiles.add(filePath);
     try {
       const command = require(filePath);
-      if (command && typeof command.execute === 'function') commands.push(command);
+      if (command && typeof command.execute === 'function') {
+        const relativeParts = path.relative(root, filePath).replace(/\\.js$/, '').split(path.sep);
+        const usageName = String(command.usage || '').trim().replace(/^[!?.$]+/, '');
+        const helpLookupNames = [
+          relativeParts.join(' '),
+          relativeParts.slice(-2).join(' '),
+          usageName,
+        ].filter(Boolean);
+        commands.push({ ...command, helpLookupNames });
+      }
     } catch {
       // A broken optional command should not prevent the help menu from opening.
     }
