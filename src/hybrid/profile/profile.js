@@ -236,24 +236,41 @@ module.exports = {
             })
             .map(social => {
                 const platform = String(social.platform || 'Website');
-                const emojiText = emojis[platform.toLowerCase()];
-                const customEmoji = typeof emojiText === 'string'
-                    ? /^<a?:([a-zA-Z0-9_]+):(\d+)>$/.exec(emojiText)
+                const platformKey = platform.toLowerCase();
+                const socialEmoji = {
+                    facebook: 'facebook',
+                    instagram: 'instagram',
+                    linkedin: 'linkedin',
+                    snapchat: 'snapchat',
+                    youtube: 'youtube',
+                    tiktok: 'tiktok',
+                    telegram: 'telegram',
+                    spotify: 'spotify',
+                    twitter: 'twitter',
+                    twitch: 'twitch',
+                    website: 'website'
+                };
+                const emojiKey = socialEmoji[platformKey];
+                const emojiText = emojiKey ? emojis[emojiKey] : null;
+                const appEmoji = typeof emojiText === 'string'
+                    ? /^<a?:([a-zA-Z0-9_]+):(\\d+)>$/.exec(emojiText)
                     : null;
                 const button = new ButtonBuilder()
                     .setStyle(ButtonStyle.Link)
                     .setURL(social.link);
 
-                // Keep Website readable; compact social platforms to emoji-only
-                // buttons on mobile. Fall back to a label if no custom emoji exists.
-                if (platform.toLowerCase() === 'website' || !customEmoji) {
+                // These social icons are registered to Kona's application.
+                // Application emojis are available across servers, so they can
+                // safely use compact icon-only buttons. Unknown or malformed
+                // emoji entries always retain a readable platform label.
+                if (platformKey === 'website' || !appEmoji) {
                     button.setLabel(platform);
                 }
 
-                if (customEmoji) {
+                if (appEmoji) {
                     button.setEmoji({
-                        name: customEmoji[1],
-                        id: customEmoji[2],
+                        name: appEmoji[1],
+                        id: appEmoji[2],
                         animated: emojiText.startsWith('<a:')
                     });
                 }
