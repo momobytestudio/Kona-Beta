@@ -143,3 +143,24 @@ test('command guide sections use real line breaks, never escaped slash-n text', 
   assert.ok(content.includes('### Available as\nPrefix command'));
   assert.equal(content.includes('\\n'), false);
 });
+
+test('slash-only commands use their registered name and slash syntax', () => {
+  const slashOnly = {
+    data: {
+      toJSON: () => ({
+        name: 'lookup',
+        options: [{ type: 3, name: 'query', required: true }],
+      }),
+    },
+    execute() {},
+  };
+  const catalog = buildCommandCatalog({
+    prefixCommands: new Map(),
+    commands: new Map([['lookup', slashOnly]]),
+  });
+  const guide = buildCommandGuide(resolveCommandQuery('lookup', catalog), '.', {});
+
+  assert.equal(guide.name, 'lookup');
+  assert.equal(guide.usage, '/lookup <query>');
+  assert.deepEqual(guide.availableAs, ['Slash command']);
+});
