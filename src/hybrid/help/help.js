@@ -14,8 +14,16 @@ const {
 } = require('discord.js');
 const config = require('../../config');
 const emojis = require('../../emojis.json');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const { GROUPS, resolveHelpTarget } = require('../../lib/helpGroups');
+const {
+  buildCommandCatalog,
+  buildCommandGuide,
+  formatCommandGuideText,
+  resolveCommandQuery,
+} = require('../../lib/commandGuide');
 function footer(container) {
   return container
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
@@ -30,7 +38,7 @@ function makeHome(client, guildPrefix, registry) {
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona • Help Center'))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(
       'Your server, your tools. Choose a category below to explore commands.\n' +
-      '**Prefix:** `' + guildPrefix + '`  •  **Browse:** `.help <module>`'
+      '**Prefix:** `' + guildPrefix + '`  •  **Browse:** `.help <module>` or `.help <command>`'
     ));
   const avatar = client.user.displayAvatarURL({ extension: 'png', size: 256 });
   if (avatar) header.setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar));
@@ -98,6 +106,94 @@ function makeGroupPage(groupKey, registry, client) {
   return footer(container);
 }
 
+
+function loadNestedPrefixCommands() {
+  const root = path.join(__dirname, '../../commands/prefix');
+  const excludedDirectories = new Set(['owner', 'economy', 'rpg', 'music']);
+  const commands = [];
+  const visitedFiles = new Set();
+
+  function collectFiles(directory) {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(directory, { withFileTypes: true });
+    } catch {
+      return [];
+    }
+
+    const files = [];
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        if (excludedDirectories.has(entry.name.toLowerCase())) continue;
+        files.push(...collectFiles(path.join(directory, entry.name)));
+      } else if (directory !== root && entry.isFile() && entry.name.endsWith('.js')) {
+        files.push(path.join(directory, entry.name));
+      }
+    }
+    return files;
+  }
+
+  for (const filePath of collectFiles(root)) {
+    if (visitedFiles.has(filePath)) continue;
+    visitedFiles.add(filePath);
+    try {
+      const command = require(filePath);
+      if (command && typeof command.execute === 'function') {
+        const relativeParts = path.relative(root, filePath).replace(/\.js$/, '').split(path.sep);
+        const usageName = String(command.usage || '').trim().replace(/^[!?.$]+/, '');
+        const helpLookupNames = [
+          relativeParts.join(' '),
+          relativeParts.slice(-2).join(' '),
+          usageName,
+        ].filter(Boolean);
+        commands.push({ ...command, helpLookupNames });
+      }
+    } catch {
+      // A broken optional command should not prevent the help menu from opening.
+    }
+  }
+
+  return commands;
+}
+
+function makeCommandPage(guide) {
+  const container = new ContainerBuilder().setAccentColor(0x5865F2)
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(
+      '## ' + emojis.info + ' ' + guide.name + ' • Command Guide'
+    ))
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(guide.description))
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(formatCommandGuideText(guide)))
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Powered By MomoByte Studio'));
+
+  container.addActionRowComponents(new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('kona_command_help_home').setLabel('Home')
+      .setEmoji(emojis.cat_home).setStyle(ButtonStyle.Secondary)
+  ));
+  return container;
+}
+
+function makeCommandNotFoundPage(query) {
+  const safeQuery = String(query || '').replace(/\`/g, '');
+  const container = new ContainerBuilder().setAccentColor(0x5865F2)
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('## ' + emojis.info + ' Command Not Found'))
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(
+      'I couldn’t find a command matching \`' + safeQuery + '\`.\n\n' +
+      'Try \`.help\` to browse categories or \`.help <command>\` to open a command guide.'
+    ))
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Powered By MomoByte Studio'));
+
+  container.addActionRowComponents(new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('kona_command_help_home').setLabel('Home')
+      .setEmoji(emojis.cat_home).setStyle(ButtonStyle.Secondary)
+  ));
+  return container;
+}
+
 function getPrefix(guildId) {
   return (async () => {
     let prefix = config.PREFIX;
@@ -112,13 +208,13 @@ function getPrefix(guildId) {
 async function attachHomeCollector(message, ownerId, client, guildId, registry, prefix) {
   const collector = message.createMessageComponentCollector({
     time: 240000,
-    filter: i => i.customId === 'kona_help_home' || i.customId.startsWith('kona_help_group:') || i.customId.startsWith('kona_help_module:')
+    filter: i => i.customId === 'kona_help_home' || i.customId === 'kona_command_help_home' || i.customId.startsWith('kona_help_group:') || i.customId.startsWith('kona_help_module:')
   });
   collector.on('collect', async i => {
     if (i.user.id !== ownerId) {
       return i.reply({ content: 'Only the person who opened this help menu can use it.', ephemeral: true });
     }
-    if (i.customId === 'kona_help_home') {
+    if (i.customId === 'kona_help_home' || i.customId === 'kona_command_help_home') {
       await i.update({ components: [makeHome(client, prefix, registry)] });
       return;
     }
@@ -155,10 +251,10 @@ async function attachHomeCollector(message, ownerId, client, guildId, registry, 
 }
 
 module.exports = {
-  data: new SlashCommandBuilder().setName('help').setDescription('Show all available commands')
-    .addStringOption(option => option.setName('category').setDescription('Category or module to view').setRequired(false)),
+  data: new SlashCommandBuilder().setName('help').setDescription('Browse categories or view a command guide')
+    .addStringOption(option => option.setName('category').setDescription('Category, module, or command to view').setRequired(false)),
   name: 'help',
-  description: 'Show all available commands',
+  description: 'Browse categories or view a command guide',
   aliases: ['h'],
   category: 'information',
 
@@ -168,12 +264,34 @@ module.exports = {
     const user = isSlash ? interactionOrMessage.user : interactionOrMessage.author;
     const guildId = interactionOrMessage.guildId;
     const { sendHelp, registry } = require('../../lib/helpMenu');
-    const rawArg = isSlash ? interactionOrMessage.options.getString('category') : (args[0] || null);
+    const rawArg = isSlash ? interactionOrMessage.options.getString('category') : (args.length ? args.join(' ') : null);
     const target = resolveHelpTarget(rawArg, registry);
 
     if (target.type === 'module') {
-      return sendHelp(target.key, interactionOrMessage, { homeButton: true });
+      const prefix = await getPrefix(guildId);
+      return sendHelp(target.key, interactionOrMessage, {
+        homeButton: true,
+        onHome: async interaction => {
+          const updated = await interaction.update({ components: [makeHome(client, prefix, registry)] });
+          const homeMessage = updated || interaction.message;
+          attachHomeCollector(homeMessage, user.id, client, guildId, registry, prefix);
+        },
+      });
     }
+    if (target.type === 'home' && rawArg) {
+      const catalog = buildCommandCatalog(client, loadNestedPrefixCommands());
+      const entry = resolveCommandQuery(rawArg, catalog, registry);
+      const prefix = await getPrefix(guildId);
+      const guide = entry ? buildCommandGuide(entry, prefix, registry) : null;
+      const reply = await interactionOrMessage.reply({
+        components: [guide ? makeCommandPage(guide) : makeCommandNotFoundPage(rawArg)],
+        flags: MessageFlags.IsComponentsV2,
+        fetchReply: true,
+        allowedMentions: { parse: [] },
+      });
+      return attachHomeCollector(reply, user.id, client, guildId, registry, prefix);
+    }
+
     if (target.type === 'group') {
       const prefix = await getPrefix(guildId);
       const reply = await interactionOrMessage.reply({

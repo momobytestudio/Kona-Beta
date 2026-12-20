@@ -58,9 +58,23 @@ test('legacy help module values keep resolving', () => {
 
   assert.deepEqual(resolveHelpTarget('information', registry), { type: 'module', key: 'info' });
 
-  for (const key of ['utility', 'automation', 'profiles']) {
+  assert.deepEqual(resolveHelpTarget('utility', registry), { type: 'group', key: 'utility' });
+  for (const key of ['automation', 'profiles']) {
     assert.deepEqual(resolveHelpTarget(key, registry), { type: 'group', key: 'utility' });
   }
+  for (const key of ['server', 'management', 'server management']) {
+    assert.deepEqual(resolveHelpTarget(key, registry), { type: 'group', key: 'server' });
+  }
+});
+
+test('legacy commands are organized into dedicated information and server management groups', () => {
+  assert.ok(GROUPS.information.modules.includes('info'));
+  assert.ok(GROUPS.information.modules.includes('stats'));
+  assert.ok(GROUPS.server.modules.includes('welcome'));
+  assert.ok(GROUPS.server.modules.includes('farewell'));
+  assert.ok(GROUPS.server.modules.includes('reactionroles'));
+  assert.ok(GROUPS.server.modules.includes('tickets'));
+  assert.ok(!GROUPS.utility.modules.includes('welcome'));
 });
 
 test('J2C has its own category and is not duplicated in utility', () => {
