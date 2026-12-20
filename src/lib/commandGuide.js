@@ -108,8 +108,9 @@ function findRegistryEntry(commandName, registry = {}) {
   for (const [moduleKey, module] of Object.entries(registry)) {
     if (moduleKey === 'economy' || moduleKey === 'rpg') continue;
     for (const item of module.commands || []) {
-      const firstToken = normalizeLookup(item.name).split(/[\s<[]/)[0];
-      if (firstToken === wanted) return { ...item, moduleKey };
+      const entryName = normalizeLookup(item.name);
+      const firstToken = entryName.split(/[\s<[]/)[0];
+      if (entryName === wanted || firstToken === wanted) return { ...item, moduleKey };
     }
   }
   return null;
@@ -127,7 +128,7 @@ function isExcludedCommand(command, registry = {}) {
       excluded.add(normalizeLookup(item.name).split(/[\s<[]/)[0]);
     }
   }
-  return excluded.has(name);
+  return excluded.has(name) || excluded.has(name.split(' ')[0]);
 }
 
 function optionUsage(options = []) {
@@ -236,6 +237,8 @@ function formatCommandGuideText(guide) {
 function resolveCommandQuery(query, catalog, registry = {}) {
   const normalized = normalizeLookup(query);
   if (!normalized) return null;
+  const exactEntry = catalog.get(normalized);
+  if (exactEntry && !isExcludedCommand(exactEntry.command, registry)) return exactEntry;
   const [root, ...rest] = normalized.split(' ');
   const entry = catalog.get(root);
   if (!entry || isExcludedCommand(entry.command, registry)) return null;
