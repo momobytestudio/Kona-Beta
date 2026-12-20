@@ -175,12 +175,7 @@ module.exports = {
             }
         } catch { }
 
-        const tick = emojis.enable;
-        const cross = emojis.disable;
-
         const hasNoPrefix = await NoPrefix.isNoPrefixUser(targetUser.id);
-        const noPrefixStatus = hasNoPrefix ? tick : cross;
-        const premiumStatus = cross;
 
         const userDescription = await Profile.getDescription(targetUser.id);
         const userSocials = await Profile.getSocials(targetUser.id);
@@ -242,7 +237,7 @@ module.exports = {
                 const platform = String(social.platform || 'Website');
                 const emojiText = emojis[platform.toLowerCase()];
                 const customEmoji = typeof emojiText === 'string'
-                    ? /^<a?:([a-zA-Z0-9_]+):(\\d+)>$/.exec(emojiText)
+                    ? /^<a?:([a-zA-Z0-9_]+):(\d+)>$/.exec(emojiText)
                     : null;
                 const button = new ButtonBuilder()
                     .setLabel(platform)
