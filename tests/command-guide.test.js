@@ -192,3 +192,19 @@ test('nested multiword legacy commands resolve to their canonical prefix usage',
   assert.equal(ignoreGuide.name, 'ignore command add');
   assert.equal(ignoreGuide.usage, '.ignore command add');
 });
+
+test('shared legacy command names remain available when Economy also uses the name', () => {
+  const leaderboard = command('leaderboard');
+  const stocks = command('stocks');
+  const catalog = buildCommandCatalog({
+    prefixCommands: new Map([['leaderboard', leaderboard], ['stocks', stocks]]),
+    commands: new Map(),
+  });
+  const registry = {
+    economy: { commands: [{ name: 'leaderboard global wallet', description: 'Economy leaderboard' }, { name: 'stocks', description: 'Stock rankings' }] },
+    tracking: { commands: [{ name: 'leaderboard messages', description: 'Message leaderboard' }] },
+  };
+
+  assert.equal(resolveCommandQuery('leaderboard', catalog, registry).command, leaderboard);
+  assert.equal(resolveCommandQuery('stocks', catalog, registry), null);
+});
