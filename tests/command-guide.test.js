@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const {
   buildCommandCatalog,
   buildCommandGuide,
+  formatCommandGuideText,
   resolveCommandQuery,
 } = require('../src/lib/commandGuide');
 
@@ -120,4 +121,25 @@ test('owner and internal test commands are never exposed as public guides', () =
 
   assert.equal(resolveCommandQuery('eval', catalog), null);
   assert.equal(resolveCommandQuery('rpgtest', catalog), null);
+});
+
+test('command guide sections use real line breaks, never escaped slash-n text', () => {
+  const commandEntry = command('userinfo', {
+    aliases: ['ui', 'user', 'whois'],
+    description: 'Shows detailed information about a user',
+  });
+  const catalog = buildCommandCatalog({
+    prefixCommands: new Map([['userinfo', commandEntry]]),
+    commands: new Map(),
+  });
+  const guide = buildCommandGuide(resolveCommandQuery('userinfo', catalog), '.', {
+    info: { commands: [{ name: 'userinfo [user]', description: 'Shows detailed information about a user' }] },
+  });
+  const content = formatCommandGuideText(guide);
+
+  assert.ok(content.includes('### Usage\n`.userinfo [user]`'));
+  assert.ok(content.includes('### Aliases\n`ui`, `user`, `whois`'));
+  assert.ok(content.includes('### Permissions\nNo permission requirements are declared'));
+  assert.ok(content.includes('### Available as\nPrefix command'));
+  assert.equal(content.includes('\\n'), false);
 });
