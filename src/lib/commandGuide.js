@@ -137,6 +137,20 @@ function isExcludedCommand(command, registry = {}) {
     !(allowed.has(name) || allowed.has(firstToken));
 }
 
+
+function isExcludedSubcommand(command, subcommand, registry = {}) {
+  const fullName = normalizeLookup(getCommandName(command) + ' ' + subcommand?.name);
+  if (!fullName) return false;
+
+  for (const key of ['economy', 'rpg']) {
+    for (const item of registry[key]?.commands || []) {
+      const entryName = normalizeLookup(item.name);
+      if (entryName === fullName || entryName.startsWith(fullName + ' ')) return true;
+    }
+  }
+  return false;
+}
+
 function optionUsage(options = []) {
   return options
     .filter(option => option.type !== 1 && option.type !== 2)
@@ -193,7 +207,7 @@ function buildCommandGuide(entry, prefix, registry = {}) {
     : formatUsage(rawUsage, prefix, hasPrefix);
   const examples = normalizeValues(command.examples || command.help?.examples);
   const subcommands = subcommand ? [] : getSlashOptions(command)
-    .filter(option => option.type === 1)
+    .filter(option => option.type === 1 && !isExcludedSubcommand(command, option, registry))
     .map(option => ({ name: option.name, description: option.description || 'No description provided.' }));
   const availableAs = [
     entry.sources?.has('prefix') ? 'Prefix command' : null,
@@ -267,6 +281,7 @@ function resolveCommandQuery(query, catalog, registry = {}) {
   if (rest.length) {
     const subcommand = getSubcommand(entry.command, rest[0]);
     if (subcommand) {
+      if (isExcludedSubcommand(entry.command, subcommand, registry)) return null;
       if (rest.length > 1 && subcommand.isGroup) {
         const nested = (subcommand.options || []).find(option =>
           option.type === 1 && normalizeLookup(option.name) === rest[1]
@@ -296,6 +311,7 @@ module.exports = {
   getSlashOptions,
   findRegistryEntry,
   isExcludedCommand,
+  isExcludedSubcommand,
   buildCommandGuide,
   formatCommandGuideText,
   resolveCommandQuery,
