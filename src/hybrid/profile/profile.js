@@ -19,6 +19,7 @@ const path = require('path');
 const { NoPrefix, Profile } = require('../../data/models');
 const { profileImage } = require('../../lib/profileCard');
 const emojis = require('../../emojis.json');
+const config = require('../../config');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -220,7 +221,7 @@ module.exports = {
 
         container.addTextDisplayComponents(
             new TextDisplayBuilder().setContent(
-                `**NoPrefix:** ${hasNoPrefix ? `Enabled ${emojis.enable}` : `Disabled ${emojis.disable}`}`
+                `**NoPrefix:** ${hasNoPrefix ? 'Enabled' : 'Disabled'}`
             )
         );
 
@@ -235,34 +236,47 @@ module.exports = {
             })
             .map(social => {
                 const platform = String(social.platform || 'Website');
-                const emojiText = emojis[platform.toLowerCase()];
-                const customEmoji = typeof emojiText === 'string'
+                const platformKey = platform.toLowerCase();
+                const socialEmoji = {
+                    facebook: 'facebook',
+                    instagram: 'instagram',
+                    linkedin: 'linkedin',
+                    snapchat: 'snapchat',
+                    youtube: 'youtube',
+                    tiktok: 'tiktok',
+                    telegram: 'telegram',
+                    spotify: 'spotify',
+                    twitter: 'twitter',
+                    twitch: 'twitch',
+                    website: 'website'
+                };
+                const emojiKey = socialEmoji[platformKey];
+                const emojiText = emojiKey ? emojis[emojiKey] : null;
+                const appEmoji = typeof emojiText === 'string'
                     ? /^<a?:([a-zA-Z0-9_]+):(\d+)>$/.exec(emojiText)
                     : null;
                 const button = new ButtonBuilder()
-                    .setLabel(platform)
                     .setStyle(ButtonStyle.Link)
                     .setURL(social.link);
 
-                if (customEmoji) {
+                // These social icons are registered to Kona's application.
+                // Application emojis are available across servers, so they can
+                // safely use compact icon-only buttons. Unknown or malformed
+                // emoji entries always retain a readable platform label.
+                if (platformKey === 'website' || !appEmoji) {
+                    button.setLabel(platform);
+                }
+
+                if (appEmoji) {
                     button.setEmoji({
-                        name: customEmoji[1],
-                        id: customEmoji[2],
+                        name: appEmoji[1],
+                        id: appEmoji[2],
                         animated: emojiText.startsWith('<a:')
                     });
                 }
 
                 return button;
             });
-
-        profileLinks.push(
-            new ButtonBuilder()
-                .setLabel('Invite Kona')
-                .setStyle(ButtonStyle.Link)
-                .setURL(
-                    `https://discord.com/oauth2/authorize?client_id=${interactionOrMessage.client.user.id}&permissions=8&integration_type=0&scope=bot+applications.commands`
-                )
-        );
 
         if (profileLinks.length > 0) {
             container.addSeparatorComponents(
@@ -277,9 +291,11 @@ module.exports = {
             }
         }
 
-        container.addTextDisplayComponents(
-            new TextDisplayBuilder().setContent('-# Developer of Kona')
-        );
+        if (targetUser.id === config.OWNER_ID) {
+            container.addTextDisplayComponents(
+                new TextDisplayBuilder().setContent('-# Developer of Kona')
+            );
+        }
 
         await reply({
             components: [container],
