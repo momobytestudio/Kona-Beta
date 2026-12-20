@@ -10,7 +10,10 @@ const {
     MediaGalleryItemBuilder,
     SeparatorSpacingSize,
     MessageFlags,
-    AttachmentBuilder
+    AttachmentBuilder,
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle
 } = require('discord.js');
 const path = require('path');
 const { NoPrefix, Profile } = require('../../data/models');
@@ -183,19 +186,6 @@ module.exports = {
         const userSocials = await Profile.getSocials(targetUser.id);
         const userBackground = await Profile.getBackground(targetUser.id);
 
-        const getPlatformEmoji = (platform) => {
-            const key = platform.toLowerCase();
-            return emojis[key] || '';
-        };
-
-        let socialsText = 'No social media links set.';
-        if (userSocials.length > 0) {
-            socialsText = userSocials.map(s => {
-                const emoji = getPlatformEmoji(s.platform);
-                return `${emoji} [${s.platform}](${s.link})`;
-            }).join(' | ');
-        }
-
         let profileCardBuffer;
         try {
             const client = interactionOrMessage.client;
@@ -227,36 +217,73 @@ module.exports = {
             )
         );
 
-        container.addTextDisplayComponents(
-            new TextDisplayBuilder().setContent(`**User** ${targetUser.username}`)
-        );
-
-        container.addSeparatorComponents(
-            new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-        );
+        if (userDescription) {
+            container.addTextDisplayComponents(
+                new TextDisplayBuilder().setContent(`*${userDescription}*`)
+            );
+        }
 
         container.addTextDisplayComponents(
-            new TextDisplayBuilder().setContent(`**NoPrefix** ${noPrefixStatus}`)
+            new TextDisplayBuilder().setContent(
+                `**NoPrefix:** ${hasNoPrefix ? `Enabled ${emojis.enable}` : `Disabled ${emojis.disable}`}`
+            )
         );
 
-        container.addSeparatorComponents(
-            new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+        const profileLinks = userSocials
+            .filter(social => {
+                try {
+                    const url = new URL(social.link);
+                    return url.protocol === 'https:' || url.protocol === 'http:';
+                } catch {
+                    return false;
+                }
+            })
+            .map(social => {
+                const platform = String(social.platform || 'Website');
+                const emojiText = emojis[platform.toLowerCase()];
+                const customEmoji = typeof emojiText === 'string'
+                    ? /^<a?:([a-zA-Z0-9_]+):(\\d+)>$/.exec(emojiText)
+                    : null;
+                const button = new ButtonBuilder()
+                    .setLabel(platform)
+                    .setStyle(ButtonStyle.Link)
+                    .setURL(social.link);
+
+                if (customEmoji) {
+                    button.setEmoji({
+                        name: customEmoji[1],
+                        id: customEmoji[2],
+                        animated: emojiText.startsWith('<a:')
+                    });
+                }
+
+                return button;
+            });
+
+        profileLinks.push(
+            new ButtonBuilder()
+                .setLabel('Invite Kona')
+                .setStyle(ButtonStyle.Link)
+                .setURL(
+                    `https://discord.com/oauth2/authorize?client_id=${interactionOrMessage.client.user.id}&permissions=8&integration_type=0&scope=bot+applications.commands`
+                )
         );
+
+        if (profileLinks.length > 0) {
+            container.addSeparatorComponents(
+                new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+            );
+
+            // Discord allows at most five buttons in an action row.
+            for (let index = 0; index < profileLinks.length; index += 5) {
+                container.addActionRowComponents(
+                    new ActionRowBuilder().addComponents(profileLinks.slice(index, index + 5))
+                );
+            }
+        }
 
         container.addTextDisplayComponents(
-            new TextDisplayBuilder().setContent(socialsText)
-        );
-
-        container.addSeparatorComponents(
-            new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
-        );
-
-        container.addTextDisplayComponents(
-            new TextDisplayBuilder().setContent(userDescription ? `*${userDescription}*` : '*None*')
-        );
-
-        container.addSeparatorComponents(
-            new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
+            new TextDisplayBuilder().setContent('-# Developer of Kona')
         );
 
         await reply({
