@@ -108,8 +108,17 @@ function makeGroupPage(groupKey, registry, client) {
 
 function loadNestedPrefixCommands() {
   const root = path.join(__dirname, '../../commands/prefix');
-  const directories = ['information', 'moderation', 'Misc', 'stats', 'serverprofile'];
+  const excludedDirectories = new Set(['owner', 'economy', 'rpg', 'music']);
   const commands = [];
+  let directories = [];
+
+  try {
+    directories = fs.readdirSync(root, { withFileTypes: true })
+      .filter(entry => entry.isDirectory() && !excludedDirectories.has(entry.name.toLowerCase()))
+      .map(entry => entry.name);
+  } catch {
+    return commands;
+  }
 
   for (const directory of directories) {
     const fullPath = path.join(root, directory);
