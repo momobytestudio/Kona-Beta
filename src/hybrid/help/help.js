@@ -37,8 +37,8 @@ function makeHome(client, guildPrefix, registry) {
   container.addSectionComponents(header)
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-      '### Kona at a glance\\n' +
-      '**' + commandCount.toLocaleString('en-US') + '** commands  •  **' + moduleCount + '** modules\\n' +
+      '### Kona at a glance\n' +
+      '**' + commandCount.toLocaleString('en-US') + '** commands  •  **' + moduleCount + '** modules\n' +
       '-# Browse the categories below to find the tools you need.'
     ))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
@@ -141,7 +141,7 @@ async function attachHomeCollector(message, ownerId, client, guildId, registry, 
   collector.on('end', async (_, reason) => {
     if (reason === 'module-opened') return;
     try {
-      const disabled = makeHome(client, prefix);
+      const disabled = makeHome(client, prefix, registry);
       for (const row of disabled.components.filter(c => c.type === 1)) {
         for (const component of row.components || []) {
           if (component.data && component.data.style !== ButtonStyle.Link) component.data.disabled = true;
@@ -184,7 +184,7 @@ module.exports = {
 
     const prefix = await getPrefix(guildId);
     const reply = await interactionOrMessage.reply({
-      components: [makeHome(client, prefix)],
+      components: [makeHome(client, prefix, registry)],
       flags: MessageFlags.IsComponentsV2,
       fetchReply: true,
     });
