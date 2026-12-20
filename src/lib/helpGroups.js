@@ -51,11 +51,11 @@ const GROUPS = {
 
 const LEGACY_ALIASES = {
   utility: { type: 'group', key: 'utility' },
-  automation: { type: 'group', key: 'server' },
+  automation: { type: 'group', key: 'utility' },
   server: { type: 'group', key: 'server' },
   management: { type: 'group', key: 'server' },
   'server management': { type: 'group', key: 'server' },
-  profiles: { type: 'group', key: 'information' },
+  profiles: { type: 'group', key: 'utility' },
   information: { type: 'module', key: 'info' },
 };
 
