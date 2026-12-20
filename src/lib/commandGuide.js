@@ -32,6 +32,17 @@ function normalizeLookup(value) {
   return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+
+function getCommandName(command) {
+  if (command?.name) return normalizeLookup(command.name);
+  try {
+    const data = typeof command?.data?.toJSON === 'function' ? command.data.toJSON() : command?.data;
+    return normalizeLookup(data?.name);
+  } catch {
+    return '';
+  }
+}
+
 function normalizeValues(value) {
   if (Array.isArray(value)) return value.map(item => String(item).trim()).filter(Boolean);
   if (typeof value === 'string' && value.trim()) {
@@ -42,7 +53,7 @@ function normalizeValues(value) {
 
 function addCommandToCatalog(catalog, command, source) {
   if (!command || typeof command !== 'object' || typeof command.execute !== 'function') return;
-  const names = [command.name, ...normalizeValues(command.aliases)]
+  const names = [getCommandName(command), ...normalizeValues(command.aliases)]
     .map(normalizeLookup)
     .filter(Boolean);
   if (!names.length) return;
@@ -105,7 +116,7 @@ function findRegistryEntry(commandName, registry = {}) {
 }
 
 function isExcludedCommand(command, registry = {}) {
-  const name = normalizeLookup(command?.name);
+  const name = getCommandName(command);
   const category = normalizeLookup(command?.category);
   if (!name || OWNER_COMMAND_NAMES.has(name) || UNFINISHED_COMMAND_NAMES.has(name) || command?.ownerOnly || command?.developerOnly || command?.testerOnly) return true;
   if (category.includes('economy') || category === 'rpg' || category === 'owner') return true;
@@ -140,7 +151,7 @@ function permissionData(command) {
 function buildCommandGuide(entry, prefix, registry = {}) {
   if (!entry?.command) return null;
   const command = entry.command;
-  const commandName = normalizeLookup(command.name);
+  const commandName = getCommandName(command);
   const subcommand = entry.subcommand || null;
   const registryEntry = findRegistryEntry(commandName, registry);
   const description = String(
@@ -154,10 +165,13 @@ function buildCommandGuide(entry, prefix, registry = {}) {
   const userPermissions = permissions.user;
   const botPermissions = permissions.bot;
   const sharedPermissions = permissions.shared;
+  const hasPrefix = Boolean(entry.sources?.has('prefix'));
+  const usagePrefix = hasPrefix ? prefix : '/';
   const usage = subcommand
-    ? prefix + commandName + ' ' + subcommand.name + (optionUsage(subcommand.options) ? ' ' + optionUsage(subcommand.options) : '')
+    ? usagePrefix + commandName + ' ' + subcommand.name + (optionUsage(subcommand.options) ? ' ' + optionUsage(subcommand.options) : '')
     : command.usage || command.help?.usage || command.syntax ||
-      (registryEntry?.name ? prefix + registryEntry.name : prefix + commandName);
+      (registryEntry?.name && hasPrefix ? prefix + registryEntry.name
+        : usagePrefix + commandName + (optionUsage(getSlashOptions(command)) ? ' ' + optionUsage(getSlashOptions(command)) : ''));
   const examples = normalizeValues(command.examples || command.help?.examples);
   const subcommands = subcommand ? [] : getSlashOptions(command)
     .filter(option => option.type === 1)
@@ -250,6 +264,7 @@ module.exports = {
   UNFINISHED_COMMAND_NAMES,
   PERMISSION_HINTS,
   normalizeLookup,
+  getCommandName,
   normalizeValues,
   buildCommandCatalog,
   getSlashOptions,
