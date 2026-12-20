@@ -6,6 +6,11 @@ const OWNER_COMMAND_NAMES = new Set([
   'ownerhelp', 'premiumgrant', 'reboot', 'setstatus', 'team', 'rpgtest',
 ]);
 
+const UNFINISHED_COMMAND_NAMES = new Set([
+  'economy', 'daily', 'weekly', 'work', 'inventory', 'shop', 'stocks',
+  'adventure', 'battle', 'collection', 'equipment', 'quests', 'summon', 'rpgtest',
+]);
+
 const PERMISSION_HINTS = {
   ban: ['Ban Members'],
   softban: ['Ban Members'],
@@ -102,7 +107,7 @@ function findRegistryEntry(commandName, registry = {}) {
 function isExcludedCommand(command, registry = {}) {
   const name = normalizeLookup(command?.name);
   const category = normalizeLookup(command?.category);
-  if (!name || OWNER_COMMAND_NAMES.has(name) || command?.ownerOnly || command?.developerOnly || command?.testerOnly) return true;
+  if (!name || OWNER_COMMAND_NAMES.has(name) || UNFINISHED_COMMAND_NAMES.has(name) || command?.ownerOnly || command?.developerOnly || command?.testerOnly) return true;
   if (category.includes('economy') || category === 'rpg' || category === 'owner') return true;
 
   const excluded = new Set();
@@ -208,6 +213,7 @@ function resolveCommandQuery(query, catalog, registry = {}) {
 module.exports = {
   OWNER_COMMAND_NAMES,
   OWNER_COMMAND_NAMES,
+  UNFINISHED_COMMAND_NAMES,
   PERMISSION_HINTS,
   normalizeLookup,
   normalizeValues,
