@@ -21,6 +21,7 @@ const { GROUPS, resolveHelpTarget } = require('../../lib/helpGroups');
 const {
   buildCommandCatalog,
   buildCommandGuide,
+  formatCommandGuideText,
   resolveCommandQuery,
 } = require('../../lib/commandGuide');
 function footer(container) {
@@ -149,35 +150,6 @@ function loadNestedPrefixCommands() {
 }
 
 function makeCommandPage(guide) {
-  const permissionLines = [
-    guide.permissions.user.length ? '**You:** ' + guide.permissions.user.join(', ') : null,
-    guide.permissions.bot.length ? '**Kona:** ' + guide.permissions.bot.join(', ') : null,
-    !guide.permissions.user.length && !guide.permissions.bot.length && guide.permissions.shared.length
-      ? guide.permissions.shared.join(', ') : null,
-  ].filter(Boolean);
-
-  if (!permissionLines.length) {
-    permissionLines.push('No permission requirements are declared in this command’s metadata.');
-  }
-
-  const details = [
-    '### Usage\n\`' + guide.usage + '\`',
-    '### Aliases\n' + (guide.aliases.length
-      ? guide.aliases.map(alias => '\`' + alias + '\`').join(', ')
-      : 'No aliases'),
-    '### Permissions\n' + permissionLines.join('\n'),
-    '### Available as\n' + (guide.availableAs.length ? guide.availableAs.join(' · ') : 'Command entry point'),
-  ];
-
-  if (guide.subcommands.length) {
-    details.push('### Subcommands\n' + guide.subcommands.map(item =>
-      '\`' + item.name + '\` — ' + item.description
-    ).join('\n'));
-  }
-  if (guide.examples.length) {
-    details.push('### Examples\n' + guide.examples.map(example => '\`' + example + '\`').join('\n'));
-  }
-
   const container = new ContainerBuilder().setAccentColor(0x5865F2)
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(
       '## ' + emojis.info + ' ' + guide.name + ' • Command Guide'
@@ -185,7 +157,7 @@ function makeCommandPage(guide) {
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(guide.description))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(details.join('\n\n')))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(formatCommandGuideText(guide)))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Powered By MomoByte Studio'));
 
