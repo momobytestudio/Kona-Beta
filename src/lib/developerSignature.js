@@ -14,7 +14,6 @@ const SIGNATURES = [
   'Behind every smooth Kona response is a developer asking why it worked yesterday.',
   'Please appreciate the command. It has been through a lot. So has <@OWNER>.',
   'Quality assurance was conducted. Emotional damage was also conducted.',
-  'This feature did not build itself. <@OWNER> can confirm. 🥀',
   'A little piece of Kona, assembled one bug fix at a time.',
   'If you enjoyed this command, thank the developer. If it breaks, no you did not.'
 ];
