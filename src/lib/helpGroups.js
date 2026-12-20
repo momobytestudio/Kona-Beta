@@ -63,8 +63,8 @@ function resolveHelpTarget(rawArg, registry) {
   const key = typeof rawArg === 'string' ? rawArg.trim().toLowerCase() : '';
   if (!key) return { type: 'home' };
   if (registry[key]) return { type: 'module', key };
-  if (GROUPS[key]) return { type: 'group', key };
   if (LEGACY_ALIASES[key]) return LEGACY_ALIASES[key];
+  if (GROUPS[key]) return { type: 'group', key };
   return { type: 'home' };
 }
 
