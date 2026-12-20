@@ -1,0 +1,109 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  buildCommandCatalog,
+  buildCommandGuide,
+  resolveCommandQuery,
+} = require('../src/lib/commandGuide');
+
+function command(name, extra = {}) {
+  return { name, execute() {}, ...extra };
+}
+
+test('command catalog indexes prefix aliases and slash command names without duplicating sources', () => {
+  const shared = command('welcome', { aliases: ['welcomer'] });
+  const catalog = buildCommandCatalog({
+    prefixCommands: new Map([['welcome', shared], ['welcomer', shared]]),
+    commands: new Map([['welcome', shared]]),
+  });
+
+  const entry = catalog.get('welcomer');
+  assert.equal(entry.command, shared);
+  assert.deepEqual([...entry.sources].sort(), ['prefix', 'slash']);
+});
+
+test('nested prefix command modules are discoverable by name and alias', () => {
+  const userinfo = command('userinfo', { aliases: ['ui', 'user', 'whois'] });
+  const catalog = buildCommandCatalog({ prefixCommands: new Map(), commands: new Map() }, [userinfo]);
+  const entry = resolveCommandQuery('ui', catalog, {
+    info: { commands: [{ name: 'userinfo [user]', description: 'Shows detailed information about a user' }] },
+  });
+
+  const guide = buildCommandGuide(entry, '.', {
+    info: { commands: [{ name: 'userinfo [user]', description: 'Shows detailed information about a user' }] },
+  });
+  assert.equal(guide.name, 'userinfo');
+  assert.equal(guide.usage, '.userinfo [user]');
+  assert.deepEqual(guide.aliases, ['ui', 'user', 'whois']);
+  assert.deepEqual(guide.availableAs, ['Prefix command']);
+});
+
+test('hybrid subcommands expose their own description and option-aware usage', () => {
+  const welcome = command('welcome', {
+    aliases: ['welcomer'],
+    description: 'Manage welcome settings',
+    data: {
+      toJSON: () => ({
+        options: [
+          { type: 1, name: 'setup', description: 'Setup welcome messages' },
+          { type: 1, name: 'add', description: 'Add a welcome template', options: [
+            { type: 7, name: 'channel', required: true },
+            { type: 3, name: 'template', required: true },
+          ] },
+        ],
+      }),
+    },
+  });
+  const catalog = buildCommandCatalog({
+    prefixCommands: new Map([['welcome', welcome]]),
+    commands: new Map([['welcome', welcome]]),
+  });
+  const entry = resolveCommandQuery('welcome add', catalog);
+  const guide = buildCommandGuide(entry, '!', {});
+
+  assert.equal(guide.name, 'welcome add');
+  assert.equal(guide.description, 'Add a welcome template');
+  assert.equal(guide.usage, '!welcome add <channel> <template>');
+  assert.deepEqual(guide.availableAs, ['Prefix command', 'Slash command']);
+  assert.deepEqual(guide.subcommands, [
+    { name: 'setup', description: 'Setup welcome messages' },
+    { name: 'add', description: 'Add a welcome template' },
+  ]);
+});
+
+test('moderation guides show the permissions enforced by the legacy command handlers', () => {
+  const ban = command('ban', { description: 'Ban users from the server' });
+  const catalog = buildCommandCatalog({ prefixCommands: new Map(), commands: new Map() }, [ban]);
+  const guide = buildCommandGuide(resolveCommandQuery('ban', catalog), '.', {
+    moderation: { commands: [{ name: 'ban <user> [reason]', description: 'Ban a user from the server' }] },
+  });
+
+  assert.deepEqual(guide.permissions.user, ['Ban Members']);
+  assert.deepEqual(guide.permissions.bot, ['Ban Members']);
+});
+
+test('unfinished Economy and RPG commands are excluded from command guides', () => {
+  const economy = command('daily');
+  const rpg = command('adventure');
+  const regular = command('userinfo');
+  const catalog = buildCommandCatalog({ prefixCommands: new Map([
+    ['daily', economy], ['adventure', rpg], ['userinfo', regular],
+  ]) });
+
+  const registry = {
+    economy: { commands: [{ name: 'daily', description: 'Daily reward' }] },
+    rpg: { commands: [{ name: 'adventure start', description: 'Adventure' }] },
+    info: { commands: [{ name: 'userinfo', description: 'User information' }] },
+  };
+
+  assert.equal(resolveCommandQuery('daily', catalog, registry), null);
+  assert.equal(resolveCommandQuery('adventure', catalog, registry), null);
+  assert.equal(resolveCommandQuery('userinfo', catalog, registry).command, regular);
+});
+
+test('missing commands return null rather than a guessed guide', () => {
+  const catalog = buildCommandCatalog({ prefixCommands: new Map(), commands: new Map() });
+  assert.equal(resolveCommandQuery('not-a-command', catalog), null);
+});
