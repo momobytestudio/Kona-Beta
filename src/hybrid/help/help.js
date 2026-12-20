@@ -206,20 +206,6 @@ function makeCommandPage(command, prefix, client, helpRegistry) {
   return container;
 }
 
-async function attachCommandHomeCollector(message, ownerId, client, guildId, registry, prefix) {
-  const collector = message.createMessageComponentCollector({
-    time: 240000,
-    filter: interaction => interaction.customId === 'kona_command_help_home'
-  });
-  collector.on('collect', async interaction => {
-    if (interaction.user.id !== ownerId) {
-      return interaction.reply({ content: 'Only the person who opened this help menu can use it.', ephemeral: true });
-    }
-    await interaction.update({ components: [makeHome(client, prefix, registry)] });
-    attachHomeCollector(message, ownerId, client, guildId, registry, prefix);
-  });
-}
-
 function getPrefix(guildId) {
   return (async () => {
     let prefix = config.PREFIX;
@@ -234,13 +220,13 @@ function getPrefix(guildId) {
 async function attachHomeCollector(message, ownerId, client, guildId, registry, prefix) {
   const collector = message.createMessageComponentCollector({
     time: 240000,
-    filter: i => i.customId === 'kona_help_home' || i.customId.startsWith('kona_help_group:') || i.customId.startsWith('kona_help_module:')
+    filter: i => i.customId === 'kona_help_home' || i.customId === 'kona_command_help_home' || i.customId.startsWith('kona_help_group:') || i.customId.startsWith('kona_help_module:')
   });
   collector.on('collect', async i => {
     if (i.user.id !== ownerId) {
       return i.reply({ content: 'Only the person who opened this help menu can use it.', ephemeral: true });
     }
-    if (i.customId === 'kona_help_home') {
+    if (i.customId === 'kona_help_home' || i.customId === 'kona_command_help_home') {
       await i.update({ components: [makeHome(client, prefix, registry)] });
       return;
     }
@@ -305,7 +291,7 @@ module.exports = {
           flags: MessageFlags.IsComponentsV2,
           fetchReply: true,
         });
-        return attachCommandHomeCollector(reply, user.id, client, guildId, registry, prefix);
+        return attachHomeCollector(reply, user.id, client, guildId, registry, prefix);
       }
     }
 
