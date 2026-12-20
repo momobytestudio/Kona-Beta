@@ -126,7 +126,7 @@ function loadNestedPrefixCommands() {
       if (entry.isDirectory()) {
         if (excludedDirectories.has(entry.name.toLowerCase())) continue;
         files.push(...collectFiles(path.join(directory, entry.name)));
-      } else if (entry.isFile() && entry.name.endsWith('.js')) {
+      } else if (directory !== root && entry.isFile() && entry.name.endsWith('.js')) {
         files.push(path.join(directory, entry.name));
       }
     }
