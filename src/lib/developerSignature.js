@@ -1,3 +1,4 @@
+// Retained as a compatibility utility; automatic developer signatures are disabled.
 const config = require('../config');
 
 const SIGNATURES = [
