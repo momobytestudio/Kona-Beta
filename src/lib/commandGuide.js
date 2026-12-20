@@ -6,6 +6,12 @@ const OWNER_COMMAND_NAMES = new Set([
   'ownerhelp', 'premiumgrant', 'reboot', 'setstatus', 'team', 'rpgtest',
 ]);
 
+const OWNER_COMMAND_NAMES = new Set([
+  'adminlock', 'commandlock', 'commandunlock', 'dbstatus', 'dm', 'errorlog', 'eval',
+  'guildinvite', 'guildleave', 'kona', 'listservers', 'maintenance', 'noprefix',
+  'ownerhelp', 'premiumgrant', 'reboot', 'setstatus', 'team', 'rpgtest',
+]);
+
 const PERMISSION_HINTS = {
   ban: ['Ban Members'],
   softban: ['Ban Members'],
@@ -206,6 +212,7 @@ function resolveCommandQuery(query, catalog, registry = {}) {
 }
 
 module.exports = {
+  OWNER_COMMAND_NAMES,
   OWNER_COMMAND_NAMES,
   PERMISSION_HINTS,
   normalizeLookup,
