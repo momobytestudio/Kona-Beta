@@ -124,12 +124,17 @@ function isExcludedCommand(command, registry = {}) {
   if (category.includes('economy') || category === 'rpg' || category === 'owner') return true;
 
   const excluded = new Set();
-  for (const key of ['economy', 'rpg']) {
-    for (const item of registry[key]?.commands || []) {
-      excluded.add(normalizeLookup(item.name).split(/[\s<[]/)[0]);
+  const allowed = new Set();
+  for (const [moduleKey, module] of Object.entries(registry)) {
+    for (const item of module.commands || []) {
+      const firstToken = normalizeLookup(item.name).split(/[\\s<[]/)[0];
+      if (moduleKey === 'economy' || moduleKey === 'rpg') excluded.add(firstToken);
+      else allowed.add(firstToken);
     }
   }
-  return excluded.has(name) || excluded.has(name.split(' ')[0]);
+  const firstToken = name.split(' ')[0];
+  return (excluded.has(name) || excluded.has(firstToken)) &&
+    !(allowed.has(name) || allowed.has(firstToken));
 }
 
 function optionUsage(options = []) {
