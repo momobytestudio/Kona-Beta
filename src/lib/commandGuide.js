@@ -185,6 +185,40 @@ function buildCommandGuide(entry, prefix, registry = {}) {
   };
 }
 
+
+function formatCommandGuideText(guide) {
+  const permissionLines = [
+    guide.permissions.user.length ? '**You:** ' + guide.permissions.user.join(', ') : null,
+    guide.permissions.bot.length ? '**Kona:** ' + guide.permissions.bot.join(', ') : null,
+    !guide.permissions.user.length && !guide.permissions.bot.length && guide.permissions.shared.length
+      ? guide.permissions.shared.join(', ') : null,
+  ].filter(Boolean);
+
+  if (!permissionLines.length) {
+    permissionLines.push('No permission requirements are declared in this command’s metadata.');
+  }
+
+  const details = [
+    '### Usage\n\`' + guide.usage + '\`',
+    '### Aliases\n' + (guide.aliases.length
+      ? guide.aliases.map(alias => '\`' + alias + '\`').join(', ')
+      : 'No aliases'),
+    '### Permissions\n' + permissionLines.join('\n'),
+    '### Available as\n' + (guide.availableAs.length ? guide.availableAs.join(' · ') : 'Command entry point'),
+  ];
+
+  if (guide.subcommands.length) {
+    details.push('### Subcommands\n' + guide.subcommands.map(item =>
+      '\`' + item.name + '\` — ' + item.description
+    ).join('\n'));
+  }
+  if (guide.examples.length) {
+    details.push('### Examples\n' + guide.examples.map(example => '\`' + example + '\`').join('\n'));
+  }
+
+  return details.join('\n\n');
+}
+
 function resolveCommandQuery(query, catalog, registry = {}) {
   const normalized = normalizeLookup(query);
   if (!normalized) return null;
@@ -222,5 +256,6 @@ module.exports = {
   findRegistryEntry,
   isExcludedCommand,
   buildCommandGuide,
+  formatCommandGuideText,
   resolveCommandQuery,
 };
