@@ -120,7 +120,7 @@ function findRegistryEntry(commandName, registry = {}) {
 function isExcludedCommand(command, registry = {}) {
   const name = getCommandName(command);
   const category = normalizeLookup(command?.category);
-  if (!name || OWNER_COMMAND_NAMES.has(name) || UNFINISHED_COMMAND_NAMES.has(name) || command?.ownerOnly || command?.developerOnly || command?.testerOnly) return true;
+  if (!name || OWNER_COMMAND_NAMES.has(name) || OWNER_COMMAND_NAMES.has(name.split(' ')[0]) || UNFINISHED_COMMAND_NAMES.has(name) || UNFINISHED_COMMAND_NAMES.has(name.split(' ')[0]) || command?.ownerOnly || command?.developerOnly || command?.testerOnly) return true;
   if (category.includes('economy') || category === 'rpg' || category === 'owner') return true;
 
   const excluded = new Set();
@@ -139,8 +139,18 @@ function optionUsage(options = []) {
     .join(' ');
 }
 
+
+function formatUsage(rawUsage, prefix, hasPrefix) {
+  const value = String(rawUsage || '').trim();
+  if (!value) return (hasPrefix ? prefix : '/') ;
+  if (value.startsWith('/')) return value;
+  if (hasPrefix && value.startsWith(prefix)) return value;
+  if (/^[!?.$]/.test(value)) return (hasPrefix ? prefix : '/') + value.slice(1);
+  return (hasPrefix ? prefix : '/') + value;
+}
+
 function permissionData(command) {
-  const name = normalizeLookup(command?.name);
+  const name = getCommandName(command);
   const user = normalizeValues(command?.userPermissions || command?.requiredUserPermissions);
   const bot = normalizeValues(command?.botPermissions || command?.requiredBotPermissions);
   const shared = normalizeValues(command?.permissions);
@@ -170,11 +180,12 @@ function buildCommandGuide(entry, prefix, registry = {}) {
   const sharedPermissions = permissions.shared;
   const hasPrefix = Boolean(entry.sources?.has('prefix'));
   const usagePrefix = hasPrefix ? prefix : '/';
+  const optionText = optionUsage(getSlashOptions(command));
+  const rawUsage = command.usage || command.help?.usage || command.syntax || registryEntry?.name ||
+    commandName + (optionText ? ' ' + optionText : '');
   const usage = subcommand
     ? usagePrefix + commandName + ' ' + subcommand.name + (optionUsage(subcommand.options) ? ' ' + optionUsage(subcommand.options) : '')
-    : command.usage || command.help?.usage || command.syntax ||
-      (registryEntry?.name && hasPrefix ? prefix + registryEntry.name
-        : usagePrefix + commandName + (optionUsage(getSlashOptions(command)) ? ' ' + optionUsage(getSlashOptions(command)) : ''));
+    : formatUsage(rawUsage, prefix, hasPrefix);
   const examples = normalizeValues(command.examples || command.help?.examples);
   const subcommands = subcommand ? [] : getSlashOptions(command)
     .filter(option => option.type === 1)
@@ -270,7 +281,6 @@ function resolveCommandQuery(query, catalog, registry = {}) {
 }
 
 module.exports = {
-  OWNER_COMMAND_NAMES,
   OWNER_COMMAND_NAMES,
   UNFINISHED_COMMAND_NAMES,
   PERMISSION_HINTS,
