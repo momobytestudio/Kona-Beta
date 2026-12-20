@@ -253,7 +253,7 @@ module.exports = {
                 const emojiKey = socialEmoji[platformKey];
                 const emojiText = emojiKey ? emojis[emojiKey] : null;
                 const appEmoji = typeof emojiText === 'string'
-                    ? /^<a?:([a-zA-Z0-9_]+):(\\d+)>$/.exec(emojiText)
+                    ? /^<a?:([a-zA-Z0-9_]+):(\d+)>$/.exec(emojiText)
                     : null;
                 const button = new ButtonBuilder()
                     .setStyle(ButtonStyle.Link)
