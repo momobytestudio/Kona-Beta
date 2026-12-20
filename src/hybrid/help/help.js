@@ -139,7 +139,7 @@ function loadNestedPrefixCommands() {
     try {
       const command = require(filePath);
       if (command && typeof command.execute === 'function') {
-        const relativeParts = path.relative(root, filePath).replace(/\\.js$/, '').split(path.sep);
+        const relativeParts = path.relative(root, filePath).replace(/\.js$/, '').split(path.sep);
         const usageName = String(command.usage || '').trim().replace(/^[!?.$]+/, '');
         const helpLookupNames = [
           relativeParts.join(' '),
