@@ -54,18 +54,15 @@ function makeHome(client, guildPrefix, registry) {
     ))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Explore categories'));
-  const groupKeys = Object.keys(GROUPS);
-  for (let i = 0; i < groupKeys.length; i += 4) {
-    const row = new ActionRowBuilder();
-    for (const key of groupKeys.slice(i, i + 4)) {
-      const group = GROUPS[key];
-      row.addComponents(new ButtonBuilder()
-        .setCustomId('kona_help_group:' + key)
-        .setLabel(group.label)
-        .setStyle(ButtonStyle.Secondary));
-    }
-    container.addActionRowComponents(row);
-  }
+  const categoryMenu = new StringSelectMenuBuilder()
+    .setCustomId('kona_help_category')
+    .setPlaceholder('Browse help categories')
+    .addOptions(Object.entries(GROUPS).map(([key, group]) => ({
+      label: group.label,
+      value: key,
+      description: group.description.slice(0, 100),
+    })));
+  container.addActionRowComponents(new ActionRowBuilder().addComponents(categoryMenu));
   const links = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setLabel('Support Server').setStyle(ButtonStyle.Link).setURL(config.SUPPORT_SERVER),
     new ButtonBuilder().setLabel('Invite Kona').setStyle(ButtonStyle.Link)
@@ -208,7 +205,7 @@ function getPrefix(guildId) {
 async function attachHomeCollector(message, ownerId, client, guildId, registry, prefix) {
   const collector = message.createMessageComponentCollector({
     time: 240000,
-    filter: i => i.customId === 'kona_help_home' || i.customId === 'kona_command_help_home' || i.customId.startsWith('kona_help_group:') || i.customId.startsWith('kona_help_module:')
+    filter: i => i.customId === 'kona_help_home' || i.customId === 'kona_command_help_home' || i.customId === 'kona_help_category' || i.customId.startsWith('kona_help_group:') || i.customId.startsWith('kona_help_module:')
   });
   collector.on('collect', async i => {
     if (i.user.id !== ownerId) {
@@ -217,6 +214,11 @@ async function attachHomeCollector(message, ownerId, client, guildId, registry, 
     if (i.customId === 'kona_help_home' || i.customId === 'kona_command_help_home') {
       await i.update({ components: [makeHome(client, prefix, registry)] });
       return;
+    }
+    if (i.customId === 'kona_help_category') {
+      const key = i.values[0];
+      if (!GROUPS[key]) return i.deferUpdate();
+      return i.update({ components: [makeGroupPage(key, registry, client)] });
     }
     if (i.customId.startsWith('kona_help_group:')) {
       const key = i.customId.split(':')[1];
