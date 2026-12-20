@@ -59,10 +59,12 @@ test('legacy help module values keep resolving', () => {
   assert.deepEqual(resolveHelpTarget('information', registry), { type: 'module', key: 'info' });
 
   assert.deepEqual(resolveHelpTarget('utility', registry), { type: 'group', key: 'utility' });
-  for (const key of ['automation', 'server', 'management', 'server management']) {
+  for (const key of ['automation', 'profiles']) {
+    assert.deepEqual(resolveHelpTarget(key, registry), { type: 'group', key: 'utility' });
+  }
+  for (const key of ['server', 'management', 'server management']) {
     assert.deepEqual(resolveHelpTarget(key, registry), { type: 'group', key: 'server' });
   }
-  assert.deepEqual(resolveHelpTarget('profiles', registry), { type: 'group', key: 'information' });
 });
 
 test('legacy commands are organized into dedicated information and server management groups', () => {
