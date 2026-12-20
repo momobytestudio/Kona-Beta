@@ -111,38 +111,36 @@ function loadNestedPrefixCommands() {
   const root = path.join(__dirname, '../../commands/prefix');
   const excludedDirectories = new Set(['owner', 'economy', 'rpg', 'music']);
   const commands = [];
-  let directories = [];
+  const visitedFiles = new Set();
 
-  try {
-    directories = fs.readdirSync(root, { withFileTypes: true })
-      .filter(entry => entry.isDirectory() && !excludedDirectories.has(entry.name.toLowerCase()))
-      .map(entry => entry.name);
-  } catch {
-    return commands;
-  }
-
-  for (const directory of directories) {
-    const fullPath = path.join(root, directory);
-    if (!fs.existsSync(fullPath)) continue;
-
-    let files = [];
+  function collectFiles(directory) {
+    let entries = [];
     try {
-      files = fs.readdirSync(fullPath, { withFileTypes: true })
-        .filter(entry => entry.isFile() && entry.name.endsWith('.js'))
-        .map(entry => path.join(fullPath, entry.name));
+      entries = fs.readdirSync(directory, { withFileTypes: true });
     } catch {
-      continue;
+      return [];
     }
 
-    for (const filePath of files) {
-      try {
-        const command = require(filePath);
-        if (command && typeof command.name === 'string' && typeof command.execute === 'function') {
-          commands.push(command);
-        }
-      } catch {
-        // A broken optional command should not prevent the help menu from opening.
+    const files = [];
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        if (excludedDirectories.has(entry.name.toLowerCase())) continue;
+        files.push(...collectFiles(path.join(directory, entry.name)));
+      } else if (entry.isFile() && entry.name.endsWith('.js')) {
+        files.push(path.join(directory, entry.name));
       }
+    }
+    return files;
+  }
+
+  for (const filePath of collectFiles(root)) {
+    if (visitedFiles.has(filePath)) continue;
+    visitedFiles.add(filePath);
+    try {
+      const command = require(filePath);
+      if (command && typeof command.execute === 'function') commands.push(command);
+    } catch {
+      // A broken optional command should not prevent the help menu from opening.
     }
   }
 
