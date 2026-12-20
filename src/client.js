@@ -13,6 +13,7 @@ const { loadSlashCommands, loadPrefixCommands, loadHybridCommands, reloadAllComm
 const { colors, printHeader, printLoading, printSuccess, printError, printInfo, printSystemReady } = require('./lib/consoleLogger');
 const botLogger    = require('./lib/botLogger');
 const errorLogStore = require('./lib/errorLogStore');
+const { replaceMessageVariables } = require('./lib/messageVariables');
 const runEmojiSync = require('./lib/emojiSync');
 
 printHeader();
@@ -207,10 +208,19 @@ process.on('uncaughtException', async (error) => {
 
     botLogger.init(client);
 
-    client.user.setPresence({
-      status: config.STATUS.status,
-      activities: [{ name: config.STATUS.activity, type: ActivityType.Listening }]
-    });
+    const presenceTemplate = '{users} users in {servers} servers!';
+    const updateBotPresence = () => {
+      if (!client.user) return;
+      const activityName = replaceMessageVariables(presenceTemplate, { client }).slice(0, 128);
+      client.user.setPresence({
+        status: 'online',
+        activities: [{ name: activityName, type: ActivityType.Listening }]
+      });
+    };
+
+    updateBotPresence();
+    const presenceRefresh = setInterval(updateBotPresence, 60 * 1000);
+    presenceRefresh.unref?.();
 
     printLoading('Synchronizing slash commands');
     try {
