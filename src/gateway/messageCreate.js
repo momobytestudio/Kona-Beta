@@ -5,6 +5,9 @@
 
 const {
   Events,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   ContainerBuilder,
   TextDisplayBuilder,
   SeparatorBuilder,
@@ -675,37 +678,61 @@ module.exports = {
       }
     }
 
-    if (message.mentions.users.has(client.user.id) && message.type !== MessageType.Reply && message.content.trim() === `<@${client.user.id}>`) {
-      let prefixForDisplay = serverPrefix;
-      if (!prefixForDisplay) {
-        prefixForDisplay = config.PREFIX;
-      }
-      const prefix = prefixForDisplay;
-      const inviteLink = `https://discord.com/api/oauth2/authorize?client_id=${client.user.id}&permissions=8&scope=bot%20applications.commands`;
+    const isBareBotMention =
+      message.content.trim() === mentionPrefix ||
+      message.content.trim() === mentionPrefixAlt;
 
-      const container = new ContainerBuilder().setAccentColor(0x2B2D31);
+    if (message.mentions.users.has(client.user.id) && message.type !== MessageType.Reply && isBareBotMention) {
+      const prefix = serverPrefix || config.PREFIX;
+      const inviteLink = `https://discord.com/oauth2/authorize?client_id=${client.user.id}&scope=bot%20applications.commands&permissions=8`;
 
-      const content = (
-        `**Hey <@${message.author.id}>,**\n` +
-        `**I'm ${client.user.username}, your friendly bot.**\n` +
-        `**Prefix for this server: \`${prefix}\`**\n` +
-        `**Type \`${prefix}help\` for more information.**`
+      const container = new ContainerBuilder().setAccentColor(0x5865F2);
+
+      container.addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(`# Hey ${message.author.username}, I'm ${client.user.username}!`)
+      );
+
+      container.addSeparatorComponents(
+        new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
       );
 
       container.addTextDisplayComponents(
-        new TextDisplayBuilder().setContent(`# Welcome to ${client.user.username}`)
+        new TextDisplayBuilder().setContent(
+          `Your server's ready for a little upgrade. I'll help keep things organized, make moderation easier, and bring useful tools into one place.\n\n` +
+          `**Your server prefix**\n` +
+          `\`${prefix}\`\n\n` +
+          `**Getting started**\n` +
+          `- Run **\`${prefix}help\`** to explore my commands.\n` +
+          `- Run **\`${prefix}invite\`** to get my invite and support links.\n` +
+          `- Mention me before a command to use **@Kona command** too.`
+        )
       );
 
-      container.addSeparatorComponents(new SeparatorBuilder());
+      container.addSeparatorComponents(
+        new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
+      );
 
       container.addTextDisplayComponents(
-        new TextDisplayBuilder().setContent(content)
+        new TextDisplayBuilder().setContent(`-# Need a hand? Join the support server or add ${client.user.username} to another server.`)
+      );
+
+      container.addActionRowComponents(
+        new ActionRowBuilder().addComponents(
+          new ButtonBuilder()
+            .setLabel('Support Server')
+            .setStyle(ButtonStyle.Link)
+            .setURL(config.SUPPORT_SERVER),
+          new ButtonBuilder()
+            .setLabel('Invite Kona')
+            .setStyle(ButtonStyle.Link)
+            .setURL(inviteLink)
+        )
       );
 
       await message.reply({
         components: [container],
         flags: MessageFlags.IsPersistent | MessageFlags.IsComponentsV2,
-        allowedMentions: { users: [] },
+        allowedMentions: { parse: [] },
       });
     }
   },
