@@ -208,3 +208,33 @@ test('shared legacy command names remain available when Economy also uses the na
   assert.equal(resolveCommandQuery('leaderboard', catalog, registry).command, leaderboard);
   assert.equal(resolveCommandQuery('stocks', catalog, registry), null);
 });
+
+test('mixed leaderboard command hides only its unfinished Economy subcommand', () => {
+  const leaderboard = command('leaderboard', {
+    aliases: ['lb'],
+    data: {
+      toJSON: () => ({
+        options: [
+          { type: 1, name: 'messages', description: 'View the message leaderboard' },
+          { type: 1, name: 'invites', description: 'View the invite leaderboard' },
+          { type: 1, name: 'global', description: 'View global Kredits leaderboards' },
+        ],
+      }),
+    },
+  });
+  const catalog = buildCommandCatalog({
+    prefixCommands: new Map([['leaderboard', leaderboard], ['lb', leaderboard]]),
+    commands: new Map([['leaderboard', leaderboard]]),
+  });
+  const registry = {
+    economy: { commands: [{ name: 'leaderboard global wallet / networth / stocks', description: 'Global economy rankings' }] },
+    tracking: { commands: [
+      { name: 'leaderboard messages', description: 'Message leaderboard' },
+      { name: 'leaderboard invites', description: 'Invite leaderboard' },
+    ] },
+  };
+
+  const rootGuide = buildCommandGuide(resolveCommandQuery('leaderboard', catalog, registry), '.', registry);
+  assert.deepEqual(rootGuide.subcommands.map(item => item.name), ['messages', 'invites']);
+  assert.equal(resolveCommandQuery('leaderboard global', catalog, registry), null);
+});
