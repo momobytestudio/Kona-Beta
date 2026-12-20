@@ -127,7 +127,7 @@ function isExcludedCommand(command, registry = {}) {
   const allowed = new Set();
   for (const [moduleKey, module] of Object.entries(registry)) {
     for (const item of module.commands || []) {
-      const firstToken = normalizeLookup(item.name).split(/[\\s<[]/)[0];
+      const firstToken = normalizeLookup(item.name).split(/[\s<[]/)[0];
       if (moduleKey === 'economy' || moduleKey === 'rpg') excluded.add(firstToken);
       else allowed.add(firstToken);
     }
