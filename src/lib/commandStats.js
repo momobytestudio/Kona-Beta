@@ -11,15 +11,19 @@ function getCommandStats(client, helpRegistry = {}) {
     ? [...slashCommands.values()]
     : [];
 
-  // Hybrid commands share one object across both collections. Set identity
-  // prevents double-counting, while prefix aliases remain visible as triggers.
-  const commandCount = new Set([...prefixValues, ...slashValues].filter(Boolean)).size;
+  // Prefix aliases are separate usable command names. Hybrid slash commands
+  // share their object with the prefix collection, so only slash-only modules
+  // add another entry point to the overall command count.
+  const prefixObjects = new Set(prefixValues.filter(Boolean));
+  const uniqueCommands = new Set([...prefixValues, ...slashValues].filter(Boolean));
   const prefixTriggerCount = Number.isInteger(prefixCommands?.size)
     ? prefixCommands.size
     : prefixValues.length;
+  const slashOnlyTriggerCount = slashValues.filter(command => command && !prefixObjects.has(command)).length;
 
   return {
-    commandCount,
+    commandCount: prefixTriggerCount + slashOnlyTriggerCount,
+    uniqueCommandCount: uniqueCommands.size,
     prefixTriggerCount,
     helpModuleCount: Object.keys(helpRegistry || {}).length,
   };
