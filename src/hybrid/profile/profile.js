@@ -19,6 +19,7 @@ const path = require('path');
 const { NoPrefix, Profile } = require('../../data/models');
 const { profileImage } = require('../../lib/profileCard');
 const emojis = require('../../emojis.json');
+const config = require('../../config');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -220,7 +221,7 @@ module.exports = {
 
         container.addTextDisplayComponents(
             new TextDisplayBuilder().setContent(
-                `**NoPrefix:** ${hasNoPrefix ? `Enabled ${emojis.enable}` : `Disabled ${emojis.disable}`}`
+                `**NoPrefix:** ${hasNoPrefix ? 'Enabled' : 'Disabled'}`
             )
         );
 
@@ -240,9 +241,14 @@ module.exports = {
                     ? /^<a?:([a-zA-Z0-9_]+):(\d+)>$/.exec(emojiText)
                     : null;
                 const button = new ButtonBuilder()
-                    .setLabel(platform)
                     .setStyle(ButtonStyle.Link)
                     .setURL(social.link);
+
+                // Keep Website readable; compact social platforms to emoji-only
+                // buttons on mobile. Fall back to a label if no custom emoji exists.
+                if (platform.toLowerCase() === 'website' || !customEmoji) {
+                    button.setLabel(platform);
+                }
 
                 if (customEmoji) {
                     button.setEmoji({
@@ -254,15 +260,6 @@ module.exports = {
 
                 return button;
             });
-
-        profileLinks.push(
-            new ButtonBuilder()
-                .setLabel('Invite Kona')
-                .setStyle(ButtonStyle.Link)
-                .setURL(
-                    `https://discord.com/oauth2/authorize?client_id=${interactionOrMessage.client.user.id}&permissions=8&integration_type=0&scope=bot+applications.commands`
-                )
-        );
 
         if (profileLinks.length > 0) {
             container.addSeparatorComponents(
@@ -277,9 +274,11 @@ module.exports = {
             }
         }
 
-        container.addTextDisplayComponents(
-            new TextDisplayBuilder().setContent('-# Developer of Kona')
-        );
+        if (targetUser.id === config.OWNER_ID) {
+            container.addTextDisplayComponents(
+                new TextDisplayBuilder().setContent('-# Developer of Kona')
+            );
+        }
 
         await reply({
             components: [container],
