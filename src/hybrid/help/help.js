@@ -61,6 +61,7 @@ function makeHome(client, guildPrefix, registry) {
       label: group.label,
       value: key,
       description: group.description.slice(0, 100),
+      emoji: emojis[group.emoji],
     })));
   container.addActionRowComponents(new ActionRowBuilder().addComponents(categoryMenu));
   const links = new ActionRowBuilder().addComponents(
@@ -82,7 +83,7 @@ function makeGroupPage(groupKey, registry, client) {
     return group.modules.length ? '- **' + label + '** — ' + entry.commands.length + ' commands' : '';
   }).join('\n');
   const section = new SectionBuilder()
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent('## ' + group.label))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('## ' + (emojis[group.emoji] ? emojis[group.emoji] + ' ' : '') + group.label))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(group.description + '\n\n' + list));
   const avatar = client.user.displayAvatarURL({ extension: 'png', size: 256 });
   if (avatar) section.setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar));
