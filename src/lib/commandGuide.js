@@ -121,7 +121,7 @@ function permissionData(command) {
   const bot = normalizeValues(command?.botPermissions || command?.requiredBotPermissions);
   const shared = normalizeValues(command?.permissions);
   if (!user.length && !bot.length && !shared.length && PERMISSION_HINTS[name]) {
-    return { user: PERMISSION_HINTS[name], bot: PERMISSION_HINTS[name] };
+    return { user: PERMISSION_HINTS[name], bot: PERMISSION_HINTS[name], shared: [] };
   }
   return { user, bot, shared };
 }
