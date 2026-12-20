@@ -111,7 +111,7 @@ function findRegistryEntry(commandName, registry = {}) {
     for (const item of module.commands || []) {
       const entryName = normalizeLookup(item.name);
       const firstToken = entryName.split(/[\s<[]/)[0];
-      if (entryName === wanted || firstToken === wanted) return { ...item, moduleKey };
+      if (entryName === wanted || firstToken === wanted || wanted.endsWith(' ' + entryName)) return { ...item, moduleKey };
     }
   }
   return null;
@@ -181,8 +181,8 @@ function buildCommandGuide(entry, prefix, registry = {}) {
   const hasPrefix = Boolean(entry.sources?.has('prefix'));
   const usagePrefix = hasPrefix ? prefix : '/';
   const optionText = optionUsage(getSlashOptions(command));
-  const rawUsage = command.usage || command.help?.usage || command.syntax || registryEntry?.name ||
-    commandName + (optionText ? ' ' + optionText : '');
+  const rawUsage = command.usage || command.help?.usage || command.syntax ||
+    (lookupName.includes(' ') ? lookupName : registryEntry?.name || commandName + (optionText ? ' ' + optionText : ''));
   const usage = subcommand
     ? usagePrefix + commandName + ' ' + subcommand.name + (optionUsage(subcommand.options) ? ' ' + optionUsage(subcommand.options) : '')
     : formatUsage(rawUsage, prefix, hasPrefix);
