@@ -67,7 +67,10 @@ test('hybrid subcommands expose their own description and option-aware usage', (
   assert.equal(guide.description, 'Add a welcome template');
   assert.equal(guide.usage, '!welcome add <channel> <template>');
   assert.deepEqual(guide.availableAs, ['Prefix command', 'Slash command']);
-  assert.deepEqual(guide.subcommands, [
+  assert.deepEqual(guide.subcommands, []);
+
+  const rootGuide = buildCommandGuide(resolveCommandQuery('welcome', catalog), '!', {});
+  assert.deepEqual(rootGuide.subcommands, [
     { name: 'setup', description: 'Setup welcome messages' },
     { name: 'add', description: 'Add a welcome template' },
   ]);
@@ -106,4 +109,15 @@ test('unfinished Economy and RPG commands are excluded from command guides', () 
 test('missing commands return null rather than a guessed guide', () => {
   const catalog = buildCommandCatalog({ prefixCommands: new Map(), commands: new Map() });
   assert.equal(resolveCommandQuery('not-a-command', catalog), null);
+});
+
+test('owner and internal test commands are never exposed as public guides', () => {
+  const internal = command('eval', { ownerOnly: true });
+  const testCommand = command('rpgtest', { testerOnly: true });
+  const catalog = buildCommandCatalog({ prefixCommands: new Map([
+    ['eval', internal], ['rpgtest', testCommand],
+  ]) });
+
+  assert.equal(resolveCommandQuery('eval', catalog), null);
+  assert.equal(resolveCommandQuery('rpgtest', catalog), null);
 });
