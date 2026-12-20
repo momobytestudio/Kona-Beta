@@ -30,7 +30,7 @@ function makeHome(client, guildPrefix, registry) {
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('## Kona • Help Center'))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(
       'Your server, your tools. Choose a category below to explore commands.\n' +
-      '**Prefix:** `' + guildPrefix + '`  •  **Browse:** `.help <module>`'
+      '**Prefix:** `' + guildPrefix + '`  •  **Browse:** `.help <module|command>`'
     ));
   const avatar = client.user.displayAvatarURL({ extension: 'png', size: 256 });
   if (avatar) header.setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar));
