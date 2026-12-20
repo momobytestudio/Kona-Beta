@@ -142,40 +142,61 @@ function formatHelpValues(value) {
   return [];
 }
 
-function makeCommandPage(command, prefix, client) {
-  const name = String(command.name || 'Unknown command');
-  const description = String(command.description || 'No description has been provided.');
-  const aliases = formatHelpValues(command.aliases);
-  const userPermissions = formatHelpValues(command.userPermissions || command.requiredUserPermissions);
-  const botPermissions = formatHelpValues(command.botPermissions || command.requiredBotPermissions);
-  const declaredPermissions = formatHelpValues(command.permissions);
-  const usage = command.usage || command.help?.usage || command.syntax || (prefix + name);
-  const examples = formatHelpValues(command.examples || command.help?.examples);
-  const inPrefix = client.prefixCommands && [...client.prefixCommands.values()].includes(command);
-  const inSlash = client.commands && [...client.commands.values()].includes(command);
+function findRegistryCommand(command, helpRegistry) {
+  const commandName = String(command.name || '').toLowerCase();
+  for (const module of Object.values(helpRegistry || {})) {
+    const match = (module.commands || []).find(entry =>
+      String(entry.name || '').trim().split(/[ <]/)[0].toLowerCase() === commandName
+    );
+    if (match) return match;
+  }
+  return null;
+}
 
+function permissionLabels(values) {
+  return values.map(value => String(value).replace(/([a-z])([A-Z])/g, '$1 $2'));
+}
+
+function makeCommandPage(command, prefix, client, helpRegistry) {
+  const name = String(command.name || 'Unknown command');
+  const registryEntry = findRegistryCommand(command, helpRegistry);
+  const description = String(command.description || registryEntry?.description || 'No description has been provided.');
+  const aliases = formatHelpValues(command.aliases);
+  const userPermissions = permissionLabels(formatHelpValues(command.userPermissions || command.requiredUserPermissions));
+  const botPermissions = permissionLabels(formatHelpValues(command.botPermissions || command.requiredBotPermissions));
+  const declaredPermissions = permissionLabels(formatHelpValues(command.permissions));
+  const usage = command.usage || command.help?.usage || command.syntax ||
+    (registryEntry?.name ? prefix + registryEntry.name : prefix + name);
+  const examples = formatHelpValues(command.examples || command.help?.examples);
+  const inPrefix = Boolean(client.prefixCommands && [...client.prefixCommands.values()].includes(command));
+  const inSlash = Boolean(client.commands && [...client.commands.values()].includes(command));
+
+  const permissionText = [
+    userPermissions.length ? '**You:** ' + userPermissions.join(', ') : null,
+    botPermissions.length ? '**Kona:** ' + botPermissions.join(', ') : null,
+    !userPermissions.length && !botPermissions.length && declaredPermissions.length
+      ? declaredPermissions.join(', ') : null
+  ].filter(Boolean);
+  if (!permissionText.length) permissionText.push('No permission requirements are declared in this command’s metadata.');
+
+  const availableAs = [
+    inPrefix ? 'Prefix command' : null,
+    inSlash ? 'Slash command' : null
+  ].filter(Boolean);
   const details = [
-    '### Usage\n`' + String(usage) + '`',
-    '### Aliases\n' + (aliases.length ? aliases.map(alias => '`' + alias + '`').join(', ') : 'None registered'),
-    '### Permissions\n' +
-      (userPermissions.length ? '**You:** ' + userPermissions.join(', ') + '\n' : '') +
-      (botPermissions.length ? '**Kona:** ' + botPermissions.join(', ') + '\n' : '') +
-      (!userPermissions.length && !botPermissions.length && declaredPermissions.length
-        ? declaredPermissions.join(', ')
-        : (!userPermissions.length && !botPermissions.length ? 'Not declared in command metadata.' : '')),
-    '### Available as\n' + [
-      inPrefix ? 'Prefix command' : null,
-      inSlash ? 'Slash command' : null
-    ].filter(Boolean).join(' · ')
+    '### Usage\\n`' + String(usage) + '`',
+    '### Aliases\\n' + (aliases.length ? aliases.map(alias => '`' + alias + '`').join(', ') : 'No aliases'),
+    '### Permissions\\n' + permissionText.join('\\n'),
+    '### Available as\\n' + (availableAs.length ? availableAs.join(' · ') : 'Command entry point')
   ];
-  if (examples.length) details.push('### Examples\n' + examples.map(example => '`' + example + '`').join('\n'));
+  if (examples.length) details.push('### Examples\\n' + examples.map(example => '`' + example + '`').join('\\n'));
 
   const container = new ContainerBuilder().setAccentColor(0x5865F2)
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('## ' + emojis.info + ' ' + name + ' • Command Guide'))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(description))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(details.join('\n\n')))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(details.join('\\n\\n')))
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Powered By MomoByte Studio'));
   container.addActionRowComponents(new ActionRowBuilder().addComponents(
@@ -280,7 +301,7 @@ module.exports = {
       if (command) {
         const prefix = await getPrefix(guildId);
         const reply = await interactionOrMessage.reply({
-          components: [makeCommandPage(command, prefix, client)],
+          components: [makeCommandPage(command, prefix, client, registry)],
           flags: MessageFlags.IsComponentsV2,
           fetchReply: true,
         });
