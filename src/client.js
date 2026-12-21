@@ -123,6 +123,7 @@ process.on('uncaughtException', async (error) => {
     const standaloneInits = [
       { file: 'welcomeEvent.js', label: 'welcome' },
       { file: 'farewellEvent.js', label: 'farewell' },
+      { file: 'boostEvent.js',    label: 'boost' },
       { file: 'snipeEvent.js',   label: 'snipe' }
     ];
     const standaloneLoaded = [];
