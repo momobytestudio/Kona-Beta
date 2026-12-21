@@ -38,7 +38,7 @@ module.exports = {
         try {
             const webConfig = await getMessageConfig(guild.id, 'ticket');
             const panelChannelId = webConfig?.enabled && webConfig.channel_id ? webConfig.channel_id : config.panelChannelId;
-            const panelChannel = guild.channels.cache.get(panelChannelId);
+            const panelChannel = await guild.channels.fetch(panelChannelId).catch(() => null);
             if (!panelChannel) return reply(interactionOrMessage, 'Panel channel not found. Please reconfigure.');
 
             const panelContainer = new ContainerBuilder();
