@@ -51,10 +51,10 @@ module.exports = {
         client.on('guildMemberAdd', async (member) => {
             try {
                 const guildConfig = await getGuildConfig(member.guild.id);
-                if (!guildConfig || !guildConfig.welcomeInOn) return;
+                const webConfig = await getMessageConfig(member.guild.id, 'welcome');
+                if ((!guildConfig || !guildConfig.welcomeInOn) && !webConfig) return;
 
                 const config = await getWelcomeConfig(member.guild.id);
-                const webConfig = await getMessageConfig(member.guild.id, 'welcome');
                 if (webConfig) {
                     if (webConfig.enabled === false) return;
                     const targetId = webConfig.channel_id || config?.channelId;
