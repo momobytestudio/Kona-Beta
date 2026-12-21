@@ -1,0 +1,37 @@
+name: Create Embed integration validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feat/create-embed-server-message-integration]
+    paths:
+      - "src/client.js"
+      - "src/lib/createEmbedConfig.js"
+      - "src/gateway/welcomeEvent.js"
+      - "src/gateway/farewellEvent.js"
+      - "src/gateway/boostEvent.js"
+      - "src/gateway/interactions/reactionRolesHandler.js"
+      - "src/hybrid/ticket/subcommands/panel.js"
+      - ".github/workflows/create-embed-integration-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check integration JavaScript syntax
+        run: |
+          node --check src/client.js
+          node --check src/lib/createEmbedConfig.js
+          node --check src/gateway/welcomeEvent.js
+          node --check src/gateway/farewellEvent.js
+          node --check src/gateway/boostEvent.js
+          node --check src/gateway/interactions/reactionRolesHandler.js
+          node --check src/hybrid/ticket/subcommands/panel.js

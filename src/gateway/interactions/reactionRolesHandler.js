@@ -18,6 +18,7 @@ const {
 } = require('discord.js');
 const ReactionRoles = require('../../data/models/ReactionRoles');
 const setupModule = require('../../hybrid/reactionroles/subcommands/setup');
+const { getMessageConfig, buildMessagePayload } = require('../../lib/createEmbedConfig');
 
 async function handle(interaction) {
   const id = interaction.customId;
@@ -110,20 +111,26 @@ async function handle(interaction) {
 
       const rrContainer = new ContainerBuilder().setAccentColor(0x5B92D3)
         .addTextDisplayComponents(new TextDisplayBuilder().setContent('React to this message to get a role!'));
+      const webConfig = await getMessageConfig(interaction.guild.id, 'reaction_roles');
 
       try {
-        const postedMessage = await channel.send({
+        const customPayload = webConfig?.enabled
+          ? buildMessagePayload(webConfig, { guild: interaction.guild, channel })
+          : null;
+        const postedMessage = await channel.send(customPayload || {
           components: [rrContainer],
           flags: MessageFlags.IsComponentsV2
         });
 
+        const embedColor = webConfig?.embed?.color && /^#[0-9a-f]{6}$/i.test(webConfig.embed.color)
+          ? parseInt(webConfig.embed.color.slice(1), 16) : 0x5B92D3;
         await ReactionRoles.create({
           guildId: interaction.guild.id,
           messageId: postedMessage.id,
           channelId: session.channelId,
-          embedTitle: 'Reaction Roles',
-          embedDescription: 'React to get a role!',
-          embedColor: 0x5B92D3,
+          embedTitle: webConfig?.embed?.title || 'Reaction Roles',
+          embedDescription: webConfig?.embed?.description || 'React to get a role!',
+          embedColor,
           emojiRolePairs: session.emojiRolePairs,
           enabled: true
         });

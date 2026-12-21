@@ -16,6 +16,7 @@ const {
 } = require('discord.js');
 const { FarewellConfig, GuildConfig } = require('../data/models');
 const { replaceMessageVariables } = require('../lib/messageVariables');
+const { getMessageConfig, buildMessagePayload } = require('../lib/createEmbedConfig');
 
 const guildConfigCache = new Map();
 const farewellConfigCache = new Map();
@@ -48,9 +49,20 @@ module.exports = {
         client.on('guildMemberRemove', async (member) => {
             try {
                 const guildConfig = await getGuildConfig(member.guild.id);
-                if (!guildConfig || !guildConfig.welcomeOutOn) return;
+                const webConfig = await getMessageConfig(member.guild.id, 'goodbye');
+                if ((!guildConfig || !guildConfig.welcomeOutOn) && !webConfig) return;
 
                 const config = await getFarewellConfig(member.guild.id);
+                if (webConfig) {
+                    if (webConfig.enabled === false) return;
+                    const targetId = webConfig.channel_id || config?.channelId;
+                    if (!targetId) return;
+                    const targetChannel = await member.guild.channels.fetch(targetId).catch(() => null);
+                    if (!targetChannel || !targetChannel.isTextBased()) return;
+                    const payload = buildMessagePayload(webConfig, { member, guild: member.guild, channel: targetChannel });
+                    if (payload) await targetChannel.send(payload);
+                    return;
+                }
                 if (!config || !config.channelId) return;
 
                 const channel = member.guild.channels.cache.get(config.channelId);
