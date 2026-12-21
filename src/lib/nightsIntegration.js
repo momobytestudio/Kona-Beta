@@ -1,12 +1,12 @@
 // Reports Kona's connected Discord servers to the Nights Create Embed website.
-// Configure NIGHTS_INTEGRATION_KEY in the bot host to enable this integration.
+// Configure KONA_INTEGRATION_KEY in the bot host to match the Nights API secret.
 
 const DEFAULT_API_ORIGIN = 'https://api.nights.run.place';
 
 module.exports = function startNightsPresence(client, logger = console) {
-  const key = process.env.NIGHTS_INTEGRATION_KEY;
+  const key = process.env.KONA_INTEGRATION_KEY;
   if (!key) {
-    logger.info?.('Nights website integration disabled — NIGHTS_INTEGRATION_KEY is not configured');
+    logger.info?.('Nights website integration disabled — KONA_INTEGRATION_KEY is not configured');
     return;
   }
 
