@@ -49,10 +49,10 @@ module.exports = {
         client.on('guildMemberRemove', async (member) => {
             try {
                 const guildConfig = await getGuildConfig(member.guild.id);
-                if (!guildConfig || !guildConfig.welcomeOutOn) return;
+                const webConfig = await getMessageConfig(member.guild.id, 'goodbye');
+                if ((!guildConfig || !guildConfig.welcomeOutOn) && !webConfig) return;
 
                 const config = await getFarewellConfig(member.guild.id);
-                const webConfig = await getMessageConfig(member.guild.id, 'goodbye');
                 if (webConfig) {
                     if (webConfig.enabled === false) return;
                     const targetId = webConfig.channel_id || config?.channelId;
