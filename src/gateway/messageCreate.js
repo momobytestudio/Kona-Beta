@@ -21,9 +21,6 @@ const { AFK, NoPrefix, GuildPrefix, Blacklist, AutoReact, GuildConfig, KonaUpdat
 const emojis = require('../emojis.json');
 const { getMediaChannel, getBypass } = require('../data/mediaDb');
 
-const { isAiChannel } = require('../data/aiChannel');
-const { filterMentions } = require('../lib/mentionFilter');
-const { generateAiResponse, CASUAL_PROMPT, hasApiKey, splitMessage } = require('../lib/aiUtils');
 const { isAdminLockEnabled } = require('../lib/adminLock');
 const commandLockDb = require('../data/commandLock');
 const config = require('../config');
@@ -32,11 +29,7 @@ const { checkCooldown, storePendingReply, clearPendingReply } = require('../lib/
 const { getGuildLanguage, translate } = require('../lib/localization');
 const { getTeamRole, isDeveloperRole, canUseTestTools } = require('../lib/teamAccess');
 
-const aiCooldowns = new Map();
-const AI_COOLDOWN_MS = 5000;
-
 const noPrefixCache = new Map();
-const aiChannelCache = new Map();
 const mediaChannelCache = new Map();
 const guildConfigCache = new Map();
 const autoReactCache = new Map();
@@ -57,7 +50,7 @@ function setCache(cache, key, val) {
 
 setInterval(() => {
   const now = Date.now();
-  for (const cache of [noPrefixCache, aiChannelCache, mediaChannelCache, guildConfigCache, autoReactCache, afkMentionCache, afkAuthorCache, blacklistUserCache, blacklistGuildCache]) {
+  for (const cache of [noPrefixCache, mediaChannelCache, guildConfigCache, autoReactCache, afkMentionCache, afkAuthorCache, blacklistUserCache, blacklistGuildCache]) {
     for (const [k, v] of cache) {
       if (now - v.ts >= CACHE_TTL) cache.delete(k);
     }
@@ -188,7 +181,7 @@ module.exports = {
           const command = client.prefixCommands.get(potentialCommand);
           const args = allWords.slice(wordCount);
 
-          if (!usedPrefixFlag && potentialCommand.length <= 2 && command.name !== 'ai') {
+          if (!usedPrefixFlag && potentialCommand.length <= 2) {
             const restOfMessage = allWords.slice(wordCount).join(' ').toLowerCase();
             if (restOfMessage.length > 0) {
               const looksLikeArgs = /^(<@!?\d+>|\d{17,19}|--?\w+|@\w+)/.test(restOfMessage) ||
@@ -247,19 +240,10 @@ module.exports = {
       }
     }
 
-    const aiCacheKey = `${message.guild.id}:${message.channel.id}`;
-    let inAiChannel = getCached(aiChannelCache, aiCacheKey);
-    if (inAiChannel === undefined) {
-      inAiChannel = await isAiChannel(message.guild.id, message.channel.id);
-      setCache(aiChannelCache, aiCacheKey, inAiChannel);
-    }
-
     if (resolvedCmd && messageContent) {
-      const firstWord = messageContent.split(/ +/)[0].toLowerCase();
-      const isAiCommand = firstWord === 'ai';
       const { command, args, potentialCommand, usedPrefixFlag } = resolvedCmd;
 
-      if (!(inAiChannel && !usedPrefixFlag && !isAiCommand && !hasNoPrefix && command.name !== 'kona')) {
+      {
         try {
           try {
             let userBlacklisted = getCached(blacklistUserCache, message.author.id);
@@ -530,56 +514,6 @@ module.exports = {
           '\n\nUse **' + prefixForHelp + 'help** to browse available commands.'
         ));
       return message.reply({ components: [container], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
-    }
-
-    if (inAiChannel) {
-      if (!hasApiKey()) {
-        return;
-      }
-
-      const userMessage = message.content.trim();
-      if (!userMessage) return;
-
-      const now = Date.now();
-      const lastUsed = aiCooldowns.get(message.author.id) || 0;
-      if (now - lastUsed < AI_COOLDOWN_MS) {
-        const remaining = Math.ceil((AI_COOLDOWN_MS - (now - lastUsed)) / 1000);
-        return message.reply(`Please wait ${remaining}s before sending another AI message.`).then(msg => {
-          setTimeout(() => msg.delete().catch(() => {}), 3000);
-        });
-      }
-      aiCooldowns.set(message.author.id, now);
-
-      try {
-        await message.channel.sendTyping();
-
-        const result = await generateAiResponse({
-          userId: message.author.id,
-          channelId: message.channelId,
-          guildId: message.guildId,
-          prompt: userMessage,
-          systemPrompt: CASUAL_PROMPT,
-          includeHistory: true,
-          saveToHistory: true,
-          model: 'openai/gpt-oss-120b',
-          maxTokens: 2048
-        });
-
-        if (result.success) {
-          const chunks = result.chunks || splitMessage(result.content);
-
-          for (let i = 0; i < chunks.length; i++) {
-            if (i === 0) {
-              await message.reply(chunks[i]);
-            } else {
-              await message.channel.send(chunks[i]);
-            }
-          }
-        }
-      } catch (error) {
-        console.error('[AI CHANNEL] Error:', error.message);
-      }
-      return;
     }
 
     const afkAuthorKey = `${message.guildId}:${message.author.id}`;

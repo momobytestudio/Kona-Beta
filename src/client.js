@@ -146,7 +146,6 @@ process.on('uncaughtException', async (error) => {
   const models = require('./data/models');
 
   const dbModules = {
-    aiChannel:   require('./data/aiChannel'),
     aiHistory:   require('./data/aiHistory'),
     autobump:    require('./data/autobump'),
     autopost:    require('./data/autopost'),

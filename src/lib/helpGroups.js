@@ -21,7 +21,7 @@ const GROUPS = {
     label: 'Fun & Social',
     description: 'Games, social tools and entertainment',
     emoji: 'cat_fun',
-    modules: ['fun', 'social', 'roleplay', 'animals', 'crypto', 'ai', 'pfps', 'misc'],
+    modules: ['fun', 'social', 'roleplay', 'animals', 'crypto', 'pfps', 'misc'],
   },
   utility: {
     label: 'Utility',
