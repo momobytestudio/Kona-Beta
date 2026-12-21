@@ -10,7 +10,7 @@ module.exports = function startNightsPresence(client, logger = console) {
     return;
   }
 
-  const origin = (process.env.NIGHTS_API_URL || DEFAULT_API_ORIGIN).replace(/\\/+$/, '');
+  const origin = (process.env.NIGHTS_API_URL || DEFAULT_API_ORIGIN).replace(/\/+$/, '');
   const endpoint = origin + '/internal/kona/presence';
   let running = false;
 
