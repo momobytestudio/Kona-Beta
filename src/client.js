@@ -15,6 +15,7 @@ const botLogger    = require('./lib/botLogger');
 const errorLogStore = require('./lib/errorLogStore');
 const { replaceMessageVariables } = require('./lib/messageVariables');
 const runEmojiSync = require('./lib/emojiSync');
+const startNightsPresence = require('./lib/nightsIntegration');
 
 printHeader();
 
@@ -206,6 +207,7 @@ process.on('uncaughtException', async (error) => {
     printSuccess(`Authentication successful → ${colors.PURPLE}${client.user.tag}${colors.RESET}`);
 
     botLogger.init(client);
+    startNightsPresence(client, { info: printInfo, error: printError });
 
     const presenceTemplate = '{users} users in {servers} servers!';
     const updateBotPresence = () => {
