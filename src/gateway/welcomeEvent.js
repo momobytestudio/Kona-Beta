@@ -18,7 +18,6 @@ const { WelcomeConfig, GuildConfig } = require('../data/models');
 const { replaceMessageVariables } = require('../lib/messageVariables');
 const { getMessageConfig, buildMessagePayload } = require('../lib/createEmbedConfig');
 const { renderWelcomeTemplate } = require('../lib/welcomeTemplate');
-const { getMessageConfig, buildMessagePayload } = require('../lib/createEmbedConfig');
 
 const guildConfigCache = new Map();
 const welcomeConfigCache = new Map();
