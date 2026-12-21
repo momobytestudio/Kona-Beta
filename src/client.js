@@ -14,6 +14,7 @@ const { colors, printHeader, printLoading, printSuccess, printError, printInfo, 
 const botLogger    = require('./lib/botLogger');
 const errorLogStore = require('./lib/errorLogStore');
 const { replaceMessageVariables } = require('./lib/messageVariables');
+const { publishGuildPresence } = require('./lib/createEmbedConfig');
 const runEmojiSync = require('./lib/emojiSync');
 
 printHeader();
@@ -232,6 +233,12 @@ process.on('uncaughtException', async (error) => {
     }
 
     printInfo(`Connected to ${client.guilds.cache.size} guilds`);
+    const syncCreateEmbedPresence = () => publishGuildPresence(client);
+    await syncCreateEmbedPresence();
+    const createEmbedPresenceRefresh = setInterval(syncCreateEmbedPresence, 60 * 1000);
+    createEmbedPresenceRefresh.unref?.();
+    client.on('guildCreate', syncCreateEmbedPresence);
+    client.on('guildDelete', syncCreateEmbedPresence);
 
     try {
       const { checkGiveaways } = require('./lib/giveawayUtils');
