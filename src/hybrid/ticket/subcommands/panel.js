@@ -10,6 +10,7 @@ const {
 const { TicketConfig, TicketCategory } = require('../../../data/models');
 const { replaceMessageVariables } = require('../../../lib/messageVariables');
 const { toComponentEmoji } = require('../../../lib/emojiUtils');
+const { getMessageConfig, buildMessagePayload } = require('../../../lib/createEmbedConfig');
 
 function reply(ctx, text) {
     const container = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -35,7 +36,9 @@ module.exports = {
         if (categories.length === 0) return reply(interactionOrMessage, 'No ticket categories found. Please run setup again.');
 
         try {
-            const panelChannel = guild.channels.cache.get(config.panelChannelId);
+            const webConfig = await getMessageConfig(guild.id, 'ticket');
+            const panelChannelId = webConfig?.enabled && webConfig.channel_id ? webConfig.channel_id : config.panelChannelId;
+            const panelChannel = guild.channels.cache.get(panelChannelId);
             if (!panelChannel) return reply(interactionOrMessage, 'Panel channel not found. Please reconfigure.');
 
             const panelContainer = new ContainerBuilder();
@@ -78,9 +81,27 @@ module.exports = {
                 return opt;
             });
 
-            panelContainer.addActionRowComponents(new ActionRowBuilder().addComponents(
+            const ticketSelectRow = new ActionRowBuilder().addComponents(
                 new StringSelectMenuBuilder().setCustomId('create_ticket').setPlaceholder(replaceMessageVariables(config.panelPlaceholder || 'Select a category to create a ticket...', variables)).setMaxValues(1).addOptions(options)
-            ));
+            );
+
+            if (webConfig?.enabled) {
+                const customPayload = buildMessagePayload(webConfig, { guild, channel: panelChannel });
+                if (!customPayload) return reply(interactionOrMessage, 'The Create Embed ticket panel has no valid message content.');
+                customPayload.components = [...(customPayload.components || []), ticketSelectRow];
+                if (config.panelMessageId) {
+                    try {
+                        const oldMsg = await panelChannel.messages.fetch(config.panelMessageId);
+                        if (oldMsg) await oldMsg.delete();
+                    } catch {}
+                }
+                const panelMsg = await panelChannel.send(customPayload);
+                config.panelMessageId = panelMsg.id;
+                await config.save();
+                return reply(interactionOrMessage, 'Ticket panel sent using the saved Create Embed design.');
+            }
+
+            panelContainer.addActionRowComponents(ticketSelectRow);
 
             if (config.panelMessageId) {
                 try {
