@@ -91,4 +91,25 @@ function buildMessagePayload(config, context = {}) {
   return payload;
 }
 
-module.exports = { getMessageConfig, buildMessagePayload, renderText };
+
+async function publishGuildPresence(client) {
+  const integrationKey = process.env.KONA_INTEGRATION_KEY;
+  if (!integrationKey) return false;
+  try {
+    const response = await fetch(API_BASE + "/internal/kona/presence", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-kona-integration-key": integrationKey
+      },
+      body: JSON.stringify({ guild_ids: [...client.guilds.cache.keys()] }),
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) throw new Error("Create Embed API returned HTTP " + response.status);
+    return true;
+  } catch (error) {
+    console.warn("[Create Embed] Guild presence sync failed:", error.message);
+    return false;
+  }
+}
+\nmodule.exports = { getMessageConfig, buildMessagePayload, renderText, publishGuildPresence };
