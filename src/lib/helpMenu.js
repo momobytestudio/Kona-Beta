@@ -336,15 +336,6 @@ const registry = {
       { name: 'unprivate [channel]',   description: 'Make a channel public again' },
     ]
   },
-  ai: {
-    title: 'AI Commands',
-    commands: [
-      { name: 'ask <prompt>',     description: 'Ask the AI anything' },
-      { name: 'analyse <image>',  description: 'Analyse an image using AI' },
-      { name: 'enable',           description: 'Enable AI auto-response in this server' },
-      { name: 'disable',          description: 'Disable AI auto-response in this server' },
-    ]
-  },
   autoreact: {
     title: 'AutoReact Commands',
     commands: [
