@@ -112,4 +112,5 @@ async function publishGuildPresence(client) {
     return false;
   }
 }
-\nmodule.exports = { getMessageConfig, buildMessagePayload, renderText, publishGuildPresence };
+
+module.exports = { getMessageConfig, buildMessagePayload, renderText, publishGuildPresence };
