@@ -16,7 +16,9 @@ const {
 } = require('discord.js');
 const { WelcomeConfig, GuildConfig } = require('../data/models');
 const { replaceMessageVariables } = require('../lib/messageVariables');
+const { getMessageConfig, buildMessagePayload } = require('../lib/createEmbedConfig');
 const { renderWelcomeTemplate } = require('../lib/welcomeTemplate');
+const { getMessageConfig, buildMessagePayload } = require('../lib/createEmbedConfig');
 
 const guildConfigCache = new Map();
 const welcomeConfigCache = new Map();
@@ -52,6 +54,17 @@ module.exports = {
                 if (!guildConfig || !guildConfig.welcomeInOn) return;
 
                 const config = await getWelcomeConfig(member.guild.id);
+                const webConfig = await getMessageConfig(member.guild.id, 'welcome');
+                if (webConfig) {
+                    if (webConfig.enabled === false) return;
+                    const targetId = webConfig.channel_id || config?.channelId;
+                    if (!targetId) return;
+                    const targetChannel = await member.guild.channels.fetch(targetId).catch(() => null);
+                    if (!targetChannel || !targetChannel.isTextBased()) return;
+                    const payload = buildMessagePayload(webConfig, { member, guild: member.guild, channel: targetChannel });
+                    if (payload) await targetChannel.send(payload);
+                    return;
+                }
                 if (!config || !config.channelId) return;
 
                 const channel = member.guild.channels.cache.get(config.channelId);
