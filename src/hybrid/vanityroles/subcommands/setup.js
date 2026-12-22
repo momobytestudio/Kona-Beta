@@ -9,7 +9,8 @@ const {
     SeparatorSpacingSize,
     PermissionFlagsBits,
 } = require('discord.js');
-const { insertOrUpdateConfig } = require('../../../data/vanityRoles');
+const { insertOrUpdateConfig, getConfig, deleteGuildData } = require('../../../data/vanityRoles');
+const { getAll } = require('../../../data/pg');
 
 module.exports = {
     async execute(interactionOrMessage) {
@@ -79,6 +80,34 @@ module.exports = {
                 if (interaction.customId !== 'vr_role_select') return;
                 try {
                     const roleId = interaction.values[0];
+                    const previousConfig = await getConfig(guild.id);
+                    if (previousConfig && previousConfig.roleId !== roleId) {
+                        const trackedRows = await getAll(
+                            'SELECT "userId" FROM vanity_role_users WHERE "guildId" = $1',
+                            [guild.id]
+                        );
+                        const previousRole = guild.roles.cache.get(previousConfig.roleId);
+                        let failedRemovals = 0;
+
+                        if (previousRole) {
+                            for (const row of trackedRows || []) {
+                                const member = guild.members.cache.get(row.userId) ||
+                                    await guild.members.fetch(row.userId).catch(() => null);
+                                if (!member || !member.roles.cache.has(previousRole.id)) continue;
+                                try {
+                                    await member.roles.remove(previousRole, 'Guild Tag reward role was changed');
+                                } catch (error) {
+                                    failedRemovals++;
+                                    console.error('[VANITY_ROLES] Could not replace previous reward role:', error.message);
+                                }
+                            }
+                        }
+
+                        if (failedRemovals > 0) {
+                            throw new Error(`Could not remove the previous reward role from ${failedRemovals} member(s). Check the bot's role permissions and hierarchy.`);
+                        }
+                        await deleteGuildData(guild.id);
+                    }
                     await insertOrUpdateConfig(guild.id, roleId, guild.id);
 
                     const success = new ContainerBuilder().setAccentColor(0x2B2D31)
