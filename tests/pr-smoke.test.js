@@ -56,6 +56,17 @@ test('shared payload localization translates exact and interpolated command stri
     );
 });
 
+test('help module titles translate for all ten configured languages', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    for (const language of Object.keys(localization.LANGUAGES)) {
+        const title = localization.translateText(language, 'General Commands');
+        if (language === 'en') assert.equal(title, 'General Commands');
+        else assert.notEqual(title, 'General Commands', language + ' should translate help module titles');
+    }
+});
+
 test('shared payload localization traverses Components V2 builder JSON', () => {
     const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
         GuildLanguage: { findOne: async () => null }
