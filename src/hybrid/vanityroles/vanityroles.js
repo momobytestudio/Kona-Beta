@@ -58,7 +58,7 @@ module.exports = {
                             '- vanity config - View the current vanity code and role\n' +
                             '- vanity reset - Delete the configuration and tracking data\n\n' +
                             'Features:\n' +
-                            '- Grants the role when the configured invite code appears in a member's custom profile status\n' +
+                            '- Grants the role when the configured invite code appears in a member’s custom profile status\n' +
                             '- Removes the role when the invite code is removed from their custom profile status\n' +
                             '- Leaves manually assigned roles untouched'
                         )
