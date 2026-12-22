@@ -29,12 +29,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git diff --name-only origin/main...HEAD -- '*.js' > /tmp/changed-js.txt
+          git diff --diff-filter=ACMRT --name-only origin/main...HEAD -- '*.js' > /tmp/changed-js.txt
           if [ ! -s /tmp/changed-js.txt ]; then
             echo "No changed JavaScript files."
             exit 0
           fi
           while IFS= read -r file; do
+            [ -f "$file" ] || continue
             echo "Checking $file"
             node --check "$file"
           done < /tmp/changed-js.txt
@@ -50,10 +51,11 @@ jobs:
           const fs = require('node:fs');
           const path = require('node:path');
           const { execFileSync } = require('node:child_process');
-          const files = execFileSync('git', ['diff', '--name-only', 'origin/main...HEAD', '--', '*.js'], { encoding: 'utf8' })
+          const files = execFileSync('git', ['diff', '--diff-filter=ACMRT', '--name-only', 'origin/main...HEAD', '--', '*.js'], { encoding: 'utf8' })
             .split(/\r?\n/).filter(Boolean);
           const failures = [];
           for (const file of files) {
+            if (!fs.existsSync(file)) continue;
             const source = fs.readFileSync(file, 'utf8');
             const pattern = /require\(\s*['"]([^'"]+)['"]\s*\)/g;
             for (const match of source.matchAll(pattern)) {
