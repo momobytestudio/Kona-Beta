@@ -11,23 +11,11 @@ function loadTracker(state) {
     const originalLoad = Module._load;
     Module._load = function (request, parent, isMain) {
         if (parent?.filename === target && request === 'discord.js') {
-            return { Events: { GuildMemberUpdate: 'guildMemberUpdate' } };
-        }
-        if (parent?.filename === target && request === 'axios') {
-            return { get: async () => {
-                state.profileRequests++;
-                return { status: state.profileStatus ?? 200, data: state.profileData };
-            } };
-        }
-        if (parent?.filename === target && request === '../config') {
-            return { DISCORD_TOKEN: 'test-token' };
+            return { Events: { PresenceUpdate: 'presenceUpdate' }, ActivityType: { Custom: 4 } };
         }
         if (parent?.filename === target && request === '../data/pg') {
             return {
-                getAll: async () => {
-                    state.configReads++;
-                    return state.config ? [state.config] : [];
-                },
+                getAll: async () => state.config ? [state.config] : [],
                 run: async () => { state.tracked.delete(state.userId); }
             };
         }
@@ -46,14 +34,15 @@ function loadTracker(state) {
     }
 }
 
-function makeMember(state) {
+function makePresence(state) {
     const roles = new Set(state.initialRoles || []);
     const role = { id: 'role-1' };
     const guild = {
         id: 'guild-1',
-        roles: { cache: { get: id => id === role.id ? role : null } }
+        roles: { cache: { get: id => id === role.id ? role : null } },
+        members: { cache: new Map() }
     };
-    return {
+    const member = {
         id: state.userId,
         user: { bot: false },
         guild,
@@ -64,69 +53,79 @@ function makeMember(state) {
         },
         currentRoles: roles
     };
+    guild.members.cache.set(member.id, member);
+    return {
+        user: member.user,
+        userId: member.id,
+        guild,
+        member,
+        activities: state.status ? [{ type: 4, state: state.status, name: 'Custom Status' }] : []
+    };
 }
 
-test('Guild Tag member updates grant and track the configured role', async () => {
+test('custom profile status containing the configured vanity invite grants and tracks the role', async () => {
     const state = {
         userId: 'user-1',
-        config: { roleId: 'role-1' },
-        profileData: { primary_guild: { identity_guild_id: 'guild-1', identity_enabled: true, tag: 'KONA' } },
-        profileRequests: 0,
-        configReads: 0,
+        config: { roleId: 'role-1', vanityCode: 'kona' },
+        status: 'Join us: discord.gg/kona',
         tracked: new Set()
     };
     const tracker = loadTracker(state);
-    const member = makeMember(state);
-    await tracker.execute(null, member);
-    assert.equal(member.currentRoles.has('role-1'), true);
+    const presence = makePresence(state);
+    await tracker.reconcilePresence(presence);
+    assert.equal(presence.member.currentRoles.has('role-1'), true);
     assert.equal(state.tracked.has('user-1'), true);
-    assert.equal(state.profileRequests, 1);
 });
 
-test('disabling the Guild Tag removes only a role previously tracked by Kona', async () => {
+test('removing the vanity invite from custom status removes only a role previously granted by Kona', async () => {
     const state = {
         userId: 'user-2',
-        config: { roleId: 'role-1' },
-        profileData: { primary_guild: { identity_guild_id: 'guild-1', identity_enabled: false, tag: 'KONA' } },
-        profileRequests: 0,
-        configReads: 0,
+        config: { roleId: 'role-1', vanityCode: 'kona' },
+        status: 'Just chilling',
         tracked: new Set(['user-2']),
         initialRoles: ['role-1']
     };
     const tracker = loadTracker(state);
-    const member = makeMember(state);
-    await tracker.execute(null, member);
-    assert.equal(member.currentRoles.has('role-1'), false);
+    const presence = makePresence(state);
+    await tracker.reconcilePresence(presence);
+    assert.equal(presence.member.currentRoles.has('role-1'), false);
     assert.equal(state.tracked.has('user-2'), false);
 });
 
-test('manually assigned reward roles are not tracked or removed', async () => {
+test('manually assigned roles are not tracked or removed when status does not contain the vanity code', async () => {
     const state = {
         userId: 'user-manual',
-        config: { roleId: 'role-1' },
-        profileData: { primary_guild: { identity_guild_id: 'guild-1', identity_enabled: false, tag: 'OTHER' } },
-        profileRequests: 0,
-        configReads: 0,
+        config: { roleId: 'role-1', vanityCode: 'kona' },
+        status: 'Hello there',
         tracked: new Set(),
         initialRoles: ['role-1']
     };
     const tracker = loadTracker(state);
-    const member = makeMember(state);
-    await tracker.execute(null, member);
-    assert.equal(member.currentRoles.has('role-1'), true);
+    const presence = makePresence(state);
+    await tracker.reconcilePresence(presence);
+    assert.equal(presence.member.currentRoles.has('role-1'), true);
     assert.equal(state.tracked.has('user-manual'), false);
 });
 
-test('unconfigured guilds do not call the Discord profile endpoint', async () => {
-    const state = {
-        userId: 'user-3',
-        config: null,
-        profileData: null,
-        profileRequests: 0,
-        configReads: 0,
-        tracked: new Set()
-    };
+test('non-custom activity names do not count as vanity status', () => {
+    const tracker = loadTracker({ config: null, tracked: new Set() });
+    assert.equal(tracker.getCustomStatusText({
+        activities: [{ type: 0, name: 'discord.gg/kona', state: 'Playing' }]
+    }), '');
+});
+
+test('vanity status matching supports discord.gg, short invite, and slash forms', () => {
+    const tracker = loadTracker({ config: null, tracked: new Set() });
+    assert.equal(tracker.checkVanityStatus('join discord.gg/kona', 'kona'), true);
+    assert.equal(tracker.checkVanityStatus('join .gg/kona', 'kona'), true);
+    assert.equal(tracker.checkVanityStatus('use /kona today', 'kona'), true);
+    assert.equal(tracker.checkVanityStatus('join discord.gg/konas', 'kona'), false);
+});
+
+test('unconfigured guilds are ignored', async () => {
+    const state = { userId: 'user-3', config: null, status: 'discord.gg/kona', tracked: new Set() };
     const tracker = loadTracker(state);
-    await tracker.execute(null, makeMember(state));
-    assert.equal(state.profileRequests, 0);
+    const presence = makePresence(state);
+    await tracker.reconcilePresence(presence);
+    assert.equal(presence.member.currentRoles.has('role-1'), false);
 });
