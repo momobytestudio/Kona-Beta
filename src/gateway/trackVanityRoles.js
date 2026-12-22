@@ -4,8 +4,6 @@ const { addVanityUser, hasVanityRole } = require('../data/vanityRoles');
 
 const configCache = new Map();
 const CONFIG_CACHE_TTL = 15_000;
-const recentChecks = new Map();
-const EVENT_DEBOUNCE_MS = 1_500;
 
 async function getGuildConfig(guildId) {
     const cached = configCache.get(guildId);
@@ -96,19 +94,12 @@ module.exports = {
             const userId = newPresence.userId || newPresence.user?.id;
             if (!guildId || !userId) return;
 
-            const key = `${guildId}:${userId}`;
-            const lastCheck = recentChecks.get(key) || 0;
-            if (Date.now() - lastCheck < EVENT_DEBOUNCE_MS) return;
-            recentChecks.set(key, Date.now());
+            // PresenceUpdate also fires for activity/online-state changes. Only reconcile
+            // when the custom profile status itself changes; don't debounce real status edits.
+            if (oldPresence &&
+                getCustomStatusText(oldPresence) === getCustomStatusText(newPresence)) return;
 
             await reconcilePresence(newPresence);
-
-            if (recentChecks.size > 5000) {
-                const cutoff = Date.now() - 60_000;
-                for (const [entryKey, timestamp] of recentChecks) {
-                    if (timestamp < cutoff) recentChecks.delete(entryKey);
-                }
-            }
         } catch (error) {
             console.error('[VANITY_ROLES] Failed to reconcile custom status role:', error.message);
         }
