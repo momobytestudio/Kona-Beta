@@ -27,13 +27,13 @@ module.exports = {
             const config = await getConfig(guild.id);
             if (!config) {
                 const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Nothing to Reset\nGuild Tag roles are not set up for this server.'));
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Nothing to Reset\nvanity roles are not set up for this server.'));
                 return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true });
             }
 
             const confirmButtons = new ActionRowBuilder().addComponents(
                 new ButtonBuilder().setCustomId('reset_cancel').setLabel('Cancel').setStyle(ButtonStyle.Secondary),
-                new ButtonBuilder().setCustomId('reset_confirm').setLabel('Remove Guild Tag Setup').setStyle(ButtonStyle.Danger)
+                new ButtonBuilder().setCustomId('reset_confirm').setLabel('Remove vanity Setup').setStyle(ButtonStyle.Danger)
             );
 
             const confirmContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -41,8 +41,8 @@ module.exports = {
                 .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
                 .addTextDisplayComponents(new TextDisplayBuilder().setContent(
                     'This will remove:\n' +
-                    '- The Guild Tag reward role configuration\n' +
-                    '- Kona\'s Guild Tag tracking data\n' +
+                    '- The vanity reward role configuration\n' +
+                    '- Kona\'s vanity tracking data\n' +
                     '- Reward roles previously granted by Kona\n\n' +
                     'This action cannot be undone.'
                 ))
@@ -66,7 +66,7 @@ module.exports = {
             collector.on('collect', async interaction => {
                 if (interaction.customId === 'reset_cancel') {
                     const cancel = new ContainerBuilder().setAccentColor(0x2B2D31)
-                        .addTextDisplayComponents(new TextDisplayBuilder().setContent('Guild Tag reset cancelled.'));
+                        .addTextDisplayComponents(new TextDisplayBuilder().setContent('vanity reset cancelled.'));
                     return interaction.update({ components: [cancel], flags: MessageFlags.IsComponentsV2 });
                 }
 
@@ -86,7 +86,7 @@ module.exports = {
                                 await guild.members.fetch(row.userId).catch(() => null);
                             if (!member || !member.roles.cache.has(rewardRole.id)) continue;
                             try {
-                                await member.roles.remove(rewardRole, 'Guild Tag reward role configuration reset');
+                                await member.roles.remove(rewardRole, 'vanity reward role configuration reset');
                             } catch (error) {
                                 failedRemovals++;
                                 console.error('[VANITY_ROLES] Could not remove tracked role during reset:', error.message);
@@ -107,20 +107,20 @@ module.exports = {
 
                     const success = new ContainerBuilder().setAccentColor(0x2B2D31)
                         .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-                            `# Reset Complete ${emojis.success}\nGuild Tag role settings and tracked reward roles have been removed.`
+                            `# Reset Complete ${emojis.success}\nvanity role settings and tracked reward roles have been removed.`
                         ));
                     await interaction.update({ components: [success], flags: MessageFlags.IsComponentsV2 });
                 } catch (error) {
                     console.error('[VANITY_ROLES] Reset confirmation failed:', error);
                     const failed = new ContainerBuilder().setAccentColor(0x2B2D31)
-                        .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Reset Failed\nKona could not complete the Guild Tag reset. Your configuration was kept.'));
+                        .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Reset Failed\nKona could not complete the vanity reset. Your configuration was kept.'));
                     await interaction.update({ components: [failed], flags: MessageFlags.IsComponentsV2 }).catch(() => {});
                 }
             });
         } catch (error) {
             console.error('[VANITY_ROLES] Reset command error:', error);
             const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-                .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Error\nFailed to reset Guild Tag roles.'));
+                .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Error\nFailed to reset vanity roles.'));
             return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true }).catch(() => {});
         }
     }
