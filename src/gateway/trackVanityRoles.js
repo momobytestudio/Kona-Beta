@@ -60,14 +60,17 @@ async function reconcilePresence(presence) {
     const currentlyHasRole = member.roles.cache.has(role.id);
 
     if (hasVanity) {
-        // Never claim or later remove a role that was assigned manually.
-        if (!currentlyHasRole && !isTracked) {
+        // If a tracked role was removed manually, restore it while the status still qualifies.
+        // If an untracked role already exists, it was assigned manually and stays untracked.
+        if (!currentlyHasRole) {
             await member.roles.add(role, 'Configured vanity invite code detected in custom profile status');
-            try {
-                await addVanityUser(guild.id, member.id);
-            } catch (error) {
-                await member.roles.remove(role, 'Rollback: vanity role tracking could not be saved').catch(() => {});
-                throw error;
+            if (!isTracked) {
+                try {
+                    await addVanityUser(guild.id, member.id);
+                } catch (error) {
+                    await member.roles.remove(role, 'Rollback: vanity role tracking could not be saved').catch(() => {});
+                    throw error;
+                }
             }
         }
         return;
