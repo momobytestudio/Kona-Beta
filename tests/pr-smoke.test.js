@@ -42,6 +42,111 @@ test('localization interpolates translated strings and falls back to English', (
         'Something went wrong while running this command.');
 });
 
+test('longer help and Guild Tag phrases win over shorter word translations', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    assert.equal(localization.translateText('ja', 'Guild Tag Role Setup'), 'Guild Tag ロール設定');
+    assert.equal(localization.translateText('fil', 'Guild Tag Role Setup'), 'Pag-setup ng Guild Tag Role');
+});
+
+test('shared payload localization translates exact and interpolated command strings', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    assert.equal(
+        localization.translateText('fil', 'This command is restricted to Kona developers.'),
+        'Ang command na ito ay para lamang sa mga developer ng Kona.'
+    );
+    assert.equal(
+        localization.translateText('fil', 'The command **vanity** is currently locked by the owner.'),
+        'Naka-lock ng owner ang command na **vanity**.'
+    );
+});
+
+test('slash command and option descriptions receive Discord locale maps', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    const option = {
+        description: 'The user to get information about',
+        options: [],
+        setDescriptionLocalizations(value) { this.localizations = value; }
+    };
+    const command = {
+        description: 'Shows detailed information about a user',
+        options: [option],
+        setDescriptionLocalizations(value) { this.localizations = value; }
+    };
+    localization.applyCommandLocalizations(command);
+    assert.equal(command.localizations['ja'], 'ユーザーの詳細情報を表示します');
+    assert.equal(option.localizations['es-ES'], 'El usuario del que quieres obtener información');
+});
+
+test('ping and bot information metric labels are localized', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    assert.equal(localization.translateText('ja', 'Database Performance'), 'データベース性能');
+    assert.equal(localization.translateText('fil', 'Bot Overview'), 'Pangkalahatang-ideya ng Bot');
+    assert.equal(localization.translateText('fr', 'Pinging...'), 'Ping en cours...');
+});
+
+test('user and server information labels use the selected language', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    assert.equal(localization.translateText('ja', 'Basic Information'), '基本情報');
+    assert.equal(localization.translateText('es', 'Server Roles'), 'Roles del servidor');
+    assert.equal(localization.translateText('fil', "doesn't have a banner set."), 'walang nakatakdang banner.');
+});
+
+test('common command status phrases are translated in all ten languages', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    for (const language of Object.keys(localization.LANGUAGES)) {
+        const translated = localization.translateText(language, 'Permission Denied');
+        if (language === 'en') assert.equal(translated, 'Permission Denied');
+        else assert.notEqual(translated, 'Permission Denied', language + ' should translate shared command status text');
+    }
+});
+
+test('help module titles translate for all ten configured languages', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    for (const language of Object.keys(localization.LANGUAGES)) {
+        const title = localization.translateText(language, 'General Commands');
+        if (language === 'en') assert.equal(title, 'General Commands');
+        else assert.notEqual(title, 'General Commands', language + ' should translate help module titles');
+    }
+});
+
+test('shared payload localization traverses Components V2 builder JSON', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    class TextDisplayBuilder {
+        toJSON() { return { type: 10, content: 'This user is on the ignored list.' }; }
+    }
+    const payload = localization.localizePayload({ components: [new TextDisplayBuilder()] }, 'fil');
+    assert.equal(payload.components[0].content, 'Nasa ignore list ang user na ito.');
+});
+
+test('localized response wrapper restores the original reply method', async () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    const target = { reply(payload) { this.lastPayload = payload; return payload; } };
+    const original = target.reply;
+    const restore = localization.wrapLocalizedResponses(target, 'fil', ['reply']);
+    target.reply({ content: 'This command is restricted to Kona developers.' });
+    assert.equal(target.lastPayload.content, 'Ang command na ito ay para lamang sa mga developer ng Kona.');
+    restore();
+    assert.equal(target.reply, original);
+});
+
 test('guild language cache avoids repeated database reads and can be invalidated', async () => {
     let reads = 0;
     const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {

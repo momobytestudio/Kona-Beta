@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { printLoading, printSuccess, printInfo, printWarn: printWarning, printError } = require('./consoleLogger');
+const { applyCommandLocalizations } = require('./localization');
 
 function getAllJsFiles(dir, skipSubcommandsDirs = false) {
     const files = [];
@@ -49,6 +50,7 @@ function loadSlashCommands(client, commandsPath) {
             const command = require(filePath);
 
             if ('data' in command && 'execute' in command) {
+                applyCommandLocalizations(command.data);
                 client.commands.set(command.data.name, command);
                 loaded++;
             }
@@ -154,6 +156,7 @@ function loadHybridCommands(client, hybridPath) {
             const command = require(commandPath);
 
             if ('data' in command && 'execute' in command) {
+                applyCommandLocalizations(command.data);
                 client.commands.set(command.data.name, command);
                 loaded++;
             }

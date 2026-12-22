@@ -1,101 +1,114 @@
-
-
-
-const { Events } = require('discord.js');
-const { getAll } = require('../data/pg');
+const { Events, ActivityType } = require('discord.js');
+const { getAll, run } = require('../data/pg');
 const { addVanityUser, hasVanityRole } = require('../data/vanityRoles');
-const { run } = require('../data/pg');
 
-let vanityConfigCache = null;
-let vanityConfigCacheTs = 0;
-const VANITY_CONFIG_TTL = 60000;
+const configCache = new Map();
+const CONFIG_CACHE_TTL = 15_000;
 
-const vanityRoleCache = new Map();
-const VANITY_ROLE_TTL = 15000;
+async function getGuildConfig(guildId) {
+    const cached = configCache.get(guildId);
+    if (cached && Date.now() - cached.at < CONFIG_CACHE_TTL) return cached.value;
 
-async function getVanityConfigs() {
-    if (vanityConfigCache && Date.now() - vanityConfigCacheTs < VANITY_CONFIG_TTL) {
-        return vanityConfigCache;
+    const rows = await getAll(
+        'SELECT * FROM vanity_role_config WHERE "guildId" = $1 LIMIT 1',
+        [guildId]
+    );
+    const value = rows?.[0] || null;
+    configCache.set(guildId, { value, at: Date.now() });
+    return value;
+}
+
+function getCustomStatusText(presence) {
+    if (!Array.isArray(presence?.activities)) return '';
+
+    return presence.activities
+        .filter(activity => activity.type === ActivityType.Custom || activity.type === 4)
+        .map(activity => activity.state || '')
+        .join(' ')
+        .normalize('NFKC')
+        .toLowerCase();
+}
+
+function checkVanityStatus(statusText, vanityCode) {
+    const code = String(vanityCode || '').trim().replace(/^https?:\/\//i, '').replace(/^discord\.gg\//i, '').replace(/^\.gg\//i, '').replace(/^\//, '').toLowerCase();
+    if (!code || !statusText) return false;
+
+    const escapedCode = code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp('(?:discord\\.gg/|\\.gg/|/)' + escapedCode + '(?![a-z0-9_-])', 'i');
+    return pattern.test(statusText);
+}
+
+async function reconcilePresence(presence) {
+    if (!presence || presence.user?.bot) return;
+    const guild = presence.guild;
+    if (!guild) return;
+
+    const config = await getGuildConfig(guild.id);
+    if (!config) return;
+
+    const member = presence.member || guild.members.cache.get(presence.userId || presence.user?.id);
+    if (!member || member.user?.bot) return;
+
+    const role = guild.roles.cache.get(config.roleId);
+    if (!role) return;
+
+    const statusText = getCustomStatusText(presence);
+    const hasVanity = checkVanityStatus(statusText, config.vanityCode);
+    const isTracked = Boolean(await hasVanityRole(guild.id, member.id));
+    const currentlyHasRole = member.roles.cache.has(role.id);
+
+    if (hasVanity) {
+        // If a tracked role was removed manually, restore it while the status still qualifies.
+        // If an untracked role already exists, it was assigned manually and stays untracked.
+        if (!currentlyHasRole) {
+            await member.roles.add(role, 'Configured vanity invite code detected in custom profile status');
+            if (!isTracked) {
+                try {
+                    await addVanityUser(guild.id, member.id);
+                } catch (error) {
+                    await member.roles.remove(role, 'Rollback: vanity role tracking could not be saved').catch(() => {});
+                    throw error;
+                }
+            }
+        }
+        return;
     }
-    const configs = await getAll('SELECT * FROM vanity_role_config');
-    vanityConfigCache = configs || [];
-    vanityConfigCacheTs = Date.now();
-    return vanityConfigCache;
-}
 
-async function getCachedHasVanityRole(guildId, userId) {
-    const key = `${guildId}:${userId}`;
-    const entry = vanityRoleCache.get(key);
-    if (entry && Date.now() - entry.ts < VANITY_ROLE_TTL) return entry.val;
-    const result = await hasVanityRole(guildId, userId);
-    vanityRoleCache.set(key, { val: !!result, ts: Date.now() });
-    return !!result;
-}
-
-function setVanityRoleCache(guildId, userId, val) {
-    vanityRoleCache.set(`${guildId}:${userId}`, { val, ts: Date.now() });
+    if (isTracked) {
+        if (currentlyHasRole) {
+            await member.roles.remove(role, 'Configured vanity invite code removed from custom profile status');
+        }
+        await run(
+            'DELETE FROM vanity_role_users WHERE "guildId" = $1 AND "userId" = $2',
+            [guild.id, member.id]
+        );
+    }
 }
 
 module.exports = {
     name: Events.PresenceUpdate,
     async execute(oldPresence, newPresence) {
         try {
-            if (newPresence.user?.bot) return;
+            if (!newPresence || newPresence.user?.bot) return;
+            const guildId = newPresence.guild?.id;
+            const userId = newPresence.userId || newPresence.user?.id;
+            if (!guildId || !userId) return;
 
-            const allConfigs = await getVanityConfigs();
-            if (!allConfigs || allConfigs.length === 0) return;
+            // PresenceUpdate also fires for activity/online-state changes. Only reconcile
+            // when the custom profile status itself changes; don't debounce real status edits.
+            if (oldPresence &&
+                getCustomStatusText(oldPresence) === getCustomStatusText(newPresence)) return;
 
-            const statusText = getStatusText(newPresence);
-
-            for (const config of allConfigs) {
-                const guild = newPresence.client.guilds.cache.get(config.guildId);
-                if (!guild) continue;
-
-                const member = guild.members.cache.get(newPresence.user.id);
-                if (!member) continue;
-
-                const role = guild.roles.cache.get(config.roleId);
-                if (!role) continue;
-
-                const hasVanity = checkVanityStatus(statusText, config.vanityCode);
-                const userHasRole = await getCachedHasVanityRole(config.guildId, member.id);
-
-                if (hasVanity && !userHasRole) {
-                    try {
-                        await member.roles.add(role, 'Vanity code detected in status');
-                        await addVanityUser(config.guildId, member.id);
-                        setVanityRoleCache(config.guildId, member.id, true);
-                    } catch (error) {
-                        console.error(`[VANITY] Failed to add role:`, error.message);
-                    }
-                } else if (!hasVanity && userHasRole) {
-                    await run('DELETE FROM vanity_role_users WHERE "guildId" = $1 AND "userId" = $2', [config.guildId, member.id]);
-                    setVanityRoleCache(config.guildId, member.id, false);
-                    try {
-                        await member.roles.remove(role, 'Vanity code no longer in status');
-                    } catch (error) {
-                        console.error(`[VANITY] Failed to remove role:`, error.message);
-                    }
-                }
-            }
+            await reconcilePresence(newPresence);
         } catch (error) {
-            console.error('[VANITY_ROLES] Error:', error.message);
+            console.error('[VANITY_ROLES] Failed to reconcile custom status role:', error.message);
         }
+    },
+    getCustomStatusText,
+    checkVanityStatus,
+    reconcilePresence,
+    clearConfigCache(guildId) {
+        if (guildId) configCache.delete(guildId);
+        else configCache.clear();
     }
 };
-
-function getStatusText(presence) {
-    if (!presence.activities || presence.activities.length === 0) return '';
-    return presence.activities.map(a => `${a.state || ''} ${a.name || ''}`).join(' ').toLowerCase();
-}
-
-function checkVanityStatus(statusText, vanityCode) {
-    const lowerCode = vanityCode.toLowerCase();
-    const patterns = [
-        `discord.gg/${lowerCode}`,
-        `.gg/${lowerCode}`,
-        `/${lowerCode}`
-    ];
-    return patterns.some(pattern => statusText.includes(pattern.toLowerCase()));
-}
-

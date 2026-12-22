@@ -169,6 +169,7 @@ module.exports = {
                         
                         try {
                             const modalSubmit = await interaction.awaitModalSubmit({
+                                filter: submit => submit.user.id === userId && submit.customId === 'vr_code_modal',
                                 time: 300000
                             });
 
@@ -176,6 +177,7 @@ module.exports = {
 
                             
                             await insertOrUpdateConfig(guild.id, selectedRole, vanityCode);
+                            require('../../../gateway/trackVanityRoles').clearConfigCache(guild.id);
 
                             const successContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
                                 .addTextDisplayComponents(

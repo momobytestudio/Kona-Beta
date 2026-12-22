@@ -6,7 +6,7 @@
 const { Events, MessageFlags, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize } = require('discord.js');
 const botLogger = require('../lib/botLogger');
 const { checkCooldown, storePendingReply, clearPendingReply } = require('../lib/cooldown');
-const { getGuildLanguage, translate } = require('../lib/localization');
+const { getGuildLanguage, translate, wrapLocalizedResponses } = require('../lib/localization');
 const { getTeamRole, isDeveloperRole, canUseTestTools } = require('../lib/teamAccess');
 const emojis = require('../emojis.json');
 
@@ -71,6 +71,11 @@ async function getCachedIgnore(key, fetchFn) {
 module.exports = {
   name: 'interactionCreate',
   async execute(interaction) {
+    const serverLanguage = await getGuildLanguage(interaction.guildId);
+    interaction.language = serverLanguage;
+    interaction.t = (key, vars = {}) => translate(serverLanguage, key, vars);
+    wrapLocalizedResponses(interaction, serverLanguage);
+
     if (interaction.isChatInputCommand()) {
       const command = interaction.client.commands.get(interaction.commandName);
       if (!command) {
@@ -79,7 +84,7 @@ module.exports = {
       }
 
       if (command.ownerOnly && interaction.user.id !== config.OWNER_ID) {
-        return interaction.reply({ content: 'This command is restricted to the bot owner.', flags: MessageFlags.Ephemeral });
+        return interaction.reply({ content: interaction.t('ownerOnly'), flags: MessageFlags.Ephemeral });
       }
 
       const needsTeamRole = interaction.user.id !== config.OWNER_ID &&
@@ -91,16 +96,16 @@ module.exports = {
         } catch (error) {
           console.error('[TEAM ACCESS] Could not verify team membership:', error.message);
           return interaction.reply({
-            content: 'Kona could not verify team access right now. Please try again shortly.',
+            content: interaction.t('teamVerifyError'),
             flags: MessageFlags.Ephemeral
           });
         }
       }
       if (command.developerOnly && interaction.user.id !== config.OWNER_ID && !isDeveloperRole(teamRole)) {
-        return interaction.reply({ content: 'This command is restricted to Kona developers.', flags: MessageFlags.Ephemeral });
+        return interaction.reply({ content: interaction.t('developerOnly'), flags: MessageFlags.Ephemeral });
       }
       if (command.testerOnly && interaction.user.id !== config.OWNER_ID && !canUseTestTools(teamRole)) {
-        return interaction.reply({ content: 'This command is available to Kona testers and developers.', flags: MessageFlags.Ephemeral });
+        return interaction.reply({ content: interaction.t('testerOnly'), flags: MessageFlags.Ephemeral });
       }
 
       if (interaction.client.maintenanceMode && interaction.user.id !== config.OWNER_ID) {
@@ -108,7 +113,7 @@ module.exports = {
           (command.developerOnly && isDeveloperRole(teamRole)) ||
           (command.testerOnly && canUseTestTools(teamRole));
         if (!allowedDuringMaintenance) {
-          return interaction.reply({ content: 'Kona is currently under maintenance. Please try again later.', ephemeral: true });
+          return interaction.reply({ content: interaction.t('maintenance'), ephemeral: true });
         }
       }
 
@@ -128,7 +133,7 @@ module.exports = {
           if (isUserIgnored) {
             const container = new ContainerBuilder().setAccentColor(0x2B2D31)
               .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent('This user is on ignored list')
+                new TextDisplayBuilder().setContent(interaction.t('ignoredUser'))
               );
             return interaction.reply({
               components: [container],
@@ -140,7 +145,7 @@ module.exports = {
           if (isChannelIgnored && interaction.commandName !== 'ignore') {
             const container = new ContainerBuilder().setAccentColor(0x2B2D31)
               .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent('This channel is on ignored list')
+                new TextDisplayBuilder().setContent(interaction.t('ignoredChannel'))
               );
             await interaction.reply({
               components: [container],
@@ -156,7 +161,7 @@ module.exports = {
           if (isCommandIgnored && interaction.commandName !== 'ignore') {
             const container = new ContainerBuilder().setAccentColor(0x2B2D31)
               .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent('This command is on ignored list')
+                new TextDisplayBuilder().setContent(interaction.t('ignoredCommand'))
               );
             await interaction.reply({
               components: [container],
@@ -173,9 +178,9 @@ module.exports = {
 
       if (isAdminLockEnabled() && interaction.user.id !== config.OWNER_ID) {
         const lockContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
-          .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Admin Lock Active'))
+          .addTextDisplayComponents(new TextDisplayBuilder().setContent('### ' + interaction.t('adminLockTitle')))
           .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small))
-          .addTextDisplayComponents(new TextDisplayBuilder().setContent('Commands are currently locked by the owner.'));
+          .addTextDisplayComponents(new TextDisplayBuilder().setContent(interaction.t('adminLockBody')));
 
         return interaction.reply({
           components: [lockContainer],
@@ -186,9 +191,9 @@ module.exports = {
 
       if ((await getCachedIgnore(`cmdLock:${interaction.commandName}`, () => commandLockDb.isLocked(interaction.commandName))) && interaction.user.id !== config.OWNER_ID) {
         const lockContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
-          .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Command Locked'))
+          .addTextDisplayComponents(new TextDisplayBuilder().setContent('### ' + interaction.t('commandLockedTitle')))
           .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small))
-          .addTextDisplayComponents(new TextDisplayBuilder().setContent(`The command **${interaction.commandName}** is currently locked by the owner.`));
+          .addTextDisplayComponents(new TextDisplayBuilder().setContent(interaction.t('commandLockedBody', { command: interaction.commandName })));
 
         return interaction.reply({
           components: [lockContainer],
@@ -202,11 +207,11 @@ module.exports = {
         if (onCooldown) {
           const cooldownContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
             .addTextDisplayComponents(
-              new TextDisplayBuilder().setContent(`**Command Cooldown**`)
+              new TextDisplayBuilder().setContent('**' + interaction.t('cooldownTitle') + '**')
             )
             .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
             .addTextDisplayComponents(
-              new TextDisplayBuilder().setContent(`**Oi Stop!** You're doing it too fast. ${emojis.angry}\n-# Try again later in **${remaining}s**`)
+              new TextDisplayBuilder().setContent(`**${interaction.t('cooldownBody', { remaining })}** ${emojis.angry}`)
             );
           await interaction.reply({
             components: [cooldownContainer],
@@ -227,16 +232,13 @@ module.exports = {
         if (command.deferReply) {
           await interaction.deferReply({ ephemeral: command.deferEphemeral === true });
         }
-        const serverLanguage = await getGuildLanguage(interaction.guildId);
-        interaction.language = serverLanguage;
-        interaction.t = (key, vars = {}) => translate(serverLanguage, key, vars);
         await command.execute(interaction);
         botLogger.logSlashCommand(interaction);
       } catch (error) {
         console.error(`Error executing ${interaction.commandName}:`, error);
         botLogger.logError(error, `Slash command: /${interaction.commandName}`, interaction.client, { guildId: interaction.guildId, commandName: interaction.commandName }).catch(() => {});
         const errorContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
-          .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Command Error'))
+          .addTextDisplayComponents(new TextDisplayBuilder().setContent('### ' + interaction.t('commandErrorTitle')))
           .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
           .addTextDisplayComponents(new TextDisplayBuilder().setContent(interaction.t?.('commandError') || 'There was an error executing this command!'));
         const errorMessage = { components: [errorContainer], flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral };
