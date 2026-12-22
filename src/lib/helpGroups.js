@@ -35,18 +35,6 @@ const GROUPS = {
     emoji: 'cat_join2create',
     modules: ['j2c'],
   },
-  economy: {
-    label: 'Economy',
-    description: 'Kredits, rewards and trading',
-    emoji: 'cat_social',
-    modules: ['economy'],
-  },
-  rpg: {
-    label: 'RPG',
-    description: 'Adventure, battles and collections',
-    emoji: 'cat_roleplay',
-    modules: ['rpg'],
-  },
 };
 
 const LEGACY_ALIASES = {
