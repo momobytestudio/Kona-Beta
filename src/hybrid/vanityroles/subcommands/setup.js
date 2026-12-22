@@ -9,7 +9,7 @@ const {
     SeparatorSpacingSize,
     PermissionFlagsBits,
 } = require('discord.js');
-const { insertOrUpdateConfig, getConfig } = require('../../../data/vanityRoles');
+const { insertOrUpdateConfig } = require('../../../data/vanityRoles');
 
 module.exports = {
     async execute(interactionOrMessage) {
@@ -23,15 +23,6 @@ module.exports = {
             }
 
             const userId = isSlashCommand ? interactionOrMessage.user.id : interactionOrMessage.author.id;
-            const existing = await getConfig(guild.id);
-            if (existing) {
-                const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Already Configured'))
-                    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
-                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('> Use `vanity config` to view the current role or `vanity reset` to start over.'));
-                return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true });
-            }
-
             const botMember = guild.members.me || await guild.members.fetchMe();
             if (!botMember.permissions.has(PermissionFlagsBits.ManageRoles)) {
                 const container = new ContainerBuilder().setAccentColor(0x2B2D31)
@@ -61,7 +52,7 @@ module.exports = {
                     .setValue(role.id)));
 
             const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-                .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Guild Tag Role Setup\nChoose the role Kona should grant to members using this server as their Discord Guild Tag.'))
+                .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Guild Tag Role Setup\nChoose the role Kona should grant to members using this server as their Discord Guild Tag. Running setup again replaces the current reward role.'))
                 .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
                 .addTextDisplayComponents(new TextDisplayBuilder().setContent('**Select the reward role**'))
                 .addActionRowComponents(new ActionRowBuilder().addComponents(roleSelect))
@@ -94,7 +85,7 @@ module.exports = {
                         .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Guild Tag Role Configured'))
                         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
                         .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-                            `**Reward Role:** <@&${roleId}>\n\nKona will grant this role when a member enables **${guild.name}** as their Discord Guild Tag, and remove it when they switch away or disable it.`
+                            `**Reward Role:** <@&${roleId}>\n\nKona will grant this role when a member enables **${guild.name}** as their Discord Guild Tag, and remove it when they switch away or disable it.\n\nExisting members may need to toggle their Guild Tag or rejoin for Discord to send the member update.`
                         ));
                     await interaction.update({ components: [success], flags: MessageFlags.IsComponentsV2 });
                     collector.stop('configured');
