@@ -122,6 +122,22 @@ test('vanity status matching supports discord.gg, short invite, and slash forms'
     assert.equal(tracker.checkVanityStatus('join discord.gg/konas', 'kona'), false);
 });
 
+test('PresenceUpdate event reconciles a custom profile status change', async () => {
+    const state = {
+        userId: 'user-event',
+        config: { roleId: 'role-1', vanityCode: 'kona' },
+        status: 'discord.gg/kona',
+        tracked: new Set()
+    };
+    const tracker = loadTracker(state);
+    assert.equal(tracker.name, 'presenceUpdate');
+    const oldPresence = makePresence({ ...state, status: 'just chilling' });
+    const newPresence = makePresence(state);
+    await tracker.execute(oldPresence, newPresence);
+    assert.equal(newPresence.member.currentRoles.has('role-1'), true);
+    assert.equal(state.tracked.has('user-event'), true);
+});
+
 test('unconfigured guilds are ignored', async () => {
     const state = { userId: 'user-3', config: null, status: 'discord.gg/kona', tracked: new Set() };
     const tracker = loadTracker(state);
