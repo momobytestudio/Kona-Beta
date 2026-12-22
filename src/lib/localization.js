@@ -667,8 +667,10 @@ function translateText(language, text) {
 
     // Also translate known phrases embedded in multi-line component text.
     let localizedText = text;
-    for (const [key, template] of Object.entries(STRINGS.en)) {
-        if (typeof template !== 'string' || template.length < 4 || template.includes('{')) continue;
+    const staticPhrases = Object.entries(STRINGS.en)
+        .filter(([, template]) => typeof template === 'string' && template.length >= 4 && !template.includes('{'))
+        .sort((a, b) => b[1].length - a[1].length);
+    for (const [key, template] of staticPhrases) {
         const localized = translate(language, key);
         if (localized !== template && localizedText.includes(template)) {
             localizedText = localizedText.split(template).join(localized);
