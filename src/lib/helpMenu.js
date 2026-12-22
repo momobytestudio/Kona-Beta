@@ -199,11 +199,11 @@ const registry = {
     ]
   },
   vanity: {
-    title: 'Vanity Roles Commands',
+    title: 'Guild Tag Role Commands',
     commands: [
-      { name: 'setup',   description: 'Setup vanity roles for this server' },
-      { name: 'config',  description: 'View current vanity role configuration' },
-      { name: 'reset',   description: 'Reset all vanity role settings' },
+      { name: 'setup',   description: 'Configure a reward role for members using this server Guild Tag' },
+      { name: 'config',  description: 'View the current Guild Tag role configuration' },
+      { name: 'reset',   description: 'Reset Guild Tag role settings' },
     ]
   },
   j2c: {
