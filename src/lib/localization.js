@@ -445,7 +445,17 @@ function translateText(language, text) {
             return translate(language, key, vars);
         }
     }
-    return text;
+
+    // Also translate known phrases embedded in multi-line component text.
+    let localizedText = text;
+    for (const [key, template] of Object.entries(STRINGS.en)) {
+        if (typeof template !== 'string' || template.length < 4 || template.includes('{')) continue;
+        const localized = translate(language, key);
+        if (localized !== template && localizedText.includes(template)) {
+            localizedText = localizedText.split(template).join(localized);
+        }
+    }
+    return localizedText;
 }
 
 const LOCALIZABLE_FIELDS = new Set(['content', 'title', 'description', 'label', 'placeholder', 'text', 'footer', 'author', 'name', 'value']);
