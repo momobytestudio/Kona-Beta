@@ -739,6 +739,44 @@ function translateText(language, text) {
     return localizedText;
 }
 
+const DISCORD_LOCALES = {
+    es: 'es-ES',
+    pt: 'pt-BR',
+    fr: 'fr',
+    de: 'de',
+    ja: 'ja',
+    ko: 'ko',
+    zh: 'zh-CN',
+    id: 'id'
+};
+
+function applyCommandLocalizations(builder, visited = new Set()) {
+    if (!builder || typeof builder !== 'object' || visited.has(builder)) return builder;
+    visited.add(builder);
+
+    let description = typeof builder.description === 'string' ? builder.description : null;
+    if (!description && typeof builder.toJSON === 'function') {
+        try { description = builder.toJSON()?.description || null; } catch {}
+    }
+
+    if (description && typeof builder.setDescriptionLocalizations === 'function') {
+        const localizations = {};
+        for (const [language, discordLocale] of Object.entries(DISCORD_LOCALES)) {
+            const translated = translateText(language, description);
+            if (translated !== description) localizations[discordLocale] = translated;
+        }
+        if (Object.keys(localizations).length) {
+            builder.setDescriptionLocalizations(localizations);
+        }
+    }
+
+    const options = Array.isArray(builder.options)
+        ? builder.options
+        : Array.isArray(builder.data?.options) ? builder.data.options : [];
+    for (const option of options) applyCommandLocalizations(option, visited);
+    return builder;
+}
+
 const LOCALIZABLE_FIELDS = new Set(['content', 'title', 'description', 'label', 'placeholder', 'text', 'footer', 'author', 'name', 'value']);
 
 function localizePayload(payload, language) {
@@ -790,4 +828,4 @@ function clearGuildLanguageCache(guildId) {
     else languageCache.clear();
 }
 
-module.exports = { LANGUAGES, STRINGS, translate, translateText, localizePayload, wrapLocalizedResponses, getGuildLanguage, clearGuildLanguageCache };
+module.exports = { LANGUAGES, STRINGS, translate, translateText, localizePayload, wrapLocalizedResponses, applyCommandLocalizations, getGuildLanguage, clearGuildLanguageCache };
