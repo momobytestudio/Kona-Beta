@@ -116,20 +116,10 @@ function findRegistryEntry(commandName, registry = {}) {
 function isExcludedCommand(command, registry = {}) {
   const name = getCommandName(command);
   const category = normalizeLookup(command?.category);
-  if (!name || OWNER_COMMAND_NAMES.has(name) || OWNER_COMMAND_NAMES.has(name.split(' ')[0]) || UNFINISHED_COMMAND_NAMES.has(name) || UNFINISHED_COMMAND_NAMES.has(name.split(' ')[0]) || command?.ownerOnly || command?.developerOnly || command?.testerOnly) return true;
+  if (!name || OWNER_COMMAND_NAMES.has(name) || OWNER_COMMAND_NAMES.has(name.split(' ')[0]) || command?.ownerOnly || command?.developerOnly || command?.testerOnly) return true;
   if (category === 'owner') return true;
 
-  const excluded = new Set();
-  const allowed = new Set();
-  for (const [moduleKey, module] of Object.entries(registry)) {
-    for (const item of module.commands || []) {
-      const firstToken = normalizeLookup(item.name).split(/[\s<[]/)[0];
-      else allowed.add(firstToken);
-    }
-  }
-  const firstToken = name.split(' ')[0];
-  return (excluded.has(name) || excluded.has(firstToken)) &&
-    !(allowed.has(name) || allowed.has(firstToken));
+  return false;
 }
 
 
@@ -137,12 +127,6 @@ function isExcludedSubcommand(command, subcommand, registry = {}) {
   const fullName = normalizeLookup(getCommandName(command) + ' ' + subcommand?.name);
   if (!fullName) return false;
 
-  for (const key of []) {
-    for (const item of registry[key]?.commands || []) {
-      const entryName = normalizeLookup(item.name);
-      if (entryName === fullName || entryName.startsWith(fullName + ' ')) return true;
-    }
-  }
   return false;
 }
 
@@ -297,7 +281,6 @@ function resolveCommandQuery(query, catalog, registry = {}) {
 
 module.exports = {
   OWNER_COMMAND_NAMES,
-  UNFINISHED_COMMAND_NAMES,
   PERMISSION_HINTS,
   normalizeLookup,
   getCommandName,
