@@ -26,7 +26,7 @@ const commandLockDb = require('../data/commandLock');
 const config = require('../config');
 const botLogger = require('../lib/botLogger');
 const { checkCooldown, storePendingReply, clearPendingReply } = require('../lib/cooldown');
-const { getGuildLanguage, translate } = require('../lib/localization');
+const { getGuildLanguage, translate, wrapLocalizedResponses } = require('../lib/localization');
 const { getTeamRole, isDeveloperRole, canUseTestTools } = require('../lib/teamAccess');
 
 const noPrefixCache = new Map();
@@ -245,6 +245,7 @@ module.exports = {
       const serverLanguage = await getGuildLanguage(message.guildId);
       message.language = serverLanguage;
       message.t = (key, vars = {}) => translate(serverLanguage, key, vars);
+      wrapLocalizedResponses(message, serverLanguage, ['reply']);
 
       {
         try {
