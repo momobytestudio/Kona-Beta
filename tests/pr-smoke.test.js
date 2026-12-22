@@ -64,6 +64,17 @@ test('shared payload localization translates exact and interpolated command stri
     );
 });
 
+test('common command status phrases are translated in all ten languages', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    for (const language of Object.keys(localization.LANGUAGES)) {
+        const translated = localization.translateText(language, 'Permission Denied');
+        if (language === 'en') assert.equal(translated, 'Permission Denied');
+        else assert.notEqual(translated, 'Permission Denied', language + ' should translate shared command status text');
+    }
+});
+
 test('help module titles translate for all ten configured languages', () => {
     const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
         GuildLanguage: { findOne: async () => null }
