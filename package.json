@@ -32,10 +32,6 @@
     "uuid": "^13.0.0",
     "wikipedia": "^2.4.2",
     "youtube-search-api": "^2.0.1",
-    "@discordjs/voice": "^0.19.1",
-    "@distube/youtube": "^1.1.0",
-    "distube": "^5.2.3",
-    "@discordjs/opus": "^0.10.0",
     "dotenv": "^16.4.7"
   },
   "engines": {
