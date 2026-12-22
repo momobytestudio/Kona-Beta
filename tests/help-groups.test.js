@@ -52,11 +52,13 @@ test('every help registry module belongs to exactly one home group', () => {
 });
 
 test('legacy help module values keep resolving', () => {
-  for (const key of ['general', 'j2c', 'economy', 'rpg']) {
+  for (const key of ['general', 'j2c']) {
     assert.deepEqual(resolveHelpTarget(key, registry), { type: 'module', key });
   }
 
   assert.deepEqual(resolveHelpTarget('information', registry), { type: 'module', key: 'info' });
+  assert.deepEqual(resolveHelpTarget('economy', registry), { type: 'home' });
+  assert.deepEqual(resolveHelpTarget('rpg', registry), { type: 'home' });
 
   assert.deepEqual(resolveHelpTarget('utility', registry), { type: 'group', key: 'utility' });
   for (const key of ['automation', 'profiles']) {

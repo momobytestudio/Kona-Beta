@@ -88,25 +88,6 @@ test('moderation guides show the permissions enforced by the legacy command hand
   assert.deepEqual(guide.permissions.bot, ['Ban Members']);
 });
 
-test('unfinished Economy and RPG commands are excluded from command guides', () => {
-  const economy = command('daily');
-  const rpg = command('adventure');
-  const regular = command('userinfo');
-  const catalog = buildCommandCatalog({ prefixCommands: new Map([
-    ['daily', economy], ['adventure', rpg], ['userinfo', regular],
-  ]) });
-
-  const registry = {
-    economy: { commands: [{ name: 'daily', description: 'Daily reward' }] },
-    rpg: { commands: [{ name: 'adventure start', description: 'Adventure' }] },
-    info: { commands: [{ name: 'userinfo', description: 'User information' }] },
-  };
-
-  assert.equal(resolveCommandQuery('daily', catalog, registry), null);
-  assert.equal(resolveCommandQuery('adventure', catalog, registry), null);
-  assert.equal(resolveCommandQuery('userinfo', catalog, registry).command, regular);
-});
-
 test('missing commands return null rather than a guessed guide', () => {
   const catalog = buildCommandCatalog({ prefixCommands: new Map(), commands: new Map() });
   assert.equal(resolveCommandQuery('not-a-command', catalog), null);
@@ -193,23 +174,7 @@ test('nested multiword legacy commands resolve to their canonical prefix usage',
   assert.equal(ignoreGuide.usage, '.ignore command add');
 });
 
-test('shared legacy command names remain available when Economy also uses the name', () => {
-  const leaderboard = command('leaderboard');
-  const stocks = command('stocks');
-  const catalog = buildCommandCatalog({
-    prefixCommands: new Map([['leaderboard', leaderboard], ['stocks', stocks]]),
-    commands: new Map(),
-  });
-  const registry = {
-    economy: { commands: [{ name: 'leaderboard global wallet', description: 'Economy leaderboard' }, { name: 'stocks', description: 'Stock rankings' }] },
-    tracking: { commands: [{ name: 'leaderboard messages', description: 'Message leaderboard' }] },
-  };
-
-  assert.equal(resolveCommandQuery('leaderboard', catalog, registry).command, leaderboard);
-  assert.equal(resolveCommandQuery('stocks', catalog, registry), null);
-});
-
-test('mixed leaderboard command hides only its unfinished Economy subcommand', () => {
+test('leaderboard exposes only message and invite subcommands', () => {
   const leaderboard = command('leaderboard', {
     aliases: ['lb'],
     data: {
@@ -217,7 +182,6 @@ test('mixed leaderboard command hides only its unfinished Economy subcommand', (
         options: [
           { type: 1, name: 'messages', description: 'View the message leaderboard' },
           { type: 1, name: 'invites', description: 'View the invite leaderboard' },
-          { type: 1, name: 'global', description: 'View global Kredits leaderboards' },
         ],
       }),
     },
@@ -227,7 +191,6 @@ test('mixed leaderboard command hides only its unfinished Economy subcommand', (
     commands: new Map([['leaderboard', leaderboard]]),
   });
   const registry = {
-    economy: { commands: [{ name: 'leaderboard global wallet / networth / stocks', description: 'Global economy rankings' }] },
     tracking: { commands: [
       { name: 'leaderboard messages', description: 'Message leaderboard' },
       { name: 'leaderboard invites', description: 'Invite leaderboard' },
