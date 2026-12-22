@@ -42,6 +42,44 @@ test('localization interpolates translated strings and falls back to English', (
         'Something went wrong while running this command.');
 });
 
+test('shared payload localization translates exact and interpolated command strings', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    assert.equal(
+        localization.translateText('fil', 'This command is restricted to Kona developers.'),
+        'Ang command na ito ay para lamang sa mga developer ng Kona.'
+    );
+    assert.equal(
+        localization.translateText('fil', 'The command **vanity** is currently locked by the owner.'),
+        'Naka-lock ng owner ang command na **vanity**.'
+    );
+});
+
+test('shared payload localization traverses Components V2 builder JSON', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    class TextDisplayBuilder {
+        toJSON() { return { type: 10, content: 'This user is on the ignored list.' }; }
+    }
+    const payload = localization.localizePayload({ components: [new TextDisplayBuilder()] }, 'fil');
+    assert.equal(payload.components[0].content, 'Nasa ignore list ang user na ito.');
+});
+
+test('localized response wrapper restores the original reply method', async () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    const target = { reply(payload) { this.lastPayload = payload; return payload; } };
+    const original = target.reply;
+    const restore = localization.wrapLocalizedResponses(target, 'fil', ['reply']);
+    target.reply({ content: 'This command is restricted to Kona developers.' });
+    assert.equal(target.lastPayload.content, 'Ang command na ito ay para lamang sa mga developer ng Kona.');
+    restore();
+    assert.equal(target.reply, original);
+});
+
 test('guild language cache avoids repeated database reads and can be invalidated', async () => {
     let reads = 0;
     const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
