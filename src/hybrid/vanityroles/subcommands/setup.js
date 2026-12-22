@@ -177,6 +177,7 @@ module.exports = {
 
                             
                             await insertOrUpdateConfig(guild.id, selectedRole, vanityCode);
+                            require('../../../gateway/trackVanityRoles').clearConfigCache(guild.id);
 
                             const successContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
                                 .addTextDisplayComponents(
