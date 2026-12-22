@@ -1,8 +1,3 @@
-// © Author: itsfizys
-// https://discord.gg/aerox
-
-
-
 const {
     ContainerBuilder,
     TextDisplayBuilder,
@@ -10,231 +5,111 @@ const {
     ActionRowBuilder,
     StringSelectMenuBuilder,
     StringSelectMenuOptionBuilder,
-    ButtonBuilder,
-    ButtonStyle,
     MessageFlags,
     SeparatorSpacingSize,
     PermissionFlagsBits,
-    ModalBuilder,
-    TextInputBuilder,
-    TextInputStyle
 } = require('discord.js');
 const { insertOrUpdateConfig, getConfig } = require('../../../data/vanityRoles');
 
 module.exports = {
-    async execute(interactionOrMessage, args = []) {
+    async execute(interactionOrMessage) {
         try {
-            const isSlashCommand = interactionOrMessage.isCommand && interactionOrMessage.isCommand();
-            const message = isSlashCommand ? interactionOrMessage : interactionOrMessage;
-            const guild = message.guild;
-            const userId = isSlashCommand ? message.user.id : message.author.id;
+            const isSlashCommand = Boolean(interactionOrMessage.isChatInputCommand?.() || interactionOrMessage.isCommand?.());
+            const guild = interactionOrMessage.guild;
+            if (!guild) {
+                const container = new ContainerBuilder().setAccentColor(0x2B2D31)
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Server Only\nThis command can only be used in a server.'));
+                return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true });
+            }
 
+            const userId = isSlashCommand ? interactionOrMessage.user.id : interactionOrMessage.author.id;
             const existing = await getConfig(guild.id);
             if (existing) {
                 const container = new ContainerBuilder().setAccentColor(0x2B2D31)
                     .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Already Configured'))
                     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
-                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('> Use `vanity config` to modify or `vanity reset` to start over.'));
-                return message.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true });
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('> Use `vanity config` to view the current role or `vanity reset` to start over.'));
+                return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true });
             }
 
-            
-            if (!guild.members.me.permissions.has(PermissionFlagsBits.ManageRoles)) {
-                const errorContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
-                    .addTextDisplayComponents(
-                        new TextDisplayBuilder().setContent("# Permission Denied\nI need the ManageRoles permission to set up vanity roles")
-                    )
-                    .addSeparatorComponents(
-                        new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
-                    )
-                    .addTextDisplayComponents(
-                        new TextDisplayBuilder().setContent("Please grant me this permission and try again.")
-                    );
-                
-                return message.reply({
-                    components: [errorContainer],
-                    flags: MessageFlags.IsComponentsV2,
-                    ephemeral: true
-                });
+            const botMember = guild.members.me || await guild.members.fetchMe();
+            if (!botMember.permissions.has(PermissionFlagsBits.ManageRoles)) {
+                const container = new ContainerBuilder().setAccentColor(0x2B2D31)
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Permission Denied\nI need the Manage Roles permission to configure Guild Tag roles.'));
+                return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true });
             }
 
-            
             const roles = guild.roles.cache
-                .filter(role => 
-                    role.id !== guild.id && 
-                    !role.managed && 
-                    role.position < guild.members.me.roles.highest.position
-                )
+                .filter(role => role.id !== guild.id && !role.managed && role.position < botMember.roles.highest.position)
                 .sort((a, b) => b.position - a.position)
                 .first(25);
 
-            if (roles.length === 0) {
-                const errorContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
-                    .addTextDisplayComponents(
-                        new TextDisplayBuilder().setContent("### No Available Roles")
-                    )
-                    .addSeparatorComponents(
-                        new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
-                    )
-                    .addTextDisplayComponents(
-                        new TextDisplayBuilder().setContent("> Create a role below the bot's highest role\n> The role must not be managed by an app")
-                    );
-                
-                return message.reply({
-                    components: [errorContainer],
-                    flags: MessageFlags.IsComponentsV2,
-                    ephemeral: true
-                });
+            if (!roles.length) {
+                const container = new ContainerBuilder().setAccentColor(0x2B2D31)
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('### No Available Roles'))
+                    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('> Create a role below the bot\'s highest role.\n> The role must not be managed by an app.'));
+                return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true });
             }
 
-            
-            const roleSelectMenu = new StringSelectMenuBuilder()
+            const roleSelect = new StringSelectMenuBuilder()
                 .setCustomId('vr_role_select')
-                .setPlaceholder('Select the role to grant')
-                .addOptions(
-                    roles.map(role => 
-                        new StringSelectMenuOptionBuilder()
-                            .setLabel(role.name)
-                            .setDescription(`Grant when vanity code is in status`)
-                            .setValue(role.id)
-                    )
-                );
+                .setPlaceholder('Select the Guild Tag reward role')
+                .addOptions(roles.map(role => new StringSelectMenuOptionBuilder()
+                    .setLabel(role.name)
+                    .setDescription('Grant when a member enables this server Guild Tag')
+                    .setValue(role.id)));
 
-            const setupContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent("# Vanity Roles Setup\nGrant role when vanity code appears in user status")
-                )
-                .addSeparatorComponents(
-                    new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
-                )
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent("**Step 1:** Select which role to grant")
-                )
-                .addActionRowComponents(
-                    new ActionRowBuilder().addComponents(roleSelectMenu)
-                )
-                .addSeparatorComponents(
-                    new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(false)
-                )
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent("**Step 2:** Set the vanity code (next)")
-                )
-                .addSeparatorComponents(
-                    new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
-                )
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent("**How it works**\n- Detects: discord.gg/vanitycode, .gg/vanitycode, /vanitycode\n- Grants role when found in status\n- Removes role when status is cleared")
-                );
+            const container = new ContainerBuilder().setAccentColor(0x2B2D31)
+                .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Guild Tag Role Setup\nChoose the role Kona should grant to members using this server as their Discord Guild Tag.'))
+                .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+                .addTextDisplayComponents(new TextDisplayBuilder().setContent('**Select the reward role**'))
+                .addActionRowComponents(new ActionRowBuilder().addComponents(roleSelect))
+                .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+                .addTextDisplayComponents(new TextDisplayBuilder().setContent('**How it works**\n- Grants the selected role when a member enables this server as their Guild Tag.\n- Removes the role when they disable or switch away from this server.\n- Roles assigned manually are not removed by this system.'));
 
-            const msg = await message.reply({
-                components: [setupContainer],
-                flags: MessageFlags.IsComponentsV2
+            const msg = await interactionOrMessage.reply({
+                components: [container],
+                flags: MessageFlags.IsComponentsV2,
+                fetchReply: true,
             });
 
-            let selectedRole = null;
-
-            
             const collector = msg.createMessageComponentCollector({
-                filter: (interaction) => interaction.user.id === userId,
-                time: 300000 
+                filter: interaction => interaction.user.id === userId,
+                time: 300000,
+                max: 1,
             });
 
-            collector.on('collect', async (interaction) => {
+            collector.on('collect', async interaction => {
+                if (interaction.customId !== 'vr_role_select') return;
                 try {
-                    if (interaction.customId === 'vr_role_select') {
-                        selectedRole = interaction.values[0];
-                        
-                        
-                        const modal = new ModalBuilder()
-                            .setCustomId('vr_code_modal')
-                            .setTitle('Vanity Code');
+                    const roleId = interaction.values[0];
+                    await insertOrUpdateConfig(guild.id, roleId, guild.id);
 
-                        const codeInput = new TextInputBuilder()
-                            .setCustomId('code_input')
-                            .setLabel('Enter the vanity code')
-                            .setPlaceholder('e.g., "coolserver" for discord.gg/coolserver')
-                            .setStyle(TextInputStyle.Short)
-                            .setRequired(true)
-                            .setMaxLength(50);
-
-                        modal.addComponents(new ActionRowBuilder().addComponents(codeInput));
-
-                        try {
-                            await interaction.showModal(modal);
-                        } catch (error) {
-                            console.error('Modal error:', error);
-                            return;
-                        }
-
-                        
-                        try {
-                            const modalSubmit = await interaction.awaitModalSubmit({
-                                time: 300000
-                            });
-
-                            const vanityCode = modalSubmit.fields.getTextInputValue('code_input').toLowerCase().trim();
-
-                            
-                            await insertOrUpdateConfig(guild.id, selectedRole, vanityCode);
-
-                            const successContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
-                                .addTextDisplayComponents(
-                                    new TextDisplayBuilder().setContent(`### Setup Complete`)
-                                )
-                                .addSeparatorComponents(
-                                    new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
-                                )
-                                .addTextDisplayComponents(
-                                    new TextDisplayBuilder().setContent(
-                                        `**Role:** <@&${selectedRole}>\n` +
-                                        `**Vanity Code:** ${vanityCode}\n` +
-                                        `> Users with "${vanityCode}" in their status will receive the role automatically`
-                                    )
-                                );
-
-                            await modalSubmit.reply({
-                                components: [successContainer],
-                                flags: MessageFlags.IsComponentsV2
-                            });
-
-                            collector.stop();
-                        } catch (error) {
-                            if (error.code !== 'InteractionCollectorError') {
-                                console.error('Modal error:', error);
-                            }
-                        }
-                    }
+                    const success = new ContainerBuilder().setAccentColor(0x2B2D31)
+                        .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Guild Tag Role Configured'))
+                        .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
+                        .addTextDisplayComponents(new TextDisplayBuilder().setContent(
+                            `**Reward Role:** <@&${roleId}>\n\nKona will grant this role when a member enables **${guild.name}** as their Discord Guild Tag, and remove it when they switch away or disable it.`
+                        ));
+                    await interaction.update({ components: [success], flags: MessageFlags.IsComponentsV2 });
+                    collector.stop('configured');
                 } catch (error) {
-                    console.error('Setup error:', error);
+                    console.error('[VANITY_ROLES] Setup selection failed:', error);
+                    const failed = new ContainerBuilder().setAccentColor(0x2B2D31)
+                        .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Setup Failed\nKona could not save the Guild Tag role configuration. Please try again.'));
+                    if (interaction.deferred || interaction.replied) {
+                        await interaction.followUp({ components: [failed], flags: MessageFlags.IsComponentsV2, ephemeral: true }).catch(() => {});
+                    } else {
+                        await interaction.update({ components: [failed], flags: MessageFlags.IsComponentsV2 }).catch(() => {});
+                    }
                 }
             });
-
-            collector.on('end', () => {
-                
-            });
-
         } catch (error) {
-            console.error('Setup command error:', error);
-            const { ContainerBuilder, TextDisplayBuilder, MessageFlags } = require('discord.js');
-            const errorContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent("# Error\nFailed to setup vanity roles")
-                );
-            
-            return interactionOrMessage.reply({
-                components: [errorContainer],
-                flags: MessageFlags.IsComponentsV2,
-                ephemeral: true
-            });
+            console.error('[VANITY_ROLES] Setup command error:', error);
+            const container = new ContainerBuilder().setAccentColor(0x2B2D31)
+                .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Error\nFailed to set up Guild Tag roles.'));
+            return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true }).catch(() => {});
         }
-    }
+    },
 };
-
-/**
- * Project: Melon
- * Author: itsfizys (Aegis)
- * Organization: AeroX Development
- * GitHub: https://github.com/itsfizys
- * License: Custom
- * © 2026 AeroX Development. All rights reserved.
- */
