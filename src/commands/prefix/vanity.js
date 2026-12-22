@@ -3,7 +3,7 @@
 
 module.exports = {
     name: 'vanity',
-    description: 'Show vanity roles commands',
+    description: 'Show Discord Guild Tag role commands',
     aliases: [],
     async execute(message, args) {
         if (!args || !args.length) {
