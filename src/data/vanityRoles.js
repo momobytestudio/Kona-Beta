@@ -19,12 +19,11 @@ async function initializeDatabase() {
     `);
 }
 
-// Keep the legacy NOT NULL vanityCode column compatible; Guild Tag mode stores the target guild ID there.
-const insertOrUpdateConfig = (guildId, roleId, guildTagId) =>
+const insertOrUpdateConfig = (guildId, roleId, vanityCode) =>
     run(
         `INSERT INTO vanity_role_config ("guildId", "roleId", "vanityCode") VALUES ($1, $2, $3)
          ON CONFLICT("guildId") DO UPDATE SET "roleId" = $2, "vanityCode" = $3`,
-        [guildId, roleId, guildTagId]
+        [guildId, roleId, vanityCode]
     );
 
 const getConfig = (guildId) =>
