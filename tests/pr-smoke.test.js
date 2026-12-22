@@ -64,6 +64,15 @@ test('shared payload localization translates exact and interpolated command stri
     );
 });
 
+test('user and server information labels use the selected language', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    assert.equal(localization.translateText('ja', 'Basic Information'), '基本情報');
+    assert.equal(localization.translateText('es', 'Server Roles'), 'Roles del servidor');
+    assert.equal(localization.translateText('fil', "doesn't have a banner set."), 'walang nakatakdang banner.');
+});
+
 test('common command status phrases are translated in all ten languages', () => {
     const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
         GuildLanguage: { findOne: async () => null }
