@@ -31,7 +31,7 @@ module.exports = {
             subcommand
                 .setName('invites')
                 .setDescription('View invite leaderboard')
-        )
+        ),
 
     async execute(interactionOrMessage, args = []) {
         try {
