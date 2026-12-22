@@ -42,6 +42,14 @@ test('localization interpolates translated strings and falls back to English', (
         'Something went wrong while running this command.');
 });
 
+test('longer help and Guild Tag phrases win over shorter word translations', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    assert.equal(localization.translateText('ja', 'Guild Tag Role Setup'), 'Guild Tag ロール設定');
+    assert.equal(localization.translateText('fil', 'Guild Tag Role Setup'), 'Pag-setup ng Guild Tag Role');
+});
+
 test('shared payload localization translates exact and interpolated command strings', () => {
     const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
         GuildLanguage: { findOne: async () => null }
