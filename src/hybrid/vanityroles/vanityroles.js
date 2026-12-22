@@ -10,26 +10,26 @@ const path = require('path');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('vanity')
-        .setDescription('Manage vanity roles that grant when users display vanity code in status')
+        .setDescription('Manage reward roles for members using this server's Discord Guild Tag')
         .addSubcommand(subcommand =>
             subcommand
                 .setName('setup')
-                .setDescription('Configure vanity roles for your server')
+                .setDescription('Configure the Guild Tag reward role for your server')
         )
         .addSubcommand(subcommand =>
             subcommand
                 .setName('config')
-                .setDescription('View vanity roles configuration')
+                .setDescription('View the Guild Tag reward role configuration')
         )
         .addSubcommand(subcommand =>
             subcommand
                 .setName('reset')
-                .setDescription('Reset all vanity role data')
+                .setDescription('Reset the Guild Tag reward role configuration')
         ),
 
     name: 'vanity',
     aliases: [],
-    description: 'Manage vanity roles',
+    description: 'Manage Discord Guild Tag reward roles',
 
     async execute(interactionOrMessage, args = []) {
         const isSlashCommand = interactionOrMessage.isCommand && interactionOrMessage.isCommand();
@@ -46,7 +46,7 @@ module.exports = {
                 const { ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, MessageFlags } = require('discord.js');
                 const container = new ContainerBuilder().setAccentColor(0x2B2D31)
                     .addTextDisplayComponents(
-                        new TextDisplayBuilder().setContent('# Vanity Roles Commands')
+                        new TextDisplayBuilder().setContent('# Guild Tag Role Commands')
                     )
                     .addSeparatorComponents(
                         new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
@@ -54,13 +54,13 @@ module.exports = {
                     .addTextDisplayComponents(
                         new TextDisplayBuilder().setContent(
                             'Available subcommands:\n' +
-                            '- vanity setup - Configure role granting\n' +
-                            '- vanity config - View configuration\n' +
-                            '- vanity reset - Delete all data\n\n' +
+                            '- vanity setup - Configure the reward role\n' +
+                            '- vanity config - View the current configuration\n' +
+                            '- vanity reset - Delete the configuration and tracking data\n\n' +
                             'Features:\n' +
-                            '- Grants role when user has vanity code in status\n' +
-                            '- Detects: discord.gg/vanitycode, .gg/vanitycode, /vanitycode\n' +
-                            '- Removes role when status is cleared'
+                            '- Grants the role when a member enables this server as their Discord Guild Tag\n' +
+                            '- Removes the role when they disable the tag or switch to another server\n' +
+                            '- Leaves manually assigned roles untouched'
                         )
                     );
                 
