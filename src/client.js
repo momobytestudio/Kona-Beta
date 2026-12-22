@@ -65,8 +65,6 @@ process.on('uncaughtException', async (error) => {
   client.commands = new Collection();
   client.prefixCommands = new Collection();
 
-  const { initializeMusic } = require('./music');
-  client.distube = initializeMusic(client);
 
   if (!process.env.SHELL) process.env.SHELL = '/bin/bash';
 
