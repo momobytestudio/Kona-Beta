@@ -64,6 +64,25 @@ test('shared payload localization translates exact and interpolated command stri
     );
 });
 
+test('slash command and option descriptions receive Discord locale maps', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    const option = {
+        description: 'The user to get information about',
+        options: [],
+        setDescriptionLocalizations(value) { this.localizations = value; }
+    };
+    const command = {
+        description: 'Shows detailed information about a user',
+        options: [option],
+        setDescriptionLocalizations(value) { this.localizations = value; }
+    };
+    localization.applyCommandLocalizations(command);
+    assert.equal(command.localizations['ja'], 'ユーザーの詳細情報を表示します');
+    assert.equal(option.localizations['es-ES'], 'El usuario del que quieres obtener información');
+});
+
 test('ping and bot information metric labels are localized', () => {
     const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
         GuildLanguage: { findOne: async () => null }
