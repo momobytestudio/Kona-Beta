@@ -75,7 +75,12 @@ async function reconcileMember(member) {
         if (!currentlyHasRole) {
             await member.roles.add(role, 'Member enabled this server as their Discord Guild Tag');
             if (!isTracked) {
-                await addVanityUser(member.guild.id, member.id);
+                try {
+                    await addVanityUser(member.guild.id, member.id);
+                } catch (error) {
+                    await member.roles.remove(role, 'Rollback: Guild Tag tracking could not be saved').catch(() => {});
+                    throw error;
+                }
             }
         }
         return;
