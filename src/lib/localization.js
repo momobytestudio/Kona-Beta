@@ -705,7 +705,7 @@ function localizePayload(payload, language) {
     return localized;
 }
 
-function wrapLocalizedResponses(target, language, methods = ['reply', 'editReply', 'followUp', 'update']) {
+function wrapLocalizedResponses(target, language, methods = ['reply', 'editReply', 'followUp', 'update', 'showModal']) {
     if (!target || typeof target !== 'object') return () => {};
     const originals = new Map();
     for (const method of methods) {
