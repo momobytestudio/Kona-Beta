@@ -35,7 +35,7 @@ module.exports = {
                 ))
                 .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(false))
                 .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-                    '**How it works**\n- Grants the role when the configured invite code appears in a member's custom profile status.\n- Removes the role when the code is removed from their status.\n- Roles assigned manually are not removed by this system.'
+                    `**How it works**\n- Grants the role when the configured invite code appears in a member's custom profile status.\n- Removes the role when the code is removed from their status.\n- Roles assigned manually are not removed by this system.`
                 ));
 
             return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true });
