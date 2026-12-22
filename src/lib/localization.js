@@ -419,7 +419,6 @@ function translateText(language, text) {
     for (const [key, template] of Object.entries(STRINGS.en)) {
         if (template === text) return translate(language, key);
         if (typeof template !== 'string' || !template.includes('{')) continue;
-
         const vars = {};
         let templateCursor = 0;
         let textCursor = 0;
@@ -449,22 +448,17 @@ function translateText(language, text) {
     return text;
 }
 
-const LOCALIZABLE_FIELDS = new Set([
-    'content', 'title', 'description', 'label', 'placeholder',
-    'text', 'footer', 'author', 'name', 'value'
-]);
+const LOCALIZABLE_FIELDS = new Set(['content', 'title', 'description', 'label', 'placeholder', 'text', 'footer', 'author', 'name', 'value']);
 
 function localizePayload(payload, language) {
     if (typeof payload === 'string') return translateText(language, payload);
     if (Array.isArray(payload)) return payload.map(item => localizePayload(item, language));
     if (!payload || typeof payload !== 'object') return payload;
-
     let source = payload;
     if (typeof payload.toJSON === 'function') {
         try { source = payload.toJSON(); } catch { source = payload; }
     }
     if (Array.isArray(source)) return source.map(item => localizePayload(item, language));
-
     const localized = {};
     for (const [key, value] of Object.entries(source)) {
         localized[key] = LOCALIZABLE_FIELDS.has(key) && typeof value === 'string'
@@ -485,79 +479,8 @@ function wrapLocalizedResponses(target, language, methods = ['reply', 'editReply
             target[method] = function (payload, ...args) {
                 return original.call(this, localizePayload(payload, language), ...args);
             };
-        } catch {
-            originals.delete(method);
-        }
+        } catch { originals.delete(method); }
     }
-    return () => {
-        for (const [method, original] of originals) {
-            try { target[method] = original; } catch {}
-        }
-    };
-}
-function clearGuildLanguageCache(guildId) {')
-            .replace(/\\{(\\w+)\\}/g, (_, name) => {
-                names.push(name);
-                return '([\\s\\S]*?)';
-            });
-        const match = text.match(new RegExp('^' + pattern + '
-    if (guildId) languageCache.delete(guildId);
-    else languageCache.clear();
-}
-
-module.exports = { LANGUAGES, STRINGS, translate, translateText, localizePayload, wrapLocalizedResponses, getGuildLanguage, clearGuildLanguageCache };
-));
-        if (!match) continue;
-
-        const vars = {};
-        names.forEach((name, index) => { vars[name] = match[index + 1]; });
-        return translate(language, key, vars);
-    }
-    return text;
-}
-
-const LOCALIZABLE_FIELDS = new Set([
-    'content', 'title', 'description', 'label', 'placeholder',
-    'text', 'footer', 'author', 'name', 'value'
-]);
-
-function localizePayload(payload, language) {
-    if (typeof payload === 'string') return translateText(language, payload);
-    if (Array.isArray(payload)) return payload.map(item => localizePayload(item, language));
-    if (!payload || typeof payload !== 'object') return payload;
-
-    let source = payload;
-    if (typeof payload.toJSON === 'function') {
-        try { source = payload.toJSON(); } catch { source = payload; }
-    }
-
-    if (Array.isArray(source)) return source.map(item => localizePayload(item, language));
-    const localized = {};
-    for (const [key, value] of Object.entries(source)) {
-        localized[key] = LOCALIZABLE_FIELDS.has(key) && typeof value === 'string'
-            ? translateText(language, value)
-            : localizePayload(value, language);
-    }
-    return localized;
-}
-
-function wrapLocalizedResponses(target, language, methods = ['reply', 'editReply', 'followUp', 'update']) {
-    if (!target || typeof target !== 'object') return () => {};
-    const originals = new Map();
-
-    for (const method of methods) {
-        if (typeof target[method] !== 'function') continue;
-        const original = target[method];
-        originals.set(method, original);
-        try {
-            target[method] = function (payload, ...args) {
-                return original.call(this, localizePayload(payload, language), ...args);
-            };
-        } catch {
-            originals.delete(method);
-        }
-    }
-
     return () => {
         for (const [method, original] of originals) {
             try { target[method] = original; } catch {}
@@ -570,4 +493,4 @@ function clearGuildLanguageCache(guildId) {
     else languageCache.clear();
 }
 
-module.exports = { LANGUAGES, STRINGS, translate, getGuildLanguage, clearGuildLanguageCache };
+module.exports = { LANGUAGES, STRINGS, translate, translateText, localizePayload, wrapLocalizedResponses, getGuildLanguage, clearGuildLanguageCache };
