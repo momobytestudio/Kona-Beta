@@ -35,7 +35,7 @@ module.exports = {
                 ))
                 .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(false))
                 .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-                    '**How it works**\n- Grants the role when a member enables this server as their Discord Guild Tag.\n- Removes the role when they disable it or switch to another server.\n- Does not remove manually assigned roles.'
+                    '**How it works**\n- Grants the role when a member enables this server as their Discord Guild Tag.\n- Removes the role when they disable it or switch to another server.\n- Roles assigned manually are not removed by this system.'
                 ));
 
             return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true });
