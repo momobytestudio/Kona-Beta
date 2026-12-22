@@ -100,6 +100,23 @@ test('disabling the Guild Tag removes only a role previously tracked by Kona', a
     assert.equal(state.tracked.has('user-2'), false);
 });
 
+test('manually assigned reward roles are not tracked or removed', async () => {
+    const state = {
+        userId: 'user-manual',
+        config: { roleId: 'role-1' },
+        profileData: { primary_guild: { identity_guild_id: 'guild-1', identity_enabled: false, tag: 'OTHER' } },
+        profileRequests: 0,
+        configReads: 0,
+        tracked: new Set(),
+        initialRoles: ['role-1']
+    };
+    const tracker = loadTracker(state);
+    const member = makeMember(state);
+    await tracker.execute(null, member);
+    assert.equal(member.currentRoles.has('role-1'), true);
+    assert.equal(state.tracked.has('user-manual'), false);
+});
+
 test('unconfigured guilds do not call the Discord profile endpoint', async () => {
     const state = {
         userId: 'user-3',
