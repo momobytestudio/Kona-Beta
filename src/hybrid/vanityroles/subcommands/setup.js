@@ -46,10 +46,10 @@ module.exports = {
 
             const roleSelect = new StringSelectMenuBuilder()
                 .setCustomId('vr_role_select')
-                .setPlaceholder('Select the Guild Tag reward role')
+                .setPlaceholder('Select the reward role')
                 .addOptions(roles.map(role => new StringSelectMenuOptionBuilder()
                     .setLabel(role.name)
-                    .setDescription('Grant when a member enables this server Guild Tag')
+                    .setDescription('Grants the selected role when a member enables this server as their Guild Tag.')
                     .setValue(role.id)));
 
             const container = new ContainerBuilder().setAccentColor(0x2B2D31)
