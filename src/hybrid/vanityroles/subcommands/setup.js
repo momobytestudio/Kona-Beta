@@ -68,11 +68,15 @@ module.exports = {
                 .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
                 .addTextDisplayComponents(new TextDisplayBuilder().setContent('**How it works**\n- Grants the selected role when a member enables this server as their Guild Tag.\n- Removes the role when they disable or switch away from this server.\n- Roles assigned manually are not removed by this system.'));
 
-            const msg = await interactionOrMessage.reply({
+            const replyResult = await interactionOrMessage.reply({
                 components: [container],
                 flags: MessageFlags.IsComponentsV2,
                 fetchReply: true,
             });
+            // Prefix replies return a Message; slash replies may return an interaction response.
+            const msg = isSlashCommand
+                ? await interactionOrMessage.fetchReply()
+                : replyResult;
 
             const collector = msg.createMessageComponentCollector({
                 filter: interaction => interaction.user.id === userId,
