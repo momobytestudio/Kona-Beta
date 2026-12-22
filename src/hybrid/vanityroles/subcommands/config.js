@@ -15,7 +15,7 @@ module.exports = {
 
             if (!config) {
                 const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('# No Configuration\nGuild Tag roles are not set up for this server.'))
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent('# No Configuration\nVanity roles are not set up for this server.'))
                     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
                     .addTextDisplayComponents(new TextDisplayBuilder().setContent('Run `vanity setup` to get started.'));
                 return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true });
@@ -28,21 +28,21 @@ module.exports = {
             const timestamp = Math.floor(Number(config.createdAt) || Math.floor(Date.now() / 1000));
 
             const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-                .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Guild Tag Role Configuration'))
+                .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Vanity Roles Configuration'))
                 .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
                 .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-                    `**Reward Role:** ${roleName}\n**Members tracked:** ${count}\n**Configured:** <t:${timestamp}:d>`
+                    `**Reward Role:** ${roleName}\n**Vanity Code:** ${config.vanityCode}\n**Members tracked:** ${count}\n**Configured:** <t:${timestamp}:d>`
                 ))
                 .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(false))
                 .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-                    '**How it works**\n- Grants the role when a member enables this server as their Discord Guild Tag.\n- Removes the role when they disable it or switch to another server.\n- Roles assigned manually are not removed by this system.'
+                    '**How it works**\n- Grants the role when the configured invite code appears in a member's custom profile status.\n- Removes the role when the code is removed from their status.\n- Roles assigned manually are not removed by this system.'
                 ));
 
             return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true });
         } catch (error) {
             console.error('[VANITY_ROLES] Config command error:', error);
             const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-                .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Error\nFailed to retrieve the Guild Tag role configuration.'));
+                .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Error\nFailed to retrieve the vanity code role configuration.'));
             return interactionOrMessage.reply({ components: [container], flags: MessageFlags.IsComponentsV2, ephemeral: true }).catch(() => {});
         }
     }
