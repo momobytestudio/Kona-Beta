@@ -454,10 +454,16 @@ function localizePayload(payload, language) {
     if (typeof payload === 'string') return translateText(language, payload);
     if (Array.isArray(payload)) return payload.map(item => localizePayload(item, language));
     if (!payload || typeof payload !== 'object') return payload;
+    if (typeof Buffer !== 'undefined' && Buffer.isBuffer(payload)) return payload;
+
     let source = payload;
-    if (typeof payload.toJSON === 'function') {
+    if (typeof payload.toJSON === 'function' && /Builder$/.test(payload.constructor?.name || '')) {
         try { source = payload.toJSON(); } catch { source = payload; }
+    } else {
+        const prototype = Object.getPrototypeOf(payload);
+        if (prototype !== Object.prototype && prototype !== null) return payload;
     }
+
     if (Array.isArray(source)) return source.map(item => localizePayload(item, language));
     const localized = {};
     for (const [key, value] of Object.entries(source)) {
