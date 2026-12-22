@@ -10,7 +10,7 @@ const path = require('path');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('vanity')
-        .setDescription('Manage reward roles for members using this server's Discord Guild Tag')
+        .setDescription("Manage reward roles for members using this server's Discord Guild Tag")
         .addSubcommand(subcommand =>
             subcommand
                 .setName('setup')
