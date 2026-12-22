@@ -9,7 +9,7 @@ module.exports = {
         if (!args || !args.length) {
             return require('../../lib/helpMenu').sendHelp('vanity', message);
         }
-        const hybrid = require('../hybrid/vanityroles/vanityroles');
+        const hybrid = require('../../hybrid/vanityroles/vanityroles');
         if (hybrid && hybrid.execute) {
             return hybrid.execute(message, args);
         }
