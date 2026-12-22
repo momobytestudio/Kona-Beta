@@ -53,7 +53,7 @@ module.exports = {
                     .setValue(role.id)));
 
             const container = new ContainerBuilder().setAccentColor(0x2B2D31)
-                .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Guild Tag Role Setup\nChoose the role Kona should grant to members using this server as their Discord Guild Tag. Running setup again replaces the current reward role.'))
+                .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Guild Tag Role Setup\nSelect the reward role for this server. Running setup again replaces the current reward role.'))
                 .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
                 .addTextDisplayComponents(new TextDisplayBuilder().setContent('**Select the reward role**'))
                 .addActionRowComponents(new ActionRowBuilder().addComponents(roleSelect))
@@ -114,7 +114,7 @@ module.exports = {
                         .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Guild Tag Role Configured'))
                         .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
                         .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-                            `**Reward Role:** <@&${roleId}>\n\nKona will grant this role when a member enables **${guild.name}** as their Discord Guild Tag, and remove it when they switch away or disable it.\n\nExisting members may need to toggle their Guild Tag or rejoin for Discord to send the member update.`
+                            `**Reward Role:** <@&${roleId}>\n\nGrants the selected role when a member enables this server as their Guild Tag.\nRemoves the role when they disable or switch away from this server.\n\nExisting members may need to toggle their Guild Tag or rejoin for Discord to send the member update.`
                         ));
                     await interaction.update({ components: [success], flags: MessageFlags.IsComponentsV2 });
                     collector.stop('configured');
