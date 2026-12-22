@@ -1,101 +1,101 @@
-
-
-
 const { Events } = require('discord.js');
-const { getAll } = require('../data/pg');
+const axios = require('axios');
+const config = require('../config');
+const { getAll, run } = require('../data/pg');
 const { addVanityUser, hasVanityRole } = require('../data/vanityRoles');
-const { run } = require('../data/pg');
 
-let vanityConfigCache = null;
-let vanityConfigCacheTs = 0;
-const VANITY_CONFIG_TTL = 60000;
+const profileCache = new Map();
+const PROFILE_CACHE_TTL = 30_000;
+const REQUEST_TIMEOUT = 8_000;
 
-const vanityRoleCache = new Map();
-const VANITY_ROLE_TTL = 15000;
+async function fetchPrimaryGuild(userId) {
+    const cached = profileCache.get(userId);
+    if (cached && Date.now() - cached.at < PROFILE_CACHE_TTL) return cached.value;
 
-async function getVanityConfigs() {
-    if (vanityConfigCache && Date.now() - vanityConfigCacheTs < VANITY_CONFIG_TTL) {
-        return vanityConfigCache;
+    const response = await axios.get(`https://discord.com/api/v10/users/${userId}/profile`, {
+        headers: { Authorization: `Bot ${config.DISCORD_TOKEN}` },
+        params: { with_mutual_guilds: false, with_mutual_friends: false },
+        timeout: REQUEST_TIMEOUT,
+        validateStatus: status => status >= 200 && status < 500,
+    });
+
+    if (response.status !== 200) {
+        throw new Error(`Discord profile API returned HTTP ${response.status}`);
     }
-    const configs = await getAll('SELECT * FROM vanity_role_config');
-    vanityConfigCache = configs || [];
-    vanityConfigCacheTs = Date.now();
-    return vanityConfigCache;
+
+    const profile = response.data;
+    const primaryGuild = profile?.clan || profile?.primary_guild || null;
+    profileCache.set(userId, { value: primaryGuild, at: Date.now() });
+
+    if (profileCache.size > 5000) {
+        const now = Date.now();
+        for (const [id, entry] of profileCache) {
+            if (now - entry.at >= PROFILE_CACHE_TTL) profileCache.delete(id);
+        }
+    }
+
+    return primaryGuild;
 }
 
-async function getCachedHasVanityRole(guildId, userId) {
-    const key = `${guildId}:${userId}`;
-    const entry = vanityRoleCache.get(key);
-    if (entry && Date.now() - entry.ts < VANITY_ROLE_TTL) return entry.val;
-    const result = await hasVanityRole(guildId, userId);
-    vanityRoleCache.set(key, { val: !!result, ts: Date.now() });
-    return !!result;
+async function getGuildConfig(guildId) {
+    const rows = await getAll(
+        'SELECT * FROM vanity_role_config WHERE "guildId" = $1 LIMIT 1',
+        [guildId]
+    );
+    return rows?.[0] || null;
 }
 
-function setVanityRoleCache(guildId, userId, val) {
-    vanityRoleCache.set(`${guildId}:${userId}`, { val, ts: Date.now() });
+async function reconcileMember(member) {
+    if (!member || member.user?.bot || !member.guild) return;
+
+    const [roleConfig, primaryGuild] = await Promise.all([
+        getGuildConfig(member.guild.id),
+        fetchPrimaryGuild(member.id),
+    ]);
+    if (!roleConfig) return;
+
+    const role = member.guild.roles.cache.get(roleConfig.roleId);
+    if (!role) return;
+
+    const hasGuildTag = Boolean(
+        primaryGuild &&
+        primaryGuild.identity_guild_id === member.guild.id &&
+        primaryGuild.identity_enabled === true
+    );
+    const isTracked = Boolean(await hasVanityRole(member.guild.id, member.id));
+    const currentlyHasRole = member.roles.cache.has(role.id);
+
+    if (hasGuildTag) {
+        if (!currentlyHasRole) {
+            await member.roles.add(role, 'Member enabled this server as their Discord Guild Tag');
+        }
+        if (!isTracked) {
+            await addVanityUser(member.guild.id, member.id);
+        }
+        return;
+    }
+
+    // Only remove roles Kona previously granted; manually assigned roles are left alone.
+    if (isTracked) {
+        if (currentlyHasRole) {
+            await member.roles.remove(role, 'Member no longer uses this server as their Discord Guild Tag');
+        }
+        await run(
+            'DELETE FROM vanity_role_users WHERE "guildId" = $1 AND "userId" = $2',
+            [member.guild.id, member.id]
+        );
+    }
 }
 
 module.exports = {
-    name: Events.PresenceUpdate,
-    async execute(oldPresence, newPresence) {
+    name: Events.GuildMemberUpdate,
+    async execute(oldMember, newMember) {
         try {
-            if (newPresence.user?.bot) return;
-
-            const allConfigs = await getVanityConfigs();
-            if (!allConfigs || allConfigs.length === 0) return;
-
-            const statusText = getStatusText(newPresence);
-
-            for (const config of allConfigs) {
-                const guild = newPresence.client.guilds.cache.get(config.guildId);
-                if (!guild) continue;
-
-                const member = guild.members.cache.get(newPresence.user.id);
-                if (!member) continue;
-
-                const role = guild.roles.cache.get(config.roleId);
-                if (!role) continue;
-
-                const hasVanity = checkVanityStatus(statusText, config.vanityCode);
-                const userHasRole = await getCachedHasVanityRole(config.guildId, member.id);
-
-                if (hasVanity && !userHasRole) {
-                    try {
-                        await member.roles.add(role, 'Vanity code detected in status');
-                        await addVanityUser(config.guildId, member.id);
-                        setVanityRoleCache(config.guildId, member.id, true);
-                    } catch (error) {
-                        console.error(`[VANITY] Failed to add role:`, error.message);
-                    }
-                } else if (!hasVanity && userHasRole) {
-                    await run('DELETE FROM vanity_role_users WHERE "guildId" = $1 AND "userId" = $2', [config.guildId, member.id]);
-                    setVanityRoleCache(config.guildId, member.id, false);
-                    try {
-                        await member.roles.remove(role, 'Vanity code no longer in status');
-                    } catch (error) {
-                        console.error(`[VANITY] Failed to remove role:`, error.message);
-                    }
-                }
-            }
+            await reconcileMember(newMember);
         } catch (error) {
-            console.error('[VANITY_ROLES] Error:', error.message);
+            console.error('[VANITY_ROLES] Failed to reconcile Guild Tag role:', error.message);
         }
-    }
+    },
+    // Exported for controlled reuse by tests or future maintenance tools.
+    reconcileMember,
 };
-
-function getStatusText(presence) {
-    if (!presence.activities || presence.activities.length === 0) return '';
-    return presence.activities.map(a => `${a.state || ''} ${a.name || ''}`).join(' ').toLowerCase();
-}
-
-function checkVanityStatus(statusText, vanityCode) {
-    const lowerCode = vanityCode.toLowerCase();
-    const patterns = [
-        `discord.gg/${lowerCode}`,
-        `.gg/${lowerCode}`,
-        `/${lowerCode}`
-    ];
-    return patterns.some(pattern => statusText.includes(pattern.toLowerCase()));
-}
-
