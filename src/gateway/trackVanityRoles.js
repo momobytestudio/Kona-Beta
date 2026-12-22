@@ -70,11 +70,13 @@ async function reconcileMember(member) {
     const currentlyHasRole = member.roles.cache.has(role.id);
 
     if (hasGuildTag) {
+        // Track only roles Kona actually grants. A role that was already assigned
+        // manually must remain untouched when the member later changes their tag.
         if (!currentlyHasRole) {
             await member.roles.add(role, 'Member enabled this server as their Discord Guild Tag');
-        }
-        if (!isTracked) {
-            await addVanityUser(member.guild.id, member.id);
+            if (!isTracked) {
+                await addVanityUser(member.guild.id, member.id);
+            }
         }
         return;
     }
