@@ -103,6 +103,7 @@ module.exports = {
                     }
 
                     await deleteConfig(guild.id);
+                    require('../../../gateway/trackVanityRoles').clearConfigCache(guild.id);
                     await deleteGuildData(guild.id);
 
                     const success = new ContainerBuilder().setAccentColor(0x2B2D31)
