@@ -32,22 +32,6 @@ module.exports = {
                 .setName('invites')
                 .setDescription('View invite leaderboard')
         )
-        .addSubcommand(subcommand =>
-            subcommand
-                .setName('global')
-                .setDescription('View global Kredits leaderboards')
-                .addStringOption(option =>
-                    option
-                        .setName('type')
-                        .setDescription('Choose the global economy ranking')
-                        .setRequired(true)
-                        .addChoices(
-                            { name: 'Wallet', value: 'wallet' },
-                            { name: 'Net Worth', value: 'networth' },
-                            { name: 'Stock Portfolio Value', value: 'stocks' }
-                        )
-                )
-        ),
 
     async execute(interactionOrMessage, args = []) {
         try {
@@ -88,7 +72,7 @@ module.exports = {
                         new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
                     )
                     .addTextDisplayComponents(
-                        new TextDisplayBuilder().setContent('Available subcommands: messages, invites, global')
+                        new TextDisplayBuilder().setContent('Available subcommands: messages, invites')
                     );
 
                 return interactionOrMessage.reply({
