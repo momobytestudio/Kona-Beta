@@ -274,6 +274,7 @@ function resolveCommandQuery(query, catalog, registry = {}) {
     }
     const nestedEntry = catalog.get(normalized);
     if (nestedEntry && !isExcludedCommand(nestedEntry.command, registry)) return { ...nestedEntry, lookupName: normalized };
+    if (getSlashOptions(entry.command).some(option => option.type === 1 || option.type === 2)) return null;
   }
 
   return { ...entry, lookupName: getCommandName(entry.command) };
