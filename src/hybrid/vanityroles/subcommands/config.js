@@ -31,7 +31,7 @@ module.exports = {
                 .addTextDisplayComponents(new TextDisplayBuilder().setContent('# Vanity Roles Configuration'))
                 .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
                 .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-                    `**Reward Role:** ${roleName}\n**Vanity Code:** ${config.vanityCode}\n**Members tracked:** ${count}\n**Configured:** <t:${timestamp}:d>`
+                    `**Reward Role:** ${roleName}\n**Vanity Code:** ${config.vanityCode}\n**Vanity Code:** ${config.vanityCode}\n**Members tracked:** ${count}\n**Configured:** <t:${timestamp}:d>`
                 ))
                 .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(false))
                 .addTextDisplayComponents(new TextDisplayBuilder().setContent(
