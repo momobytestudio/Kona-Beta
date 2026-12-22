@@ -6,7 +6,7 @@
 const { Events, MessageFlags, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize } = require('discord.js');
 const botLogger = require('../lib/botLogger');
 const { checkCooldown, storePendingReply, clearPendingReply } = require('../lib/cooldown');
-const { getGuildLanguage, translate } = require('../lib/localization');
+const { getGuildLanguage, translate, wrapLocalizedResponses } = require('../lib/localization');
 const { getTeamRole, isDeveloperRole, canUseTestTools } = require('../lib/teamAccess');
 const emojis = require('../emojis.json');
 
@@ -74,6 +74,7 @@ module.exports = {
     const serverLanguage = await getGuildLanguage(interaction.guildId);
     interaction.language = serverLanguage;
     interaction.t = (key, vars = {}) => translate(serverLanguage, key, vars);
+    wrapLocalizedResponses(interaction, serverLanguage);
 
     if (interaction.isChatInputCommand()) {
       const command = interaction.client.commands.get(interaction.commandName);
