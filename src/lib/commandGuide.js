@@ -3,13 +3,10 @@
 const OWNER_COMMAND_NAMES = new Set([
   'adminlock', 'commandlock', 'commandunlock', 'dbstatus', 'dm', 'errorlog', 'eval',
   'guildinvite', 'guildleave', 'kona', 'listservers', 'maintenance', 'noprefix',
-  'ownerhelp', 'premiumgrant', 'reboot', 'setstatus', 'team', 'rpgtest',
+  'ownerhelp', 'premiumgrant', 'reboot', 'setstatus', 'team',
 ]);
 
-const UNFINISHED_COMMAND_NAMES = new Set([
-  'economy', 'daily', 'weekly', 'work', 'inventory', 'shop', 'stocks',
-  'adventure', 'battle', 'collection', 'equipment', 'quests', 'summon', 'rpgtest',
-]);
+const UNFINISHED_COMMAND_NAMES = new Set();
 
 const PERMISSION_HINTS = {
   ban: ['Ban Members'],
@@ -107,7 +104,6 @@ function getSubcommand(command, name) {
 function findRegistryEntry(commandName, registry = {}) {
   const wanted = normalizeLookup(commandName);
   for (const [moduleKey, module] of Object.entries(registry)) {
-    if (moduleKey === 'economy' || moduleKey === 'rpg') continue;
     for (const item of module.commands || []) {
       const entryName = normalizeLookup(item.name);
       const firstToken = entryName.split(/[\s<[]/)[0];
@@ -121,14 +117,13 @@ function isExcludedCommand(command, registry = {}) {
   const name = getCommandName(command);
   const category = normalizeLookup(command?.category);
   if (!name || OWNER_COMMAND_NAMES.has(name) || OWNER_COMMAND_NAMES.has(name.split(' ')[0]) || UNFINISHED_COMMAND_NAMES.has(name) || UNFINISHED_COMMAND_NAMES.has(name.split(' ')[0]) || command?.ownerOnly || command?.developerOnly || command?.testerOnly) return true;
-  if (category.includes('economy') || category === 'rpg' || category === 'owner') return true;
+  if (category === 'owner') return true;
 
   const excluded = new Set();
   const allowed = new Set();
   for (const [moduleKey, module] of Object.entries(registry)) {
     for (const item of module.commands || []) {
       const firstToken = normalizeLookup(item.name).split(/[\s<[]/)[0];
-      if (moduleKey === 'economy' || moduleKey === 'rpg') excluded.add(firstToken);
       else allowed.add(firstToken);
     }
   }
@@ -142,7 +137,7 @@ function isExcludedSubcommand(command, subcommand, registry = {}) {
   const fullName = normalizeLookup(getCommandName(command) + ' ' + subcommand?.name);
   if (!fullName) return false;
 
-  for (const key of ['economy', 'rpg']) {
+  for (const key of []) {
     for (const item of registry[key]?.commands || []) {
       const entryName = normalizeLookup(item.name);
       if (entryName === fullName || entryName.startsWith(fullName + ' ')) return true;
