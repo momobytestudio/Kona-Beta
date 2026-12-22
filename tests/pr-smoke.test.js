@@ -64,6 +64,15 @@ test('shared payload localization translates exact and interpolated command stri
     );
 });
 
+test('ping and bot information metric labels are localized', () => {
+    const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
+        GuildLanguage: { findOne: async () => null }
+    });
+    assert.equal(localization.translateText('ja', 'Database Performance'), 'データベース性能');
+    assert.equal(localization.translateText('fil', 'Bot Overview'), 'Pangkalahatang-ideya ng Bot');
+    assert.equal(localization.translateText('fr', 'Pinging...'), 'Ping en cours...');
+});
+
 test('user and server information labels use the selected language', () => {
     const localization = loadWithDependencyStub('src/lib/localization.js', '../data/models', {
         GuildLanguage: { findOne: async () => null }
