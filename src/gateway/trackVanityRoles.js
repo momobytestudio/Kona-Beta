@@ -19,6 +19,10 @@ async function fetchPrimaryGuild(userId) {
         validateStatus: status => status >= 200 && status < 500,
     });
 
+    if (response.status === 404) {
+        profileCache.set(userId, { value: null, at: Date.now() });
+        return null;
+    }
     if (response.status !== 200) {
         throw new Error(`Discord profile API returned HTTP ${response.status}`);
     }
@@ -48,15 +52,13 @@ async function getGuildConfig(guildId) {
 async function reconcileMember(member) {
     if (!member || member.user?.bot || !member.guild) return;
 
-    const [roleConfig, primaryGuild] = await Promise.all([
-        getGuildConfig(member.guild.id),
-        fetchPrimaryGuild(member.id),
-    ]);
+    const roleConfig = await getGuildConfig(member.guild.id);
     if (!roleConfig) return;
 
     const role = member.guild.roles.cache.get(roleConfig.roleId);
     if (!role) return;
 
+    const primaryGuild = await fetchPrimaryGuild(member.id);
     const hasGuildTag = Boolean(
         primaryGuild &&
         primaryGuild.identity_guild_id === member.guild.id &&
