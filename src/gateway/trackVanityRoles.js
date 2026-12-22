@@ -7,6 +7,8 @@ const { addVanityUser, hasVanityRole } = require('../data/vanityRoles');
 const profileCache = new Map();
 const PROFILE_CACHE_TTL = 30_000;
 const REQUEST_TIMEOUT = 8_000;
+const recentChecks = new Map();
+const EVENT_DEBOUNCE_MS = 2_000;
 
 async function fetchPrimaryGuild(userId) {
     const cached = profileCache.get(userId);
@@ -93,7 +95,18 @@ module.exports = {
     name: Events.GuildMemberUpdate,
     async execute(oldMember, newMember) {
         try {
+            const key = `${newMember.guild.id}:${newMember.id}`;
+            const lastCheck = recentChecks.get(key) || 0;
+            if (Date.now() - lastCheck < EVENT_DEBOUNCE_MS) return;
+            recentChecks.set(key, Date.now());
+            profileCache.delete(newMember.id);
             await reconcileMember(newMember);
+            if (recentChecks.size > 5000) {
+                const cutoff = Date.now() - 60_000;
+                for (const [entryKey, timestamp] of recentChecks) {
+                    if (timestamp < cutoff) recentChecks.delete(entryKey);
+                }
+            }
         } catch (error) {
             console.error('[VANITY_ROLES] Failed to reconcile Guild Tag role:', error.message);
         }
