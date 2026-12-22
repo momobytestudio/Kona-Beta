@@ -242,6 +242,9 @@ module.exports = {
 
     if (resolvedCmd && messageContent) {
       const { command, args, potentialCommand, usedPrefixFlag } = resolvedCmd;
+      const serverLanguage = await getGuildLanguage(message.guildId);
+      message.language = serverLanguage;
+      message.t = (key, vars = {}) => translate(serverLanguage, key, vars);
 
       {
         try {
@@ -270,13 +273,13 @@ module.exports = {
             if (userBlacklisted) {
               const container = new ContainerBuilder().setAccentColor(0x2B2D31)
                 .addTextDisplayComponents(
-                  new TextDisplayBuilder().setContent('### Blacklisted')
+                  new TextDisplayBuilder().setContent('### ' + message.t('blacklistedTitle'))
                 )
                 .addSeparatorComponents(
                   new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
                 )
                 .addTextDisplayComponents(
-                  new TextDisplayBuilder().setContent('You have been restricted from using this bot.')
+                  new TextDisplayBuilder().setContent(message.t('blacklistedUser'))
                 );
               return message.reply({ components: [container], flags: MessageFlags.IsComponentsV2 });
             }
@@ -284,13 +287,13 @@ module.exports = {
             if (guildBlacklisted) {
               const container = new ContainerBuilder().setAccentColor(0x2B2D31)
                 .addTextDisplayComponents(
-                  new TextDisplayBuilder().setContent('### Server Blacklisted')
+                  new TextDisplayBuilder().setContent('### ' + message.t('blacklistedGuildTitle'))
                 )
                 .addSeparatorComponents(
                   new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true)
                 )
                 .addTextDisplayComponents(
-                  new TextDisplayBuilder().setContent('This server has been restricted from using this bot.')
+                  new TextDisplayBuilder().setContent(message.t('blacklistedGuild'))
                 );
               return message.reply({ components: [container], flags: MessageFlags.IsComponentsV2 });
             }
@@ -304,38 +307,38 @@ module.exports = {
               (command.developerOnly && isDeveloperRole(teamRole)) ||
               (command.testerOnly && canUseTestTools(teamRole));
             if (!allowedDuringMaintenance) {
-              return message.reply('Kona is currently under maintenance. Please try again later.');
+              return message.reply(message.t('maintenance'));
             }
           }
 
           if (command.ownerOnly && message.author.id !== config.OWNER_ID) {
-            return message.reply('❌ Owner only');
+            return message.reply(message.t('ownerOnly'));
           }
 
           if (command.developerOnly && message.author.id !== config.OWNER_ID) {
             const teamRole = await getTeamRole(message.author.id);
             if (!isDeveloperRole(teamRole)) {
-              return message.reply('This command is restricted to Kona developers.');
+              return message.reply(message.t('developerOnly'));
             }
           }
 
           if (command.testerOnly && message.author.id !== config.OWNER_ID) {
             const teamRole = await getTeamRole(message.author.id);
             if (!canUseTestTools(teamRole)) {
-              return message.reply('This command is available to Kona testers and developers.');
+              return message.reply(message.t('testerOnly'));
             }
           }
 
           if (isAdminLockEnabled() && message.author.id !== config.OWNER_ID) {
             const lockContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
               .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent('### Admin Lock Active')
+                new TextDisplayBuilder().setContent('### ' + message.t('adminLockTitle'))
               )
               .addSeparatorComponents(
                 new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
               )
               .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent(`Commands are currently locked by the owner.`)
+                new TextDisplayBuilder().setContent(message.t('adminLockBody'))
               );
 
             return message.reply({
@@ -360,13 +363,13 @@ module.exports = {
           if (isLocked && message.author.id !== config.OWNER_ID) {
             const lockContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
               .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent('### Command Locked')
+                new TextDisplayBuilder().setContent('### ' + message.t('commandLockedTitle'))
               )
               .addSeparatorComponents(
                 new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small)
               )
               .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent(`The command **${command.name}** is currently locked by the owner.`)
+                new TextDisplayBuilder().setContent(message.t('commandLockedBody', { command: command.name }))
               );
 
             return message.reply({
@@ -380,11 +383,11 @@ module.exports = {
             if (onCooldown) {
               const cooldownContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
                 .addTextDisplayComponents(
-                  new TextDisplayBuilder().setContent(`**Command Cooldown**`)
+                  new TextDisplayBuilder().setContent('**' + message.t('cooldownTitle') + '**')
                 )
                 .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
                 .addTextDisplayComponents(
-                  new TextDisplayBuilder().setContent(`**Oi Stop!** You're doing it too fast. ${emojis.angry}\n-# Try again later in **${remaining}s**`)
+                  new TextDisplayBuilder().setContent(`**${message.t('cooldownBody', { remaining })}** ${emojis.angry}`)
                 );
               const cooldownMsg = await message.reply({ components: [cooldownContainer], flags: MessageFlags.IsComponentsV2 });
               const timeoutId = setTimeout(async () => {
@@ -443,9 +446,6 @@ module.exports = {
               }
             }
 
-            const serverLanguage = await getGuildLanguage(message.guildId);
-            message.language = serverLanguage;
-            message.t = (key, vars = {}) => translate(serverLanguage, key, vars);
             await command.execute(message, args);
 
             if (command.name.toLowerCase() === 'update') {
@@ -466,7 +466,7 @@ module.exports = {
             console.error('Command execution error:', error);
             botLogger.logError(error, `Prefix command: ${usedPrefixStr}${command.name}`, message.client, { guildId: message.guildId, commandName: command.name }).catch(() => {});
             const errorContainer = new ContainerBuilder().setAccentColor(0x2B2D31)
-              .addTextDisplayComponents(new TextDisplayBuilder().setContent('### Command Error'))
+              .addTextDisplayComponents(new TextDisplayBuilder().setContent('### ' + message.t('commandErrorTitle')))
               .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true))
               .addTextDisplayComponents(new TextDisplayBuilder().setContent(message.t?.('commandError') || 'Something went wrong while running this command.'));
             return message.reply({ components: [errorContainer], flags: MessageFlags.IsComponentsV2 });
